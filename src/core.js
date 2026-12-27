@@ -33,9 +33,9 @@ let W=0,H=0,ratio=1,frameID=0,dirty=0,anim=0,panActive=false,quick=false,toastTi
 let cam={x:-100.41,y:merc(19.75),z:8};
 let pane='', selected=-1, rid=-1, leg=-1, minimized=false, playing=false, overview=false, measure=false, taps=[];
 let hits=[], labels=[], stations=[], lastPos=null, pointerXY=null, hoverKey=null;
-const layerDefaults={base:'terrain',modern:false,ancient:true,contours:false,roads:false,
+const layerDefaults={base:'terrain',modern:false,ancient:true,contours:false,roads:false,county:false,
  dikes:true,streams:true,waters:true,bathymetry:true,more:false,names:true,region:true,spur:false,kingdom:false,alliance:false,maya:false,tlax:false,liao:false,
- clans:false,polities:false,peoples:false,landmarks:true};
+ clans:false,polities:false,peoples:false,landmarks:true,breach:false,canal:true};
 const L={...layerDefaults};
 let landmark=null,probeLandmark=null;
 const modern=()=>L.modern||L.base==='satellite'||!!landmark?.modern||!!probeLandmark?.modern;
@@ -80,7 +80,8 @@ const areas={
  mackinac:['麦基诺海峡',-84.721,45.831,10.54,'密歇根湖与休伦湖之间的水道 · 可点选查询湖深'],
  stMarys:['圣玛丽斯河',-84.202,46.349,10.44,'苏必利尔湖流向休伦湖的水道 · 可查看河中岛群'],
  detroit:['底特律河',-83.086,42.286,10.54,'从圣克莱尔湖流向伊利湖的水道'],
- lawrence:['圣劳伦斯河',-75.085,44.929,9.23,'安大略湖下游 · 此段河线参考现代工程后的水道']
+ lawrence:['圣劳伦斯河',-75.085,44.929,9.23,'安大略湖下游 · 此段河线参考现代工程后的水道'],
+ huanghuai:['大明黄河与淮河',116.9,35.27,6.72,'张秋决口、会淮入海与南北漕运']
 };
 // Indicative regions follow the story's principal locations, with no surveyed borders implied.
 const zones={
@@ -95,6 +96,7 @@ function screenCamera(c=cam,w=W,h=H,r=ratio){
  return {...c,w,h,r,k,l,n,e:l+w/k,s:n-h/k};
 }
 function xy(v,co){return [(near(co[0],v.x)-v.l)*v.k,(v.n-merc(co[1]))*v.k]}
+const inProjection=(v,y)=>Math.abs(v.n-y/v.k)<=180;
 function geoAt(v,x,y){return [wrap(v.l+x/v.k),latOf(v.n-y/v.k)]}
 function inView(v,x,y,pad=0){return x>=-pad&&x<v.w+pad&&y>=-pad&&y<v.h+pad}
 function distance(a,b){
@@ -117,8 +119,9 @@ function sizeCanvas(c,w,h,r){
  const x=Math.round(w*r),y=Math.round(h*r);
  if(c.width!==x)c.width=x;if(c.height!==y)c.height=y;
 }
+const minimumZoom=()=>Math.max(0,Math.log2(W/256));
 function limit(c){
- const z=clamp(c.z,Math.max(.72,Math.log2(W/256)),15.5);
+ const z=clamp(c.z,minimumZoom(),15.5);
  const cap=Math.max(0,180-H/(2*unit(z)));
  return {x:wrap(c.x),y:clamp(c.y,-cap,cap),z};
 }
@@ -131,26 +134,31 @@ function resize(){
  for(const canvas of [map,ink])sizeCanvas(canvas,W,H,ratio);
  cam=limit(cam);
  if(pinned)revealSelection();
+ if(figure&&pane==='figure'){
+  if(figure.road!=null)fitLine(D.countyRoads[figure.road].path,true);
+  else locateFigure(true);
+ }
  invalidate(3);
 }
-function revealSelection(){
- const co=P[selected].co,[x,y]=xy(screenCamera(),co),f=safeFrame();
+function revealSelection(co=P[selected].co){
+ const [x,y]=xy(screenCamera(),co),f=safeFrame();
  if(x<f.left+12||x>f.left+f.w-12||y<f.top+28||y>f.top+f.h)
   cam=aimed(co[0],merc(co[1]),cam.z,f);
 }
 function markHeight(){
- const bottomSheet=sheet()&&!drawer.hidden&&['landmark','district','territories','layers','share'].includes(pane);
+ const bottomSheet=sheet()&&!drawer.hidden&&['landmark','district','territories','layers','share','huang','figure'].includes(pane);
  atlas.classList.toggle('detail',!travel.hidden);
  atlas.classList.toggle('bottomSheet',bottomSheet);
  atlas.style.setProperty('--cardH',(bottomSheet?drawer:travel).offsetHeight+'px');
 }
+const shortGuide=()=>pane==='figure'&&sheet()&&H<=710;
 function safeFrame(){
  if(quiet)return {left:16,top:16,right:16,bottom:44,w:W-32,h:H-60,cx:W/2,cy:H/2-14};
  const panel=(!travel.hidden?travel:!drawer.hidden?drawer:null);
  const left=panel&&!sheet()?panel.offsetWidth+panel.offsetLeft+18:16;
- const top=H<=440?70:compact()?116:84;
- const bottom=panel&&sheet()?panel.offsetHeight+40:42;
- const right=compact()?45:68;
+ const top=H<=440||shortGuide()?70:compact()?116:84;
+ const bottom=panel&&sheet()?panel.offsetHeight+(panel===travel?77:40):42;
+ const right=shortGuide()?16:compact()?45:68;
  const w=Math.max(75,W-left-right),h=Math.max(65,H-top-bottom);
  return {left,top,right,bottom,w,h,cx:left+w/2,cy:top+h/2};
 }
@@ -189,6 +197,7 @@ function zoomTo(delta,x=W/2,y=H/2){
  $('tip').hidden=true;
  const old=cam, v=screenCamera();
  const goal=limit({...cam,z:(zoomGoal??cam.z)+delta}).z;
+ if(!inProjection(v,y))y=H/2;
  const ax=v.l+x/v.k, ay=v.n-y/v.k;
  const at=z=>limit({x:ax-(x-W/2)/unit(z),y:ay+(y-H/2)/unit(z),z});
  stopMotion();
@@ -231,6 +240,10 @@ function region(key,instant=false){
   const k=Math.min(Math.max(140,f.w-64)/extent[0],Math.max(90,f.h-52)/extent[1]);
   fly(aimed(lon,merc(lat),Math.log2(k*360/256),f),instant);return;
  }
+ if(key==='huanghuai'){
+  const k=Math.min((f.w-10)/7.35,(f.h-34)/7.94);
+  fly(aimed(lon,merc(lat),Math.log2(Math.max(22,k)*360/256),{...f,cy:f.cy+12}),instant);return;
+ }
  if(key==='valley'){
   const scale=Math.min(f.w/.84,f.h/.845);
   fly(aimed(lon,merc(lat),Math.log2(scale*360/256),f),instant);return;
@@ -240,7 +253,7 @@ function region(key,instant=false){
   const scale=Math.min(f.h*.8/(n-s),f.w*.84/.096);
   fly(aimed(lon,(n+s)/2,Math.log2(scale*360/256),f),instant);return;
  }
- if(key==='world'){fly({x:lon,y:merc(lat),z:Math.log2(W/256)},instant);return}
+ if(key==='world'){fly({x:H>W?-15:lon,y:merc(lat),z:minimumZoom()},instant);return}
  const extent=({yucatan:[4.55,3.22],heartlands:[18.9,10.7],greatlakes:[16.98,11.83],mississippi:[8.2,11.65]})[key];
  if(extent){
   const k=Math.min((f.w-14)/extent[0],(f.h-22)/extent[1]);
@@ -277,9 +290,11 @@ function frame(){
  const flags=dirty,v=screenCamera();frameID=dirty=0;
  if(flags&1)paintBackground(v);
  if(flags&2){
+  // Measure this frame’s scale bar before placing station badges beside it.
+  updateFoot(v);
   const layout=drawInk(fg,v);
   labels=layout.labels;hits=layout.hits;stations=layout.stations;
-  updateFoot(v);$('start-page')?.remove();
+  $('start-page')?.remove();
  }
  if(soundings)updateSounding(v);
 }

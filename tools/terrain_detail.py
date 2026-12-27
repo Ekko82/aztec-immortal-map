@@ -266,8 +266,12 @@ def main():
         if res!=SPEC['inputs'][name(floor(x),floor(y))]:
             raise ValueError(name_)
         alt,forest,classes = src.patch(x,y,span)
-        unit,tolerance = {.5:(4,8),.25:(3,6),.125:(2,4.5)}[span]
-        if span<.5 and -92<=x<-86 and y>=16:
+        unit,tolerance = {1:(4,9),.5:(4,8),.25:(3,6),.125:(2,4.5)}[span]
+        if 113<=x<121 and 32<=y<39 or -86<=x<-73 and 41<=y<47:
+            # Lower relief across the north China plain and lake passages. Preserve small
+            # hills, without treating each noisy DSM pixel as a landform.
+            unit,tolerance = {1:(3,6),.5:(2,4),.25:(2,3)}[span]
+        if span<.5 and (-92<=x<-86 and y>=16 or -83.5<=x<-82.5 and 21.25<=y<22):
             unit,tolerance = 2,3
         packet,count = encode(alt,forest,classes,unit,tolerance)
         path = args.output/f'{x:g}_{y:g}_{span:g}.bin'

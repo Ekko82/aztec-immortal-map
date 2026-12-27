@@ -4,7 +4,11 @@
 
 这是书友为挥剑斩云梦的小说[《阿兹特克的永生者》](https://www.webnovel.com/book/17872379708599604)整理的非官方导读地图，含剧情线索。章号按正文标题整理。书中的到访顺序、现代地名和按地形推绘的路线分别标注，方便读者判断一处地点有多少依据。推定位置、势力范围、历史水面与河道都只供阅读，不能用于导航、划界或判断通航安全。
 
-本次核对采用[小说阅读网的公开书目](https://www.readnovel.com/bookquery/qbxawzyckgrh)及起点[第 1791 章入口](https://www.qidian.com/chapter/1023471051/949634920/)。末章只核对标题，未据此新增具体行军坐标。参见[章节范围和站次依据](docs/chapters.md)。
+本次核对采用[小说阅读网的公开书目](https://www.readnovel.com/bookquery/qbxawzyckgrh)及起点[第 1795 章入口](https://www.qidian.com/chapter/1023471051/949790528/)。末章只核对标题，未据此新增行军坐标。参见[章节范围和站次依据](docs/chapters.md)。
+
+- **小说图集**　参考挥剑斩云梦 [2022 年 12 月 18 日的地图整理帖](https://www.bilibili.com/opus/740823477262483473)中各城、航路、冲滩处与营地的相对位置。17 幅对读页使用本项目地理资料独立绘制。未打包、转载原图或将原图纳入本项目许可。[各图对应关系和推定范围](docs/author.md)
+- **黄河、淮河与漕运**　依据[《明史》卷八十三](https://zh.wikisource.org/zh-hans/明史/卷83)、[卷八十五](https://zh.wikisource.org/zh-hans/明史/卷85)、[卷八十七](https://zh.wikisource.org/zh-hans/明史/卷87)以及地方水利资料、海岸变化研究推绘。历史层选画部分支流，未使用现代三角洲外缘反推明代岸线。[逐段史料和画法](docs/huanghuai.md)
+- **北美地形题名**　[科罗拉多高原](https://www.nps.gov/articles/the-colorado-plateau.htm)、[落基山脉东缘](https://ngmdb.usgs.gov/docs/pamphlets/2407_t.pdf#page=4)、[大平原](https://pubs.usgs.gov/pp/1794/b/pp1794b.pdf)和[墨西哥湾沿岸平原](https://store.usgs.gov/assets/MOD/StoreFiles/Ecoregion/207232_la_front.pdf#page=1)用于辨认区域。题字位置不能代表边界。
 
 ## 分享前请留意
 
@@ -68,7 +72,7 @@ Lehner, B., Roth, A., Huber, M., Anand, M., Thieme, M. (2022). [A sharper look a
 ### 海岸、补充水系与现代地名
 
 - P. Wessel 与 W. H. F. Smith 的 [GSHHG 2.3.6](https://www.soest.hawaii.edu/pwessel/gshhg/) 包含 [GSHHS 岸线与 WDBII 水系](https://www.soest.hawaii.edu/pwessel/gshhg/README.TXT)。本图使用 [basemap-data-hires 2.0.0](https://pypi.org/project/basemap-data-hires/2.0.0/) 分发的海岸和部分湖岸，于 2026 年 12 月 27 日进行裁剪、简化、分块和量化。部分湖泊轮廓源自 WDBII，包内独立河线仅供比对。相关数据沿用 **LGPL-3.0-or-later**。见 [GPL v3 与 LGPL v3 全文](licenses/GSHHG-license.txt)及[可编辑资料与提取步骤](docs/gshhg.md)。
-- [Natural Earth 1:10m](https://www.naturalearthdata.com/about/terms-of-use/) 提供全球概览河网及部分湖泊、现代地名和行政界线，属于公有领域。河线按主支流大致分级，线宽和颜色不能换算为流量或河深。谷地来水和阿蒂特兰湖南侧水系按 HydroSHEDS v2.0 河段与当地地形示意。[危地马拉湖区管理局 AMSCLAE](https://www.amsclae.gob.gt/2015/05/21/segundo-informe/) 记载阿蒂特兰湖没有可见的自然地表出口。
+- [Natural Earth 1:10m](https://www.naturalearthdata.com/about/terms-of-use/) 提供[南极陆岸](https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_land.zip)和[南极冰架](https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_antarctic_ice_shelves_polys.zip)、全球概览河网及部分湖泊、现代地名和行政界线，属于公有领域。河线按主支流大致分级，线宽和颜色不能换算为流量或河深。谷地来水和阿蒂特兰湖南侧水系按 HydroSHEDS v2.0 河段与当地地形示意。[危地马拉湖区管理局 AMSCLAE](https://www.amsclae.gob.gt/2015/05/21/segundo-informe/) 记载阿蒂特兰湖没有可见的自然地表出口。
 - 加拿大不列颠哥伦比亚省 BC Freshwater Atlas 的[河网](https://open.canada.ca/data/en/dataset/92344413-8035-4c08-b996-65a9b3f62fca)及[湖泊](https://open.canada.ca/data/en/dataset/cb1e3aba-d3fe-4de1-a2d4-b8b6650fb1f6)用于温哥华岛北部和奥威基诺湖附近的河湖。另参考[万诺克河](https://apps.gov.bc.ca/pub/bcgnws/names/26901.html)及[加拿大渔业与海洋部资料](https://www.pac.dfo-mpo.gc.ca/fm-gp/northcoast-cotenord/docee-eng.html)。[Contains information licensed under the Open Government Licence – British Columbia.](https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc)
 - 美国地质调查局（USGS）的 [National Hydrography Dataset](https://www.usgs.gov/national-hydrography/national-hydrography-dataset) 用于铜河三角洲局部河道和八处湖面。马丁湖和谢里登冰川前湖用 ESA WorldCover 2021 分类校正。[铜河下游的分汊会变动](https://www.usgs.gov/publications/geomorphology-and-river-dynamics-lower-copper-river-alaska)。[USGS 冰川调查](https://pubs.usgs.gov/pp/1581/report.pdf#page=21)表明迈尔斯湖的形成晚于小说年代，湖名仅在现代对照显示。
 - 五大湖局部水域使用 NHD 的[河面](https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/9)与[湖泊](https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/12)多边形，裁剪后拼合湖岸并保留内岛。圣劳伦斯河局部使用 [NHDPlus HR](https://www.usgs.gov/national-hydrography/nhdplus-high-resolution) 的水面连接线。当地在 [1958 年蓄水](https://www.ijc.org/en/loslrb/lake-st-lawrence)，此线反映现代地理。参见 [The National Map 数据条款](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)。Map services and data available from U.S. Geological Survey, National Geospatial Program.

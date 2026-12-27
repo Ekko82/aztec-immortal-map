@@ -56,7 +56,10 @@ function bookmarkList(){
   '<div class="inset stack"><h2>给读到的地方加书签</h2><p>点章节、地点或站点名称旁的书签图标。来回两次造访同一座港口，也可以分别收藏。</p>'+
   '<div class="wrap">'+chip('查找章节','data-open="chapters"')+chip('浏览路线','data-open="routes"')+'</div></div>');
 }
-function placeView(){return {cam:{...cam},selected,rid,leg,minimized,overview}}
+function placeView(){
+ const v=screenCamera(),pinned=selected>=0&&inView(v,...xy(v,P[selected].co));
+ return {cam:{...cam},selected,rid,leg,minimized,overview,pinned,w:W,h:H};
+}
 function rememberPlace(id){
  if(selected!==id){
   trailViews.push(placeView());
@@ -69,7 +72,10 @@ function previousPlace(v=trailViews.pop()){
  if(!v||v.rid!==rid||v.leg!==leg)return;
  pause();clearSearch();finishMeasure(false);
  selected=v.selected;minimized=v.minimized;overview=v.overview;
- closePanel();fly(v.cam);invalidate(2);
+ closePanel();
+ if(v.pinned&&(W!==v.w||H!==v.h)){
+  stopMotion();cam=limit(v.cam);revealSelection();invalidate();
+ }else{fly(v.cam);invalidate(2)}
 }
 function nearbyPlaces(id){
  const p=P[id], list=P.filter(other=>other.index!==id&&(!other.modern||modern())&&

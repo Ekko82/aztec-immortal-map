@@ -1,8 +1,8 @@
 # 山川与岛屿
 
-在地图菜单打开「山川与岛屿」，也可以搜索中文、当地拼法或别名。每张卡都列出依据。图层开关可以同时隐去这些参照名，419 处小说地点仍由各自的图层控制。
+在地图菜单打开「山川与岛屿」，也可以搜索中文、当地拼法或别名。每张卡都列出依据。图层开关可以同时隐去这些参照名，423 处小说地点仍由各自的图层控制。
 
-**71 条地理参照**涵盖中美洲的 20 个河名、不列颠哥伦比亚省的 16 个地名、铜河与西雅图附近的 22 处地貌、科尔多瓦一带的 8 座湖和五大湖区的 5 条水域说明。标注并不表示船队或军队曾经到访。译名便于中文读者辨认，位置以卡片所引的资料为准。完整字段和逐项链接见 [地名数据](../data/landmarks.json)。
+**112 条地理参照**中，原有的 71 条涵盖中美洲的 20 个河名、不列颠哥伦比亚省的 16 个地名、铜河与西雅图附近的 22 处地貌、科尔多瓦一带的 8 座湖和五大湖区的 5 条水域说明。另补 41 处地名，详见[新增地理参照](#新增地理参照)。标注并不表示船队或军队曾经到访。译名便于中文读者辨认，位置以卡片所引的资料为准。完整字段和逐项链接见 [地名数据](../data/landmarks.json)。
 
 [佩滕的河网](https://ekko82.github.io/aztec-immortal-map/#area=peten) · [神贝鱼港以北](https://ekko82.github.io/aztec-immortal-map/#area=hardy) · [铜河三角洲](https://ekko82.github.io/aztec-immortal-map/#area=glaciers) · [沿马德雷别哈河看下游](https://ekko82.github.io/aztec-immortal-map/#landmark=rio-madre-vieja&downstream=1)
 
@@ -73,7 +73,7 @@
 
 ### 显示与限制
 
-- 从当前打包河网逐点核对，共 20 条，均有唯一的河段内点匹配，均未进入任一新旧湖面填色环。最小显示级别不低于对应河线的起始级别。与剧情库 419 个地点、51 条现有区域名比较，无同名或同点。与最近剧情点的最短间距约 9.2 公里，位于克伦达罗河与锡纳佩夸罗之间。
+- 从当前打包河网逐点核对，共 20 条，均有唯一的河段内点匹配，均未进入任一新旧湖面填色环。最小显示级别不低于对应河线的起始级别。与 1.2 版巡查时的 419 个地点和 51 条区域名比较，无同名或同点。与最近剧情点的最短间距约 9.2 公里，位于克伦达罗河与锡纳佩夸罗之间。
 - 夸乌蒂特兰河、特拉尔内潘特拉河以现代河名标示上游。现代对照模式用河网，古湖模式用对应的来水箭头。两者都关闭时，这两个河名也会隐去。现代水库、河渠和人工排水体系不能据此推回小说年代。
 - [墨西哥 CONAGUA](https://sigagis.conagua.gob.mx/gas1/Edos_Acuiferos_18/chiapas/DR_0701.pdf#page=8) 和 [危地马拉 SEGEPLAN](https://portal.segeplan.gob.gt/segeplan/wp-content/uploads/2022/05/PDI-Peten-2032-Diagnostico.pdf#page=33) 说明乌苏马辛塔河由萨利纳斯与拉帕西翁两河汇成，圣佩德罗在墨西哥境内汇入乌苏马辛塔。部分打包折线的顶点排列顺序与这一实际流向不同。因此只按河线位置排字，不能用点列次序确定流向、航向或通航性。
 
@@ -184,3 +184,51 @@
 [麦基诺海峡](https://ekko82.github.io/aztec-immortal-map/#area=mackinac)连接密歇根湖与休伦湖。东北面的[圣玛丽斯河](https://ekko82.github.io/aztec-immortal-map/#area=stMarys)连接苏必利尔湖与休伦湖。向南可对照[圣克莱尔湖](https://ekko82.github.io/aztec-immortal-map/#landmark=lake-st-clair)和[底特律河](https://ekko82.github.io/aztec-immortal-map/#area=detroit)。[圣劳伦斯河](https://ekko82.github.io/aztec-immortal-map/#area=lawrence)一段按现代工程后的河道示意。参见[湖海水深与河流颜色](accuracy.md#湖海水深与河流颜色)和[数据来源](../SOURCES.md)。
 
 Map services and data available from U.S. Geological Survey, National Geospatial Program.
+
+## 新增地理参照
+
+以下地名可点入地图或打开右侧资料。许多岛屿、海湾及山脉跨越很大范围，题字只占一处。北方海岸、分汊河道和冰缘的形状尤其容易随年代变化。
+
+| 地区 | 地图位置 | 依据 |
+|---|---|---|
+| 密西西比河口与美国湾岸 | [庞恰特雷恩湖](https://ekko82.github.io/aztec-immortal-map/#landmark=lake-pontchartrain) | [Lake Pontchartrain](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/1627974) |
+| 密西西比河口与美国湾岸 | [阿查法拉亚湾](https://ekko82.github.io/aztec-immortal-map/#landmark=atchafalaya-bay) | [Atchafalaya Bay](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/559799) |
+| 密西西比河口与美国湾岸 | [巴拉塔里亚湾](https://ekko82.github.io/aztec-immortal-map/#landmark=barataria-bay) | [Barataria Bay](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/559625) |
+| 密西西比河口与美国湾岸 | [布雷顿湾](https://ekko82.github.io/aztec-immortal-map/#landmark=breton-sound) | [Breton Sound](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/560269) |
+| 密西西比河口与美国湾岸 | [特雷博恩湾](https://ekko82.github.io/aztec-immortal-map/#landmark=terrebonne-bay) | [Terrebonne Bay](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/558330) |
+| 密西西比河口与美国湾岸 | [萨尔瓦多湖](https://ekko82.github.io/aztec-immortal-map/#landmark=lake-salvador) | [Lake Salvador](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/1628164) |
+| 密西西比河口与美国湾岸 | [密西西比河西南汊](https://ekko82.github.io/aztec-immortal-map/#landmark=southwest-pass) | [Southwest Pass](https://nauticalcharts.noaa.gov/publications/coast-pilot/files/cp5/CPB5_C08_WEB.pdf#page=8) |
+| 洪都拉斯北岸与湾群岛 | [罗阿坦岛](https://ekko82.github.io/aztec-immortal-map/#landmark=isla-de-roatan) | [Isla de Roatán](https://api.iaip.gob.hn/ver_archivo/Njc5MTAz#page=23) |
+| 洪都拉斯北岸与湾群岛 | [乌蒂拉岛](https://ekko82.github.io/aztec-immortal-map/#landmark=isla-de-utila) | [Isla de Utila](https://www.tsc.gob.hn/wp-content/uploads/003-2012-DARNA-IHT-A.pdf#page=11) |
+| 洪都拉斯北岸与湾群岛 | [瓜纳哈岛](https://ekko82.github.io/aztec-immortal-map/#landmark=isla-de-guanaja) | [Isla de Guanaja](https://portalunico.iaip.gob.hn/ver_archivo/NjExMDgx#page=5) |
+| 洪都拉斯北岸与湾群岛 | [科奇诺斯群岛](https://ekko82.github.io/aztec-immortal-map/#landmark=cayos-cochinos) | [Cayos Cochinos](https://www.cayoscochinos.org/_files/ugd/5280b8_c490e673e97842e09cc2426521b292a2.pdf#page=12) |
+| 洪都拉斯北岸与湾群岛 | [特鲁希略湾](https://ekko82.github.io/aztec-immortal-map/#landmark=bahia-de-trujillo) | [Bahía de Trujillo](https://rsis.ramsar.org/RISapp/files/36545686/documents/HN2456_descr190718.pdf#page=79) |
+| 古巴与海地 | [向风海峡](https://ekko82.github.io/aztec-immortal-map/#landmark=windward-passage) | [Paso de los Vientos](https://msi.nga.mil/api/publications/download?key=16694491%2FSFH00000%2FPub147bk.pdf&type=view#page=75) |
+| 古巴与海地 | [巴塔瓦诺湾](https://ekko82.github.io/aztec-immortal-map/#landmark=golfo-de-batabano) | [Golfo de Batabanó](https://www.marineregions.org/gazetteer.php?id=8901&p=details) |
+| 古巴与海地 | [戈纳夫湾](https://ekko82.github.io/aztec-immortal-map/#landmark=golfe-de-la-gonave) | [Golfe de la Gonâve](https://www.unesco.org/biennaleluanda/2021/fr/haiti?hub=701) |
+| 古巴与海地 | [图尔基诺峰](https://ekko82.github.io/aztec-immortal-map/#landmark=pico-turquino) | [Pico Turquino](https://www.cibercuba.com/s/gacetaoficial/pdf/goc-2022-ex57.pdf#page=34) |
+| 塔巴斯科与坎佩切 | [格里哈尔瓦河](https://ekko82.github.io/aztec-immortal-map/#landmark=rio-grijalva) | [Río Grijalva](https://tabasco.gob.mx/centla) |
+| 塔巴斯科与坎佩切 | [帕利萨达河](https://ekko82.github.io/aztec-immortal-map/#landmark=rio-palizada) | [Río Palizada](https://seproci.campeche.gob.mx/rio-candelaria-2/) |
+| 塔巴斯科与坎佩切 | [圣佩德罗与圣巴勃罗河](https://ekko82.github.io/aztec-immortal-map/#landmark=rio-san-pedro-y-san-pablo) | [Río San Pedro y San Pablo](https://sigagis.conagua.gob.mx/etj_web/docs_ETJ/ETJ_2707.pdf#page=6) |
+| 塔巴斯科与坎佩切 | [卡门岛](https://ekko82.github.io/aztec-immortal-map/#landmark=isla-del-carmen) | [Isla del Carmen](https://boletinsgm.igeolcu.unam.mx/bsgm/index.php/component/content/article/263-sitio/articulos/tercera-epoca/4001/1194-4001-1-jimenez) |
+| 白令海峡与阿拉斯加北坡 | [白令海峡](https://ekko82.github.io/aztec-immortal-map/#landmark=bering-strait) | [Bering Strait](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/1398890) |
+| 白令海峡与阿拉斯加北坡 | [圣劳伦斯岛](https://ekko82.github.io/aztec-immortal-map/#landmark=st-lawrence-island) | [Saint Lawrence Island](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/1408970) |
+| 白令海峡与阿拉斯加北坡 | [苏厄德半岛](https://ekko82.github.io/aztec-immortal-map/#landmark=seward-peninsula) | [Seward Peninsula](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/1413951) |
+| 白令海峡与阿拉斯加北坡 | [楚科奇海](https://ekko82.github.io/aztec-immortal-map/#landmark=chukchi-sea) | [Chukchi Sea](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/1412788) |
+| 白令海峡与阿拉斯加北坡 | [诺顿湾](https://ekko82.github.io/aztec-immortal-map/#landmark=norton-sound) | [Norton Sound](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/1407262) |
+| 白令海峡与阿拉斯加北坡 | [小迪奥米德岛](https://ekko82.github.io/aztec-immortal-map/#landmark=little-diomede-island) | [Little Diomede Island](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/1405442) |
+| 白令海峡与阿拉斯加北坡 | [布鲁克斯山脉](https://ekko82.github.io/aztec-immortal-map/#landmark=brooks-range) | [Brooks Range](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/1847199) |
+| 白令海峡与阿拉斯加北坡 | [阿拉斯加北坡](https://ekko82.github.io/aztec-immortal-map/#landmark=alaska-north-slope) | [North Slope](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/1895952) |
+| 白令海峡与阿拉斯加北坡 | [波弗特海](https://ekko82.github.io/aztec-immortal-map/#landmark=beaufort-sea) | [Beaufort Sea](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/1398774) |
+| 白令海峡与阿拉斯加北坡 | [普拉德霍湾](https://ekko82.github.io/aztec-immortal-map/#landmark=prudhoe-bay) | [Prudhoe Bay](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/1412442) |
+| 白令海峡与阿拉斯加北坡 | [阿蒂贡山口](https://ekko82.github.io/aztec-immortal-map/#landmark=atigun-pass) | [Atigun Pass](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/1398438) |
+| 黄淮与鲁中山地 | [泰山 · 玉皇顶](https://ekko82.github.io/aztec-immortal-map/#landmark=mount-tai) | [Mount Tai · Yuhuang Ding](https://shandong-chorography.org/database/b9/section/1/article/1/) |
+| 格陵兰西岸 | [格陵兰冰盖](https://ekko82.github.io/aztec-immortal-map/#landmark=greenland-sheet) | [Greenland Ice Sheet](https://whc.unesco.org/en/list/1149/) |
+| 格陵兰西岸 | [巴芬湾](https://ekko82.github.io/aztec-immortal-map/#landmark=baffin-bay) | [Baffin Bay](https://science.nasa.gov/earth/earth-observatory/sea-ice-off-baffin-island-39544/) |
+| 格陵兰西岸 | [迪斯科岛](https://ekko82.github.io/aztec-immortal-map/#landmark=disko) | [Disko Island](https://science.nasa.gov/earth/earth-observatory/phytoplankton-diversity-in-disko-bay-88863/) |
+| 格陵兰西岸 | [迪斯科湾](https://ekko82.github.io/aztec-immortal-map/#landmark=disko-bay) | [Disko Bay](https://science.nasa.gov/earth/earth-observatory/phytoplankton-diversity-in-disko-bay-88863/) |
+| 格陵兰西岸 | [伊卢利萨特冰峡湾](https://ekko82.github.io/aztec-immortal-map/#landmark=ilulissat) | [Ilulissat Icefjord](https://whc.unesco.org/en/list/1149/maps/) |
+| 古巴与海地 | [奥萨马河口](https://ekko82.github.io/aztec-immortal-map/#landmark=ozama-mouth) | [Desembocadura del Ozama](https://whc.unesco.org/en/list/526/) |
+| 安第斯与太平洋南岸 | [苏佩河谷](https://ekko82.github.io/aztec-immortal-map/#landmark=supe-valley) | [Valle de Supe](https://whc.unesco.org/en/list/1269/maps/) |
+| 安第斯与太平洋南岸 | [乔诺斯群岛](https://ekko82.github.io/aztec-immortal-map/#landmark=chonos) | [Archipiélago de los Chonos](https://www.conaf.cl/parque_nacionales/reserva-nacional-las-guaitecas/) |
+| 辽东与渤海 | [辽东湾](https://ekko82.github.io/aztec-immortal-map/#landmark=liaodong-bay) | [Liaodong Bay](https://www.ln.gov.cn/web/ywdt/zymtkln/2026060809113787732/index.shtml) |

@@ -49,15 +49,16 @@ function bankCurve(row,coords,closed,limit){
  if(ring){step(start[0],start[1],cut(coords[0],coords[1]));p.closePath()}
  else if(closed)p.closePath();
 }
-function decodePaths(b,kind){
- let ptr=0, count=0;
+function decodePaths(b,kind,modernOnly){
+ let ptr=0, count=0, record=0;
  const factor=D.scales?.[kind]||1e5;
- const rows={}, coast=kind==='coast', world=kind==='world', area=coast||world||kind==='water';
+ const rows={}, coast=kind==='coast', world=kind==='world'||kind==='ice', area=coast||world||kind==='water';
+ const polarEdge=world&&Math.round(-85.05112878*factor);
  const read=()=>{let n=0,shift=0;for(;;){const t=b[ptr++];n|=(t&127)<<shift;if(t<128)return n;shift+=7}};
  const signed=()=>{const n=read();return (n>>>1)^-(n&1)};
  // Whole land cells and water bodies retain their interior rings.
  while(ptr<b.length){
-  const tag=read(), len=read();
+  const tag=read()+(modernOnly?.includes(record++)?100:0), len=read();
   const lakes=kind==='water'&&tag===0;
   let row=rows[tag]??={p:new Path2D(),edge:coast||world?new Path2D():null,marks:[]};
   let x=0,y=0,split=false,area2=0,nearLakes=false;
@@ -65,7 +66,7 @@ function decodePaths(b,kind){
   const curve=limit>0&&len>2?[]:null;
   for(let i=0;i<len;i++){
    const prevX=x,prevY=y;
-   x+=signed();y+=signed();const a=x/factor,u=-merc(y/factor);
+   x+=signed();y+=signed();const a=x/factor,u=y===polarEdge?180:-merc(y/factor);
    if(!i&&tag===1003&&(kind==='river'||kind==='rworld')&&submerged(x,y,kind==='rworld')){
     row=(row.channel??={p:new Path2D()});
    }
@@ -79,7 +80,7 @@ function decodePaths(b,kind){
    // GSHHG closes each half of a land mass at ±180°. Keep that cut in
    // the fill mask, but lift the outline pen along the artificial edge.
    if(world){
-    const cut=i&&x===prevX&&Math.abs(x)===180*factor;
+    const cut=i&&(x===prevX&&Math.abs(x)===180*factor||prevY===polarEdge&&y===polarEdge);
     if(cut)split=true;
     if(!i||cut)row.edge.moveTo(a,u);
     else row.edge.lineTo(a,u);
@@ -143,7 +144,7 @@ async function decodeAsset({key,url},signal){
   if(key.startsWith('basin_'))return unpackMesh(basinBlocks.get(key),0,false,block);
   if(key.startsWith('mesh_'))return unpackMesh(blocks.get(key.slice(5)),0,false,block);
   if(key.startsWith('cut'))return unpackMesh(blocks.get(key.slice(7)),Number(key.slice(3,6)),false,block);
-  return decodePaths(expand(key,block),key.split('_')[0]);
+  return decodePaths(expand(key,block),key.split('_')[0],D.modernReaches[key]);
  }
  if(url||key[0]==='t'){
   let source;
@@ -215,6 +216,7 @@ function submit(){
 }
 function readyMap(){return !incoming.size&&!depthRequests.size&&!frameID&&!refreshID&&!running.size&&!queue.length&&!anim&&!dirty&&!panActive}
 function sourceAt(lon,lat){
+ if(lat<-60)return '南极陆岸与冰架 · 现代轮廓示意';
  if(D.mesh)return meshSource(lon,lat);
  const x=wrap(lon), y=merc(lat), d=rawGrids.get(Math.floor(x)+','+Math.floor(lat));
  if(d===3600)return 'GLO-30 · 纬向约 31 米';
@@ -304,7 +306,13 @@ function wantMap(v){
  const worlds=copies(v,-180,180).map(offset=>[globalPaths.world.rows,offset]);
  const shores=v.z>=5.27?groups(v,'coast'):null;
  const coastPending=shores?.some(([p])=>!p);
- const land=shores&&!coastPending?shores:worlds;
+ const baseLand=shores&&!coastPending?shores:worlds;
+ // The coast and terrain packets stop at 60° S. Keep the independent
+ // Antarctic mask at every zoom, including in the land/water query.
+ const polar=v.s<merc(-60);
+ const shelves=polar?asset('ice_1_-90',-59)?.rows[0]:null;
+ const south=polar?asset('ice_0_-90',-60)?.rows:null;
+ const land=polar?baseLand.concat(worlds.map(([,off])=>[south,off])):baseLand;
  const rivers=!L.streams?[]:v.z<5.98?worlds.map(([,o])=>[asset('rworld_0_0',-16)?.rows,o]):riverGroups(v);
  const lines=!D.mesh&&L.contours&&v.z>=8.65?groups(v,'contour',0,v.z>10.56?100:250):[];
  const borders=modern()?asset('borders_0_0',0)?.rows:null;
@@ -312,7 +320,8 @@ function wantMap(v){
  const online=L.base==='satellite'||L.base==='online'?netList(v):[];
  const ocean=depthEnabled()?oceanList(v):null,basins=depthEnabled()?basinList(v):null;
  submit();
- return {worlds,land,rivers,lines,borders,terrain,online,ocean,basins,coastPending};
+ return {worlds,land,rivers,lines,borders,terrain,online,ocean,basins,shelves,
+  coastPending:coastPending||polar&&(!shelves||!south)};
 }
 // Bleed-free drawing uses identical rounded boundaries at every shared tile edge.
 function imageTiles(c,v,tiles){
@@ -355,7 +364,9 @@ function drawContext(c,v){
  }
  if(L.roads&&v.z>=6.5){
   c.setLineDash([6,3]);c.strokeStyle='#956944cd';c.lineWidth=1.8;
-  for(const p of D.guides?.roads||D.roads)c.stroke(polyPath(v,p));
+  // 0–1 are replaced by the four county-road plans. 5 follows the
+  // Balsas river and belongs exclusively to the river itinerary.
+  for(const p of (D.guides?.roads||D.roads).slice(2,5))c.stroke(polyPath(v,p));
   c.setLineDash([]);
  }
 }
@@ -447,6 +458,14 @@ function renderMap(c,v,job){
  c.fillStyle=job.ocean?'#c9f0f5':sea;c.fillRect(0,0,v.w,v.h);
  if(job.ocean)imageTiles(c,v,job.ocean);
  c.lineJoin=c.lineCap='round';
+ if(job.shelves){
+  for(const [,off] of worlds){
+   worldTransform(c,v,off);
+   c.fillStyle='#dfedf7';c.fill(job.shelves.p,'evenodd');
+   c.lineWidth=.7/v.k;c.strokeStyle='#8eb2c9';c.stroke(job.shelves.edge);
+  }
+  resetTransform(c,v);
+ }
  const mask=new Path2D();
  for(const [rows,off] of land)if(rows?.[0]){
   const x=(off-v.l)*v.k,y=v.n*v.k;
@@ -454,6 +473,9 @@ function renderMap(c,v,job){
  }
  c.save();c.clip(mask,'evenodd');
  c.fillStyle=L.base==='plain'?'#f7f6ee':'#ecf1dd';c.fillRect(0,0,v.w,v.h);
+ if(v.s<merc(-60)){
+  c.fillStyle='#f5f9fd';c.fillRect(0,Math.max(0,(v.n-merc(-60))*v.k),v.w,v.h);
+ }
  if(L.base!=='plain')imageTiles(c,v,terrain);
  if(L.base==='online')imageTiles(c,v,online);
  for(const [rows,off,holes,block] of lines)if(rows){
@@ -474,7 +496,7 @@ function renderMap(c,v,job){
  }
  resetTransform(c,v);
  if(L.base!=='satellite'){drawContext(c,v);paintDistricts(c,v)}
- drawRivers(c,v,rivers);drawInflows(c,v);
+ drawRivers(c,v,rivers);drawInflows(c,v);drawHuang(c,v);
  if(L.waters)for(const [,off] of worlds){
   worldTransform(c,v,off);
   for(const key of waterModes()){
@@ -524,6 +546,16 @@ function renderMap(c,v,job){
   c.setLineDash([]);
  }
  resetTransform(c,v);drawDikes(c,v);
+ // Beyond the Mercator square there is no geographic coverage. In portrait
+ // make this a page margin instead of implying an unbroken shallow sea.
+ if(v.n>180||v.s< -180){
+  for(const [edge,outer] of [[(v.n-180)*v.k,0],[(v.n+180)*v.k,v.h]]){
+   if(edge<=0||edge>=v.h)continue;
+   const wash=c.createLinearGradient(0,edge,0,outer);
+   wash.addColorStop(0,'#dce8f0');wash.addColorStop(.12,'#edf4f8');wash.addColorStop(1,'#f7fafe');
+   c.fillStyle=wash;c.fillRect(0,edge,v.w,outer-edge);
+  }
+ }
 }
 
 // Terrarium is elevation encoded in RGB. Shade it locally before compositing.
@@ -558,7 +590,7 @@ let buffer=null, lastData=null, exportLock=false;
 function paintBackground(v){
  if(exportLock)return;
  const active=quick||panActive;
- const key=JSON.stringify(L);
+ const key=JSON.stringify(L)+(figure?.compare||'');
  const scale=buffer?2**(v.z-buffer.z):0;
  const dx=buffer?(v.w-buffer.w*scale)/2+(near(buffer.x,v.x)-v.x)*v.k:0;
  const dy=buffer?(v.h-buffer.h*scale)/2+(v.y-buffer.y)*v.k:0;

@@ -21,6 +21,11 @@ def light(rgb):return round(sum(a*b for a,b in zip(rgb,[.2126,.7152,.0722])),2)
 def test(p):
     visit(p,'greatlakes')
     s=state(p);assert not s['failures']
+    # Every substitute text anchor must be in its own surveyed lake.
+    for site in D['P']:
+        if site.get('labelAnchors'):
+            for coord,(title,_) in zip(site['labelAnchors'],readings(p,site['labelAnchors'])):
+                assert title.startswith(site['t']+' · '),(site['t'],coord,title)
     points=[r['maxPoint'] for r in LAKES]
     values=readings(p,points)
     lake_px=pixels(p,points)

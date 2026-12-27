@@ -8,7 +8,7 @@ function switchLayer(k){
   if(L[k])districtTopic=k;
   else if(districtTopic===k)districtTopic=enabledThemes()[0]||k;
  }
- if(pane==='layers'||pane==='territories')panel(pane,true);else renderCard();
+ if(pane==='layers'||pane==='territories'||pane==='huang')panel(pane,true);else renderCard();
  invalidate();
 }
 function setBase(name){
@@ -72,11 +72,18 @@ atlas.addEventListener('click',e=>{
   if(n>0&&n<=D.version)recentChapter=n;
  }
  if(d.open){
+  if(d.open==='huang')huangTopic='';
   if(d.open==='routes')family=-1;
   if(d.open==='catalog')kindFilter='all';
   if(d.open===pane)dismissPanel();else panel(d.open);
  }else if(d.do)perform(d.do);
  else if(d.bookmark)toggleBookmark(d.bookmark);
+ else if(d.year)switchWaterEra(d.year);
+ else if(d.waters)basinJump(d.waters);
+ else if(d.figure)showFigure(d.figure);
+ else if(d.fitfig)locateFigure();
+ else if(d.road!=null)showRoad(+d.road);
+ else if(d.viewtheme)figureTheme(d.viewtheme);
  else if(d.landmark)inspectLandmark(d.landmark);
  else if(d.switch)switchLayer(d.switch);
  else if(d.topic){districtTopic=d.topic;panel('territories',true)}
@@ -106,10 +113,10 @@ input.addEventListener('input',()=>search(input.value));
 input.addEventListener('keydown',e=>{
  if(e.isComposing)return;
  if(e.key==='Enter'){
-  const first=drawer.querySelector('[data-spot],[data-route],[data-landmark],[data-area],[data-district]');
+  const first=drawer.querySelector('[data-spot],[data-route],[data-landmark],[data-area],[data-waters],[data-district],[data-figure],[data-open=figures]');
   if(first&&input.value.trim()){e.preventDefault();first.click()}
  }
- if(e.key==='ArrowDown'){e.preventDefault();drawer.querySelector('[data-spot],[data-route],[data-query],[data-landmark],[data-area],[data-district]')?.focus()}
+ if(e.key==='ArrowDown'){e.preventDefault();drawer.querySelector('[data-spot],[data-route],[data-query],[data-landmark],[data-area],[data-waters],[data-district],[data-figure],[data-open=figures]')?.focus()}
 });
 $('find').onclick=()=>{if(pane!=='search')search(input.value);input.focus({preventScroll:true})};
 $('erase').onclick=()=>{search('');input.focus({preventScroll:true})};
@@ -187,12 +194,15 @@ function hover(x,y){
   if(!pointerXY||pointers.size)return;
   const [px,py]=pointerXY;
   const v=screenCamera(), h=measure||soundings?null:hitAt(px,py);
-  lastPos=geoAt(v,px,py);$('coord').textContent=coords(lastPos);
+  lastPos=inProjection(v,py)?geoAt(v,px,py):[wrap(v.x),latOf(v.y)];
+  $('coord').textContent=coords(lastPos);
   ink.style.cursor=h?'pointer':'grab';
   $('tip').hidden=quiet||!h;
-  if(h&&hoverKey!==(h.territory||h.landmark||h.id)){
-   hoverKey=h.territory||h.landmark||h.id;
-   if(h.landmark){
+  if(h&&hoverKey!==(h.road!=null?'road'+h.road:h.territory||h.landmark||h.hydro||h.id)){
+   hoverKey=h.road!=null?'road'+h.road:h.territory||h.landmark||h.hydro||h.id;
+   if(h.road!=null)$('tip').textContent=D.countyRoads[h.road].name+' · 点击看规划';
+   else if(h.hydro)$('tip').textContent=huangTopics[h.hydro][0]+' · 点击读图';
+   else if(h.landmark){
     const f=landmarks.get(h.landmark);
     $('tip').textContent=f.name+'　'+f.en+' · 地理参照';
    }else if(h.territory){
@@ -207,12 +217,18 @@ function hover(x,y){
  });
 }
 function mapClick(x,y,touch=false){
+ if(!inProjection(screenCamera(),y)){
+  if(measure||soundings)toast('请点选地图内的位置');
+  return;
+ }
  if(soundings){depthPoint=geoAt(screenCamera(),x,y);depthVersion=-1;updateSounding();return}
  if(measure){taps.push(geoAt(screenCamera(),x,y));meterInfo();return}
  const h=hitAt(x,y,touch);
+ if(h?.road!=null){if(quiet)readingMode(false);if(figure?.id!=='roads')showFigure('roads',true,true);showRoad(h.road);return}
+ if(h?.hydro){if(quiet)readingMode(false);huangTopic=h.hydro;panel('huang');return}
  if(h?.landmark){if(quiet)readingMode(false);inspectLandmark(h.landmark);return}
  if(h?.territory){if(quiet)readingMode(false);inspectField(h.territory,h.at,true);return}
- if(h){if(quiet)readingMode(false);if(h.leg>=0)moveToStation(h.leg);else showSpot(h.id);return}
+ if(h){if(quiet)readingMode(false);if(h.leg>=0)moveToStation(h.leg);else showSpot(h.id,!!figure);return}
  if(quiet)return;
  if(pane){input.blur();closePanel();return}
  if(selected>=0&&rid<0)unselect();

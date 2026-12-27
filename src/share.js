@@ -1,3 +1,5 @@
+const changedScreen=screen=>screen?.length===2&&
+ (Math.abs(W-screen[0])>W*.25||Math.abs(H-screen[1])>H*.25);
 const storageKey='aztec-reader-'+D.version;
 function cardState(){
  const layers={...L};
@@ -7,6 +9,7 @@ function cardState(){
  }
  return {version:D.version,routeSchema:2,cam:{...cam},route:rid,leg,selected,minimized,overview,layers,
   ...(inspected?{district:inspected.id,at:inspectedAt}:{}),
+  ...(figure?{figure:figure.id,compare:figure.compare,road:figure.road}:{}),
   ...(landmark?{landmark:landmark.id,downstream:!!reach}:{}),
   taps:measure?taps:null,viewport:[W,H]};
 }
@@ -16,7 +19,7 @@ function readLocal(){
   if(current)return JSON.parse(current);
   // Stable IDs let readers keep a save across chapter updates. Never
   // overwrite an older edition's own progress when importing it.
-  for(const version of [1790,1789]){
+  for(const version of [1794,1793,1792,1791,1790,1789]){
    if(version>=D.version)continue;
    const legacy=JSON.parse(localStorage.getItem('aztec-reader-'+version)||'null');
    if(legacy?.version===version)return {...legacy,version:D.version,fromEdition:version};
@@ -45,11 +48,13 @@ function restore(s){
  minimized=!!s.minimized;overview=!!s.overview;closePanel();
  if(Array.isArray(s.taps)){
   startMeasure();taps=s.taps.filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));meterInfo();
+ }else if(figures.has(s.figure)){
+  showFigure(s.figure,true,!changedScreen(s.viewport),s.compare,s.road);
  }else if(landmarks.has(s.landmark)){
   inspectLandmark(s.landmark,!s.viewport||Math.abs(W-s.viewport[0])<=W*.25,true,s.downstream===true);
  }else if(districtById.has(s.district)){
   inspectField(s.district,fieldPoint(s.district,s.at),!s.viewport||Math.abs(W-s.viewport[0])<=W*.25,true);
- }else if(s.viewport&&Math.abs(W-s.viewport[0])>W*.25){
+ }else if(changedScreen(s.viewport)){
   // A different screen may put the active station behind its own card.
   if(selected>=0)revealSelection();
   else if(overview&&rid>=0)fitRoute(routes[rid],true);
@@ -120,7 +125,7 @@ function printCredits(c,v,footer=pngCredits(c.canvas.width,c.canvas.height)){
  const {fs,lines,rows,columns,height}=footer;
  c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.fillStyle='#fffffff0';c.fillRect(0,h-height,w,height);
  c.textBaseline='middle';c.textAlign='left';c.fillStyle='#19324b';c.font='600 '+fs*1.54+'px '+fontFamily;
- const str='阿兹特克的永生者　'+(routes[rid]?.title||P[selected]?.t||'历史地形图')+'   ·   '+(modern()?'现代对照':'阅读地图')+'   '+D.version;
+ const str='阿兹特克的永生者　'+(figure?.title||routes[rid]?.title||P[selected]?.t||'历史地形图')+'   ·   '+(nearHuang(v)?eraTitles[waterEra()]+' · '+(modern()?'现代河网':'水系示意，今岸线'):(modern()?'现代对照':'阅读地图'))+'   '+D.version;
  c.fillText(str,fs,h-height+fs*1.33,w*.7);
  const [size,m]=getScale(v,Math.min(110,v.w*.14));
  const x=w-fs*2,y=h-height+fs*1.9;
@@ -173,12 +178,31 @@ function readerLink(){
  }
  if(selected>=0)q.set('place',selected+1);
  if(landmark)q.set('landmark',landmark.id);
+ if(figure)q.set('figure',figure.id);
+ if(figure?.road!=null)q.set('road',figure.road+1);
+ // A complete guide or itinerary may require a different zoom on a phone.
+ // Do not reframe a close-up that was deliberately shared.
+ if(figure||overview&&rid>=0&&!minimized&&selected<0){
+  const v=screenCamera(),ids=figure?.road!=null?D.countyRoads[figure.road].stops:figure?figure.points:routes[rid].pts;
+  if(ids.every(id=>inView(v,...xy(v,P[id].co))))q.set('screen',[W,H].join(','));
+ }
+ if(L.county)q.set('county','1');
  if(reach)q.set('downstream','1');
+ // Retain an intentional pan away from a feature. Otherwise the point
+ // should remain readable on a differently shaped recipient's screen.
+ const anchor=landmark&&!reach?[landmark.lon,landmark.lat]:inspected?(inspectedAt||inspected.at):null;
+ if(anchor){
+  const v=screenCamera();
+  if(!inView(v,...xy(v,anchor)))q.set('free','1');
+ }
  if(inspected){
   q.set('district',inspected.id);
   if(inspectedAt)q.set('at',inspectedAt.map(v=>fix(v,5)).join(','));
  }
- if(thematicLayers())q.set('layers',enabledThemes().join(','));
+ const layers=themeList.filter(k=>L[k]);
+ if(layers.length)q.set('layers',layers.join(','));
+ if(figure?.compare&&figure.compare!=='base')q.set('compare',figure.compare);
+ eraLink(q);
  q.set('view',[fix(cam.x,5),fix(latOf(cam.y),5),fix(cam.z,3)].join(','));
  if(minimized)q.set('small','1');
  return readerURL+'#'+q.toString().replaceAll('%2C',',');
@@ -207,12 +231,13 @@ function openReaderLink(){
   if(!W||!lastData)region('mexico',true);
   recentChapter=chapter;openChapter(chapter);return true;
  }
- const area=params.get('area');
+ const area=params.get('area'),page=params.get('figure');
+ L.county=params.get('county')==='1';
  const district=params.get('district'),feature=params.get('landmark');
  if(Object.prototype.hasOwnProperty.call(areas,area)){
   pause();finishMeasure(false);endDepth(false);clearSearch();trailViews.length=0;
   rid=leg=selected=-1;minimized=overview=false;
-  setThemeFlags(params.get('layers'),area);
+  setThemeFlags(params.get('layers'),area);waterLink(params,area);
   closePanel();region(area,true);invalidate();return true;
  }
  const ordinal=(name,list)=>{
@@ -222,9 +247,9 @@ function openReaderLink(){
  };
  const r=ordinal('route',routes),i=ordinal('stop',routes[r]?.pts),spot=ordinal('place',P);
  const view=(params.get('view')||'').split(',').map(Number);
- const manual=view.length===3&&view.every(Number.isFinite)&&Math.abs(view[0])<=180&&Math.abs(view[1])<=85.052&&view[2]>=.72&&view[2]<=15.5;
- if(r<0&&spot<0&&!manual&&!districtById.has(district)&&!landmarks.has(feature))return false;
- setThemeFlags(params.get('layers')||'');
+ const manual=view.length===3&&view.every(Number.isFinite)&&Math.abs(view[0])<=180&&Math.abs(view[1])<=85.052&&view[2]>=0&&view[2]<=15.5;
+ if(r<0&&spot<0&&!manual&&!figures.has(page)&&!districtById.has(district)&&!landmarks.has(feature))return false;
+ setThemeFlags(params.get('layers')||'');waterLink(params);
  pause();stopMotion();finishMeasure(false);endDepth(false);clearSearch();trailViews.length=0;
  rid=r;leg=i;minimized=params.get('small')==='1';overview=r>=0&&(i<0||params.get('overview')==='1');
  // A stop without an explicit view is a station shortcut. When a reader
@@ -232,13 +257,19 @@ function openReaderLink(){
  selected=spot>=0?spot:i>=0&&!overview&&!manual&&!district?routes[r].pts[i]:-1;
  closePanel();
  if(manual)cam=limit({x:view[0],y:merc(view[1]),z:view[2]});
- if(landmarks.has(feature)){
+ const screen=(params.get('screen')||'').split(',').map(Number);
+ const reframe=screen.every(n=>Number.isFinite(n)&&n>0)&&changedScreen(screen);
+ if(figures.has(page)){
+  showFigure(page,true,manual&&!reframe,params.get('compare'),ordinal('road',D.countyRoads));
+ }else if(landmarks.has(feature)){
   inspectLandmark(feature,manual,true,params.get('downstream')==='1');
+  if(manual&&!reach&&params.get('free')!=='1')revealSelection([landmark.lon,landmark.lat]);
  }else if(districtById.has(district)){
   const at=fieldPoint(district,(params.get('at')||'').split(',').map(Number));
   inspectField(district,at,manual,true);
+  if(manual&&params.get('free')!=='1')revealSelection(at||inspected.at);
  }else if(selected>=0){
   if(manual)revealSelection();else focus(selected,true);
- }else if(r>=0&&!manual)fitRoute(routes[r],true);
+ }else if(r>=0&&(!manual||overview&&reframe))fitRoute(routes[r],true);
  invalidate();return true;
 }

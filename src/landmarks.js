@@ -53,7 +53,9 @@ function landmarkHTML(){
 }
 function focusLandmark(instant=false){
  const f=landmark;
- if(f)fly(aimed(f.lon,merc(f.lat),Math.min(f.max-.15,Math.max(10.3,f.min+1,Math.min(cam.z,12.5)))),instant);
+ if(!f)return;
+ const z=f.focus!=null?Math.max(f.min,f.focus-(sheet()?.5:0)):Math.max(10.3,f.min+1,Math.min(cam.z,12.5));
+ fly(aimed(f.lon,merc(f.lat),Math.min(f.max-.15,z)),instant);
 }
 function inspectLandmark(id,stay=false,instant=false,trace=false){
  const f=landmarks.get(id);
@@ -125,9 +127,11 @@ function drawReach(c,v,layout){
  if(inView(v,x,y,8)){
   circ(c,x,y,6,ink,'white',2.5);
   const incoming=[];
+  const card=!v.footerHeight&&pane==='landmark'?drawer.getBoundingClientRect():null;
   for(let pos=length-6;pos>0&&pos>length-230;pos-=6)incoming.push(at(pos));
   layout.place(layout.label(end,13,'600',ink,{water:true}),(w,h)=>
-   layout.around(x,y,12,'efnsabcd')(w,h).filter(([a,b])=>
+   layout.around(x,y,12,'efnsabcd')(w,h).concat(layout.around(x,y,23,'abcd')(w,h)).filter(([a,b])=>
+    (!card||!overlaps(box(a,b,w,h),[card.left,card.top,card.right,card.bottom],5))&&
     !incoming.some(([u,v])=>Math.abs(u-a)<w/2+5&&Math.abs(v-b)<h/2+5)),6,4);
  }
  c.restore();
@@ -139,12 +143,22 @@ function landmarkWords(v,place,label){
   if(f.waterway==='river'&&!L.streams||f.waterway==='lake'&&!L.waters||f.valley&&!modern()&&!ancient())continue;
   // Use the extra space between the few story pins in the phone overview.
   // Never label a stream before its own scale is visible.
-  const min=v.w<760&&f.overview!=null?f.overview:f.min;
+  const min=v.w<760&&f.overview!=null&&f!==landmark?f.overview:f.min;
   if(v.z<min||v.z>f.max)continue;
   const [x,y]=xy(v,[f.lon,f.lat]);if(!inView(v,x,y))continue;
   const sea=f.type==='water';
   const color=sea?'#236c99':f.type==='mountain'?'#765337':f.type==='ice'?'#456887':'#3e6251';
   const size=f.waterway==='river'?12.8:v.z<9?13.3:14;
-  place(label(f.name,size,'500',color,{landmark:f.id,water:sea}),()=>[[x,y]],12,8);
+  const t=label(f.name,size,'500',color,{landmark:f.id,water:sea});
+  const spots=[[x,y]];
+  if(f===landmark){
+   // The focused gulf can share its centre with an island name on a phone.
+   const card=pane==='landmark'&&!v.footerHeight?drawer.getBoundingClientRect():null;
+   for(const d of [22,39,57])for(const [u,w] of [[0,1],[0,-1],[1,0],[-1,0]]){
+    const a=x+d*u,b=y+d*w;
+    if(!card||b+15<card.top||a-65>card.right)spots.push([a,b]);
+   }
+  }
+  place(t,()=>spots,12,8);
  }
 }

@@ -52,6 +52,9 @@ def order(row):
     # Sort nearby tiles together. Separate levels so a low zoom view never
     # requests fine valley relief. Group the opening region independently.
     base=(name,z)
+    if name=='mesh' and z>=1 and 113<=x<121 and 32<=y<39:
+        # Keep independently updated relief out of other regions' cached packs.
+        return (*base,2,floor(x/3),floor(y/3),y,x)
     if name in ('mesh','river','coast','basin'):
         if -106<=x< -95 and 14<=y<25:
             return (*base,0,floor((x+100)/3),floor((y-19)/3),y,x)
@@ -131,7 +134,12 @@ def unpack(dest):
         folder.mkdir(parents=True,exist_ok=True)
         (folder/(k+'.bin')).write_bytes(b)
 def metadata():
+    from huanghuai import river_variants
     data=jread(DATA/'story.json')
+    data['huang']=jread(DATA/'huanghuai.json')
+    data['figures']=jread(DATA/'author-views.json')
+    data['countyRoads']=jread(DATA/'county-roads.json')
+    data['modernReaches']=river_variants(jread(INDEX), assets, data['huang'])
     data['landmarks']=jread(DATA/'landmarks.json')
     data['downstream']=jread(DATA/'downstream.json')
     data['territories']=jread(DATA/'territories.json')
@@ -190,7 +198,7 @@ def build():
     js='/* Original atlas code only. Third-party material retains its own terms.\n'+text(ROOT/'LICENSE')+'\n*/\n'
     js+='/* tiny-inflate 1.0.3\n'+text(vendor/'tiny-inflate.LICENSE')+'*/\n'
     js+='const atlasInflate=(()=>{\n'+text(vendor/'tiny-inflate.js').replace('module.exports = tinf_uncompress;','return tinf_uncompress;')+'\n})();\n'
-    js+='\n'.join(text(SRC/(name+'.js')) for name in ['core','packs','mesh','depth','geo','labels','icons','credits','reader','ui','landmarks','territories','share','interaction'])
+    js+='\n'.join(text(SRC/(name+'.js')) for name in ['core','packs','mesh','depth','geo','labels','icons','credits','reader','ui','landmarks','territories','huanghuai','author','share','interaction'])
     chapter_number=text(SRC/'chapter-number.js').rstrip()
     js=js.replace('// @chapter-number',chapter_number)
     assert '</script' not in js.lower()

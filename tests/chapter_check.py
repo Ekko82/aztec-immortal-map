@@ -28,7 +28,7 @@ def chapter(p, n, web=False):
 def check_chapters(p, web):
     # These anchor visits must survive additional places or clues in a chapter.
     for n, route, stops in [(835, 27, range(22,30)), (1439, 28, [1,9,10,11]),
-                            (1132, 28, [0,1,3]), (1791, None, [])]:
+                            (1132, 28, [0,1,3]), (1791, None, []), (1792, None, []), (1793, None, []), (1794, None, []), (1795, None, [])]:
         chapter(p, n, web)
         found = p.locator('.chapterStops [data-visit]').evaluate_all('xs=>xs.map(x=>x.dataset.visit)')
         assert all(f'{route},{i}' in found for i in stops), (n, found)
@@ -48,11 +48,13 @@ def check_chapters(p, web):
             assert p.locator('#drawer .inset h2').count() >= 2
         elif n == STORY['version']:
             assert p.locator('.chapterNav button').last.is_disabled()
+            assert '暂不落点' in p.locator('#drawer').inner_text()
+            assert p.locator('#drawer [data-spot]').count()==0
     prev = int(p.locator('.chapterNav button').first.get_attribute('data-chapter'))
     tap(p, '.chapterNav button')
-    assert prev < 1791 and p.locator(f'.chapterNav [data-chapter="1791"]').count()
-    tap(p, '.chapterNav [data-chapter="1791"]')
-    assert p.locator('#search').input_value() == '第 1791 章'
+    assert prev == 1794 and p.locator('.chapterNav [data-chapter="1795"]').count()
+    tap(p, '.chapterNav [data-chapter="1795"]')
+    assert p.locator('#search').input_value() == '第 1795 章'
 
 def check_visits(p):
     chapter(p, 1184)
@@ -89,7 +91,7 @@ def check_legacy(p):
 
 def run():
     routes = STORY['routes']
-    assert (len(STORY['P']),len(routes),sum(len(r['pts']) for r in routes)) == (419,29,290)
+    assert (len(STORY['P']),len(routes),sum(len(r['pts']) for r in routes)) == (423,29,290)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv('CHANNEL') or None, headless=True,
                                      args=['--disable-background-networking','--no-first-run'])

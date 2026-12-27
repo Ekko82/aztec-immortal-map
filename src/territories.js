@@ -10,7 +10,10 @@ const sideKey={
  lost:['战败或易主','#805396'],district:['王国县域','#376eb6']
 };
 const themeList=Object.keys(themes);
-const enabledThemes=()=>themeList.filter(k=>L[k]);
+// An author's page compares one period at a time. Leaving the page
+// restores the reader's own layer choices, including combinations.
+const themeOn=k=>figure?.compare?figure.compare===k:L[k];
+const enabledThemes=()=>themeList.filter(themeOn);
 const fieldColors=['#ac6a2e','#397785','#96587c','#5a6faa','#718334','#b7554d','#278968','#9666a9'];
 const languageColors=['#955486','#7555a1','#24786c','#886123','#5567a8','#ab5b37','#437d90'];
 function corePath(coords){
@@ -35,10 +38,10 @@ const districtById=new Map(districts.map(d=>[d.id,d]));
 const districtGeo=document.createElement('canvas').getContext('2d');
 let districtTopic='clans',inspected=null,inspectedAt=null;
 const inDistrict=(f,x,y)=>x>=f.w&&x<=f.e&&y>=f.s&&y<=f.n&&districtGeo.isPointInPath(f.shape,x,-y);
-const thematicLayers=()=>themeList.some(k=>L[k]);
+const thematicLayers=()=>themeList.some(themeOn);
 function districtsAt(co,enabled=false){
  const x=wrap(co[0]),y=merc(co[1]);
- return districts.filter(f=>(!enabled||L[f.layer])&&inDistrict(f,x,y)).sort((a,b)=>
+ return districts.filter(f=>(!enabled||themeOn(f.layer))&&inDistrict(f,x,y)).sort((a,b)=>
   (a.e-a.w)*(a.n-a.s)-(b.e-b.w)*(b.n-b.s));
 }
 function districtLand(co){
@@ -88,7 +91,7 @@ function paintDistricts(c,v){
  const overlay=enabledThemes().length>1;
  c.save();
  for(const key of ['peoples','polities','clans']){
-  if(!L[key])continue;
+  if(!themeOn(key))continue;
   for(const f of districts){
    if(f.layer!==key||f.s>=v.n||f.n<=v.s)continue;
    const active=inspected===f,people=key==='peoples',history=key==='polities';
@@ -122,7 +125,7 @@ function districtWords(v,place,label){
  if(!thematicLayers()||v.z<3.9)return;
  const small=v.w<760,combined=enabledThemes().length>1;
  const priority=f=>f===inspected?-10:f.z-(f.layer==='clans'?.55:0)-(['feather','deer','mexica'].includes(f.id)?2:0);
- const list=districts.filter(f=>L[f.layer]&&v.z>=f.z-(small?f.layer==='peoples'?1.17:.53:.16)&&f.s<v.n&&f.n>v.s)
+ const list=districts.filter(f=>themeOn(f.layer)&&v.z>=f.z-(small?f.layer==='peoples'?1.17:.53:.16)&&f.s<v.n&&f.n>v.s)
   .sort((a,b)=>priority(a)-priority(b));
  const deferred=[];
  for(const f of list){

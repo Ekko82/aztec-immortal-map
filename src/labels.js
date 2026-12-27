@@ -32,6 +32,25 @@ function textSize(c,str,font){
  const k=font+'|'+str;if(wordWidth.has(k))return wordWidth.get(k);
  c.font=font;const w=c.measureText(str).width;wordWidth.set(k,w);return w;
 }
+// Current exonyms are local to the Chinese reference layer. Preserve the
+// original source names so that author notes and non-Chinese homonyms stay intact.
+const localCities={
+ Beijing:'北京',Tianjin:'天津',Hangu:'汉沽',Chengde:'承德',Taiyuan:'太原',Shanhaiguan:'山海关',Tangshan:'唐山',Qinhuangdao:'秦皇岛',Huanghua:'黄骅',
+ Jinan:'济南',Zibo:'淄博',Weifang:'潍坊',Taian:'泰安',Qingdao:'青岛',Rizhao:'日照',Zhucheng:'诸城',Pingdu:'平度',Laiwu:'莱芜',Laiyang:'莱阳',
+ Yantai:'烟台',Weihai:'威海',Buizhou:'滨州',Zaozhuang:'枣庄',Linyi:'临沂',Yishui:'沂水',Pingyi:'平邑',
+ Zhengzhou:'郑州',Nanjing:'南京',Lianyungang:'连云港',Yancheng:'盐城',Xinyi:'新沂',Xuzhou:'徐州',Shuyang:'沭阳',Huaiyin:'淮安',Taizhou:'泰州',
+ Yangzhou:'扬州',Zhenjiang:'镇江',Nantong:'南通',Changzhou:'常州',Suzhou:'苏州',Wuxi:'无锡',Shanghai:'上海',
+ Hefei:'合肥',Bengbu:'蚌埠',Huainan:'淮南',Maanshan:'马鞍山',Anqing:'安庆',Wuhu:'芜湖',Tongling:'铜陵',Xuanzhou:'宣州',
+ Wuhan:'武汉',Changsha:'长沙',Nanchang:'南昌',Jingdezhen:'景德镇',Shangrao:'上饶',Jiaxing:'嘉兴',Hangzhou:'杭州',Ningbo:'宁波',Huzhou:'湖州',
+ Shaoxing:'绍兴',Jinhua:'金华',Linhai:'临海',Huangyan:'黄岩',Lishui:'丽水',Quzhou:'衢州',Wenzhou:'温州',Jiaojing:'椒江',Fuyang:'富阳',
+ Dalian:'大连',Yingkow:'营口',Wafangdian:'瓦房店',Liaoyang:'辽阳',Fushun:'抚顺',Fuxin:'阜新',Zhuanghe:'庄河',Anshan:'鞍山',Dandong:'丹东',Jinzhou:'锦州',
+ Jinxi:'葫芦岛',Chaoyang:'朝阳',Beipiao:'北票',Benxi:'本溪',Shenyang:'沈阳',Shenyeng:'沈阳',Lingyuan:'凌源',Tieling:'铁岭',Beizhen:'北镇',Sinuiju:'新义州'
+};
+const globeNames=[
+ [-104,52,'北美洲'],[-59,-15,'南美洲'],[88,52,'亚洲'],[20,51,'欧洲'],
+ [20,9,'非洲'],[133,-24,'大洋洲'],[38,-79,'南极洲'],
+ [-147,1,'太平洋',1],[-34,21,'大西洋',1],[74,-19,'印度洋',1]
+];
 function layoutLabels(c,v){
  const grid=new Obstacles(v.w,v.h), badges=[], words=[], points=[], water=[], spots=[];
  const small=v.w<760, bonus=L.more?1.55:0;
@@ -39,12 +58,20 @@ function layoutLabels(c,v){
  // Reserve the fixed toolbar. A floating itinerary must never change this mask.
  if(v.footerHeight)grid.add([0,v.h-v.footerHeight,v.w,v.h]);
  if(!quiet){
-  grid.add([0,0,v.w,v.h<441?60:small?105:72]);
-  grid.add([v.w-64,v.h-(v.h<441?198:small?298:320),v.w,v.h]);
+  grid.add([0,0,v.w,v.h<441||shortGuide()?60:small?105:72]);
+  if(!(figure&&pane==='figure'&&sheet()))grid.add([v.w-64,v.h-(v.h<441?198:small?298:320),v.w,v.h]);
   grid.add([0,v.h-(small?98:110),small?78:110,v.h]);
   if(!small)grid.add([95,v.h-54,365,v.h-8]);
  }else grid.add([v.w-146,v.h-94,v.w,v.h]);
  grid.add([v.w-(small?285:470),v.h-23,v.w,v.h]);
+ if(!quiet&&!v.footerHeight&&nearHuang(v))grid.add([0,small&&v.h>440?105:60,small?271:320,v.h<=440?112:small?157:125]);
+ const featured=figure&&L.names?new Set(figure.points):null;
+ const tight=tightClans(v);
+ if(figure&&pane==='figure'&&!v.footerHeight&&!quiet){
+  const r=drawer.getBoundingClientRect();
+  grid.add([r.left-4,r.top-4,r.right+4,r.bottom+4]);
+  const bar=$('foot').getBoundingClientRect();grid.add([bar.left-2,bar.top-2,bar.right+2,bar.bottom+2]);
+ }
  const ranked=[];
  const label=(str,size,weight,color,options={})=>({
   str,size,color,font:weight+' '+size+'px '+fontFamily,...options
@@ -70,45 +97,89 @@ function layoutLabels(c,v){
  if(L.names)for(const p of P){
   const {index:i,co,kind:k,z}=p;
   const cutoff=z+(k==='f'&&z>7&&z<=7.3?.99:0);
-  if(cutoff>v.z+bonus||p.modern&&!modern())continue;
+  const chosen=featured?.has(i);
+  if(cutoff>v.z+bonus&&!chosen||p.modern&&!modern())continue;
   if((p.ancient||i>=171&&i<=175)&&!ancient())continue;
   if(k==='w'&&(!L.waters&&!p.t.includes('河')||!L.streams&&p.t.includes('河')))continue;
-  const [x,y]=xy(v,co);if(!inView(v,x,y,6))continue;
+  let [x,y]=xy(v,co);
+  // A long lake can fill a phone after its principal anchor leaves the screen.
+  // Keep the original place coordinate and move only the text.
+  if(p.labelAnchors&&v.z>7.3&&!inView(v,x,y,-36)){
+   const anchor=p.labelAnchors.map(pair=>xy(v,pair)).find(pair=>inView(v,...pair,-42));
+   if(anchor)[x,y]=anchor;
+  }
+  if(!inView(v,x,y,6))continue;
   const city=k==='k',sea=k==='e'||k==='w',major=city||k==='d'||k==='p';
-  const priority=city?-16:p.summit?z-1.28:([61,62,163,164,171].includes(i)?1.7:z)+(k==='f'?.25:k==='w'?-.26:k==='p'?-.19:0);
+  const priority=chosen?-30+figure.points.indexOf(i)*.05:city?-16:p.summit?z-1.28:([61,62,163,164,171].includes(i)?1.7:z)+(k==='f'?.25:k==='w'?-.26:k==='p'?-.19:0);
   ranked.push({p,i,k,x,y,major,city,sea,priority});
  }
  ranked.sort((a,b)=>a.priority-b.priority||a.i-b.i);
+ // Reserve the circles of *all* sites on this reading page before
+ // placing its first name. Otherwise a long name can obscure a neighbour.
+ if(featured)for(const {i,x,y,city} of ranked){
+  if(featured.has(i))grid.add(box(x,y-(city?10:0),tight?16:23,city?44:tight?16:22));
+ }
+ let roadLabels=false;
  for(const it of ranked){
   const {x,y,i,k,p,major,city,sea}=it;
+  if(!roadLabels&&figure?.id==='roads'&&featured&&!featured.has(i)){
+   countyLabels(v,place,label,around);roadLabels=true;
+  }
+  const focus=featured?.has(i);
   const r=city?11:sea?0:p.summit?5.5:major?5.1:k==='f'?4.9:k==='i'?4.25:3.65;
   const sy=y-(city?13:0);
   let drawn=null,marker=null;
-  const sz=city?(small?16:17.5):sea?(k==='e'?15:13):major?14.5:(v.z>=9.15?13.75:13);
+  const sz=tight&&focus?(major?13:12):city?(small?16:17.5):sea?(k==='e'?15:13):major?14.5:(v.z>=9.15?13.75:13);
   const color=p.summit?'#554337':kindInfo[k][3];
   const title=label(p.label||p.t,p.summit?sz+.5:sz,city||major||p.summit||k==='e'?'650':'500',color,{id:i,water:sea});
   if(!sea){
    const size=p.summit?(v.z<5.1?10.8:12):2*r+(crowded?8:4);
    const space=box(x,sy,city?24:size,city?29:size);
-   if(grid.free(space)){
+   if(focus||grid.free(space)){
     marker={...it,r,rect:space};
    }
    if(marker){
     const side=p.summit?([402,406,410].includes(i)?'fdsbneac':i===405?'nsefabcd':i===408?'nbeafscd':'eanfscbd'):city?(i===36?'fensabcd':'nfesabcd'):k==='d'?'nsefabcd':'efnsabcd';
-    drawn=place(title,around(x,sy,city?17:r+5.5,side),L.more?5:8,L.more?3:5.5);
+    if(!focus)drawn=place(title,around(x,sy,city?17:r+5.5,side),L.more?5:8,L.more?3:5.5);
     grid.add(space);
    }
   }else{
    const guess=p.basis==='小说水域';
    if(guess)title.str=p.t+'¹';
-   drawn=place(title,around(x,y,3,'osnef'),8,6);
+   if(!focus)drawn=place(title,around(x,y,3,'osnef'),8,6);
+  }
+  if(focus){
+   const order=i===421?'fnsebdac':city?'nfesabcd':'efnsabcd';
+   const positions=(w,h)=>[13,27,47,68,89,112].flatMap((gap,n)=>
+    around(x,sy,gap+(city?5:0),order)(w,h).map(q=>[...q,n]));
+   if(tight&&clanOffsets[i]){
+    const [dx,dy]=clanOffset(v,i);
+    drawn=place(title,()=>[[x+dx,sy+dy]],5,4);
+   }
+   drawn??=place(title,positions,7,5);
+   // A narrow screen may leave only staggered gaps between the rings.
+   // Find the closest free baseline rather than omitting a guide name.
+   if(tight&&!drawn)drawn=place(title,staggeredNames(x,sy),4,3);
+   if(drawn){
+    const [l,t,r,b]=drawn.rect,px=clamp(x,l,r),py=clamp(sy,t,b);
+    if(Math.hypot(px-x,py-sy)>(tight?12:21))drawn.leader=[x,y,px,py];
+   }
+   if(badges.some(b=>Math.hypot(x-b.x,y-b.y)<10))marker=null;
   }
   if(marker)badges.push(marker);
   if(marker||drawn)spots.push({id:i,x,y,rect:drawn?.rect,icon:marker?.rect,water:sea});
  }
- if(L.region){
-  for(const [lon,lat,t,min,max] of D.notes){
+ if(!roadLabels)countyLabels(v,place,label,around);
+ huangLabels(v,place,label,around,points);
+ if(L.region&&v.z<1.82){
+  for(const [lon,lat,name,ocean] of globeNames){
+   const [x,y]=xy(v,[lon,lat]);
+   place(label(name,v.z<1?11.5:13,'600',ocean?'#23567e':'#415c50',{region:true}),()=>[[x,y]],6,4);
+  }
+ }else if(L.region){
+  for(const [lon,lat,original,min,max] of D.notes){
    if(v.z<min||v.z>max)continue;
+   const t=modern()&&original==='大明'?'中国':original;
    const [x,y]=xy(v,[lon,lat]);if(!inView(v,x,y))continue;
    const ocean=/海|洋|湾|江|[河湖]$/.test(t), str=t.length<6?[...t].join(' '):t;
    if(words.some(w=>w.str===t||w.str===str))continue;
@@ -133,10 +204,11 @@ function layoutLabels(c,v){
   }
  }
  if(modern()){
-  const cities=new Set();
-  for(const [lon,lat,str,z] of D.modern.concat(D.modernRefs)){
-   if(cities.has(str))continue;
+  const cities=new Set(words.filter(w=>w.hydro).map(w=>w.str));
+  for(const [lon,lat,key,z] of D.modern.concat(D.modernRefs)){
    if(z>v.z+.01)continue;
+   const str=lon>=110&&lon<125&&lat>=27&&lat<43?localCities[key]||key:key;
+   if(cities.has(str))continue;
    const [x,y]=xy(v,[lon,lat]);if(!inView(v,x,y))continue;
    const added=place(label(str,z<6?13:12,'500','#615774',{modern:true}),around(x,y,11,'efnsabcd'),10,5);
    if(added){cities.add(str);if(grid.free(box(x,y,5,5)))points.push([x,y])}
@@ -193,6 +265,13 @@ function marker(c,it){
 function lettering(c,t){
  c.font=t.font;c.textAlign='center';c.textBaseline='middle';
  if(t.territory){fieldLabel(c,t);return}
+ if(t.road!=null){
+  const [l,n,r,b]=t.rect,active=figure?.road===t.road;
+  c.beginPath();c.roundRect(l+.5,n+.5,r-l-1,b-n-1,6);
+  c.fillStyle=active?'#97410c':'#fffcf5f5';c.fill();
+  c.strokeStyle=active?'#fff':'#c79359';c.lineWidth=1;c.stroke();
+  c.fillStyle=active?'#fff':t.color;c.fillText(t.str,t.a,t.b+.4);return;
+ }
  c.lineJoin='round';c.strokeStyle=t.region?'#ffffffbb':t.contour?'#fff8e7dc':'#ffffffef';
  c.lineWidth=t.region?3.3:t.contour?2.8:t.size>15?4.3:3.5;
  c.strokeText(t.str,t.a,t.b+.5);
@@ -280,9 +359,9 @@ function routeOverlay(c,v,layout){
  // A free spot beside the controls may still be too close to the screen edge for a finger.
  const frame=overview&&!v.footerHeight?safeFrame():null;
  const beyond=(x,y)=>frame&&(x<frame.left||x>frame.left+frame.w||y<frame.top||y>frame.top+frame.h);
- const occupied=[travel,$('layers'),$('tools'),$('meter')].filter(el=>!el.hidden&&el.offsetWidth).map(el=>{
-  const x=el.offsetLeft,y=el.offsetTop;
-  return [x-2,y-2,x+el.offsetWidth+2,y+el.offsetHeight+2];
+ const occupied=v.footerHeight?[]:[travel,$('layers'),$('tools'),$('meter'),$('foot')].filter(el=>!el.hidden&&el.offsetWidth).map(el=>{
+  const {left,top,right,bottom}=el.getBoundingClientRect();
+  return [left-2,top-2,right+2,bottom+2];
  });
  for(const rect of occupied)grid.add(rect);
  // The selection halo is drawn after route numbers. Reserve its outer rim.
@@ -432,6 +511,7 @@ function drawInk(c,v){
  if(c===fg)c.clearRect(0,0,v.w,v.h);
  c.lineJoin=c.lineCap='round';
  const layout=layoutLabels(c,v);
+ drawReferenceInk(c,v,layout);
  if(reach)drawReach(c,v,layout);
  drawFieldLeaders(c,layout.labels);
  layout.stations=routeOverlay(c,v,layout);
@@ -468,6 +548,14 @@ function hitAt(x,y,touch=false){
  }
  const ref=labels.find(t=>t.landmark&&inside(t.rect,x,y,fuzz));
  if(ref)return {landmark:ref.landmark};
+ const road=labels.find(t=>t.road!=null&&inside(t.rect,x,y,fuzz));
+ if(road)return {road:road.road};
+ if(figure?.id==='roads'||L.county){
+  const stroke=roadAt(x,y,touch);
+  if(stroke)return stroke;
+ }
+ const basin=labels.find(t=>t.hydro&&inside(t.rect,x,y,fuzz));
+ if(basin)return {hydro:basin.hydro};
  if(!pane||pane==='district'||pane==='territories')return districtPick(x,y);
  return null;
 }

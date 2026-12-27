@@ -215,6 +215,9 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
 }
 @media(max-width:360px){#coord{display:none}#search{font-size:14px}.chip{padding:0 9px}.routeActions button{font-size:12px;padding:0 6px}}
 @media(max-width:759px) and (max-height:698px){.detail #tools .icon:is(#ruler,#full),.detail #layers{display:none}#tools{gap:5px}}
+@media(max-width:759px) and (max-height:440px){
+ #drawer:is([data-pane=landmark],[data-pane=district]){width:min(325px,53%)}
+}
 @media(max-height:440px){.chips{display:none}#tools .icon:is(#ruler,#full){display:none}#drawer,#drawer[data-pane=layers]{top:68px;max-height:calc(100% - 81px);bottom:auto}
  #travel{max-height:calc(100% - 110px);top:68px;bottom:auto;width:min(325px,53%)}#atlas.detail #tools{bottom:27px}#atlas.detail #layers{display:none}#atlas.detail #foot{bottom:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -541,3 +544,115 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
 .chapterStops button small{color:#65778b;font-size:11px}
 .chapterRef{display:inline-block;color:#165ab1;text-decoration:underline;text-decoration-color:#adc8ee;text-underline-offset:3px;font:inherit;min-height:24px;padding:0 1px;border-radius:4px}
 @media(max-width:355px){.chapterNav{padding-inline:5px}.chapterNav .smallAction{padding-inline:3px;font-size:12px}}
+
+/* Only shown over the Huang–Huai region. Same footprint for all three dates. */
+#waterYears{position:absolute;z-index:1;left:var(--pad);top:calc(var(--top) + 64px);border-radius:22px;padding:4px;display:flex;gap:1px}
+#waterYears button,.eraChoices button{padding:0 12px;height:35px;border-radius:20px;font-size:13px;color:#28546b;font-weight:600}
+#waterYears [aria-pressed=true],.eraChoices [aria-pressed=true]{background:#116ba9;color:white}
+#waterYears [data-open]{gap:2px}#waterYears svg{width:14px;height:14px}
+#atlas.quiet #waterYears{display:none}
+.eraChoices{display:flex;gap:2px;border-radius:20px;background:#edf4f9;padding:3px}
+.eraChoices button{flex:1;padding:0 5px}
+.huangKey{font-size:13px;display:flex;gap:6px 13px;flex-wrap:wrap;align-items:center;color:#345263}
+.huangKey span{display:inline-flex;align-items:center;gap:6px}
+.huangKey i{width:23px;border-top:3px dashed #287ea4}
+.huangKey .freight{border-top-color:#a06d23}.huangKey .flood{border-top-color:#ad4c26}
+#drawer[data-pane=huang] .switch{padding-inline:0}
+#drawer[data-pane=huang] .fieldDetail p{margin:10px 0}
+#drawer[data-pane=huang] .fieldDetail{padding-top:11px}
+@media(max-width:759px) and (min-height:441px){
+ #waterYears{left:11px;top:calc(var(--top) + 101px)}
+ #waterYears button{height:33px;padding:0 10px}
+ #drawer[data-pane=huang]{top:auto;bottom:calc(11px + var(--safe));max-height:min(56%,calc(100% - 134px - var(--safe)))}
+}
+@media(max-height:440px){
+ #waterYears{top:calc(var(--top) + 53px)}
+ #drawer[data-pane=huang]{width:min(325px,53%)}
+}
+
+/* Reader's atlas — separate notes, on-map planning lines, permalink. */
+.figDetail{padding:8px 18px 16px}
+.figNav{display:flex;gap:6px;align-items:center;position:relative}
+.figNav button{height:35px;min-width:33px;padding:0 8px;border:1px solid #d5e2ec;border-radius:18px;color:#255993;gap:5px;font-size:13px;font-weight:550;background:white}
+.figNav button:first-child{margin-right:auto;background:#eaf2fc;border-color:transparent}
+.figNav button svg{width:16px;height:16px}
+.figDetail p{font-size:14px;line-height:1.68;margin:11px 0}
+.figKey{color:#625948;display:flex;align-items:center;font-size:12.5px;margin:11px 0;gap:6px}
+.figKey i{width:12px;height:12px;background:#fbedd0;border:2px solid #b77917;border-radius:10px}
+.figKey i.figLegend{height:0;width:21px;border:none;border-radius:0;border-top:2.6px dashed #bd6a23}
+.figKey .figLegend.war{border-color:#b94a3e}
+.figKey .figLegend.help{border-color:#7e56a4}
+.roadList{border-bottom:1px solid var(--line);margin-bottom:11px}
+.roadList button{width:100%;display:flex;text-align:left;gap:8px;padding:9px 3px;border-top:1px solid var(--line)}
+.roadList button[aria-pressed=true]{background:#fff7e9}
+.roadList b{font-size:13.5px;font-weight:600}
+.roadList small{display:block;margin-top:4px;line-height:1.35}
+.roadList span:nth-child(2){margin-left:auto;font-size:13px;font-weight:600;color:#935918;white-space:nowrap}
+.roadList svg{width:15px;height:15px;color:var(--mute)}
+.figDetail p.roadNote{font-size:13px;color:#694f29;background:#fffaef;border-radius:10px;padding:9px}
+.guideHeader{position:sticky;top:0;z-index:2;background:#fff}
+#drawer .guideHeader .panelTop{position:static}
+.guideHeader .figDetail{padding-bottom:6px;border-bottom:1px solid var(--line)}
+.guideHeader+.figDetail{padding-top:0}
+.figDetail :is(button,.roadNote){scroll-margin-top:126px}
+.figPlaces{padding:0 0 6px}
+.figPlaces button{min-height:34px}
+@media(max-width:759px) and (min-height:441px){
+ #drawer[data-pane=figure]{top:auto;bottom:calc(11px + var(--safe));max-height:min(45%,410px);border-radius:20px}
+ #drawer[data-pane=figure] .panelTop{padding:12px 15px 7px}
+ .figDetail{padding:5px 14px 14px}
+ .figDetail p{margin:8px 0;font-size:13px;line-height:1.55}
+ .figNav button{padding:0 9px;min-width:34px}
+ .figKey{margin:8px 0}
+ #atlas.bottomSheet:has(#drawer[data-pane=figure]) :is(#tools,#layers){visibility:hidden}
+}
+@media(max-width:759px) and (min-height:441px) and (max-height:710px){
+ #atlas.bottomSheet:has(#drawer[data-pane=figure]) .chips{visibility:hidden}
+ #drawer[data-pane=figure]{max-height:41%}
+ #drawer[data-pane=figure] .panelTop{padding:6px 12px 4px}
+ .figNav{gap:4px}
+ .figNav button{font-size:12px;padding:0 7px}
+ .figDetail{padding:4px 12px 11px}
+ .figDetail p{margin:6px 0;line-height:1.38}
+}
+@media(max-height:440px){
+ #drawer[data-pane=figure]{width:min(325px,48%)}
+ .figDetail{padding:4px 11px 14px}
+ .figNav{gap:4px}.figNav button{padding:0 7px;font-size:12px;min-width:29px}
+}
+
+/* Keep navigation actions in one row at the edge of the mobile card.
+   Its buttons can no longer cover the two coasts of a Pacific overview. */
+@media(max-width:759px) and (min-height:441px){
+ #atlas.detail:not(.quiet) #tools{display:flex;gap:7px;bottom:calc(var(--cardH,260px) + 20px + var(--safe))}
+ #atlas.detail #tools :is(.toolSet,.zoom){grid-auto-flow:column;border-radius:18px}
+ #atlas.detail #tools .icon{width:clamp(36px,10.1vw,43px);height:41px}
+ #atlas.detail #tools :is(#plus,.toolSet .icon:not(:last-child)):after{top:8px;bottom:8px;left:auto;right:0;height:auto;width:1px}
+ #atlas.detail #layers{height:43px;width:62px;bottom:calc(var(--cardH,260px) + 19px + var(--safe));border:2px solid white}
+ #atlas.detail #layers span{font-size:12px;gap:3px;padding:12px 0 6px}
+ #atlas.detail:not(.quiet) #foot{bottom:calc(var(--cardH,260px) + 68px + var(--safe));left:var(--pad);transform:none}
+ #atlas.detail #toast{bottom:calc(var(--cardH,260px) + 69px + var(--safe))}
+}
+@media(max-width:359px) and (min-height:441px){#atlas.detail #tools #full{display:none}}
+
+/* Compare eras in the same viewport without replacing the guide card. */
+.figureCompare{display:flex;gap:2px;padding:3px;background:#edf2f8;border-radius:13px}
+.figureCompare button{flex:1;min-height:34px;color:#425971;font-size:13px;line-height:1.3;border-radius:10px;padding:5px 2px}
+.figureCompare button[aria-pressed=true]{background:#fff;color:#175ab5;font-weight:600;box-shadow:0 1px 4px #113a691a}
+.compareNote{min-height:36px;color:#4e6276;line-height:1.5;font-size:12px;padding:7px 1px 0}
+.figurePairs{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin:0 0 10px}
+.figurePairs button{display:flex;justify-content:start;gap:6px;min-height:38px;padding:6px 7px;background:#f5f8fc;border-radius:10px;font-size:13px;text-align:left}
+.figurePairs b{color:#846022;font-size:12px;flex:none;font-weight:600}
+@media(max-width:360px){.figureCompare button{font-size:12px}.figurePairs button{font-size:12px;gap:4px}}
+@media(min-width:760px) and (min-height:441px){
+ #atlas:has(#drawer[data-pane=figure]:not([hidden])) :is(#signature,#layers){visibility:hidden}
+}
+
+/* Shortcuts occupy only the margins outside the world projection. */
+#worldGuide{position:absolute;inset:0;pointer-events:none;color:#49617a}
+#worldGuide b{position:absolute;top:calc(var(--margin)/2 + 42px);width:100%;display:flex;align-items:center;justify-content:center;gap:16px;font-size:18px;font-weight:600;letter-spacing:3px}
+#worldGuide b:before,#worldGuide b:after{content:"";height:1px;width:14%;background:#bccedc}
+#worldGuide div{position:absolute;top:calc(100% - var(--margin)*.74);left:6px;right:62px;display:flex;justify-content:center;gap:clamp(6px,3vw,24px)}
+#worldGuide button{pointer-events:auto;padding:7px;min-width:72px;flex-direction:column;gap:5px;color:var(--deep);font-size:13px}
+#worldGuide button:hover{background:#e1ebfa}
+#worldGuide button svg{width:24px;height:24px}

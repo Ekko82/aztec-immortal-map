@@ -27,6 +27,8 @@ python -m http.server 8000 --bind 127.0.0.1
 - `data/navigation.json` 与 `data/guides.json` 保存堤道、陆路、航段及路线控制点。`tools/paths.py` 校验站序及引用。海面、山路和转运点为剧情示意线，不能直接当作船舶或行军轨迹。
 - `data/mobile/` 是图层索引，`data/pack-index.json` 记录资源名和长度，`data/packs/` 存放压缩图层。每包的文件名带内容摘要，便于浏览器复用未变动部分。用 `python tools/build.py --unpack-to work/tiles` 可取出独立分块。湖岸和海岸的编辑方法见 [GSHHG 说明](gshhg.md)。
 - 地形、海深和湖盆已经过制图处理。发行库提供三角网、解码器、渲染器和图层打包器。常规构建无需下载全球 DEM。完整的上游栅格档案及最初制备它们的环境未随仓库分发。
+- `data/author-views.json` 和 `src/author.js` 定义 17 幅导览。公开网址可以用 `#figure=landfall`、`#figure=clans&compare=clans`。四段规划县道在 `data/county-roads.json` 中独立维护，`#figure=roads&road=4` 聚焦南线。族群对读页中的 `affiliations` 按地点下标索引，三列按 `compareViews` 顺序对应。
+- `data/huanghuai.json` 保存弘治时期的节点和方向。构建时由 `tools/huanghuai.py` 按两端的源坐标识别两级黄河下游和四条淮河水段。更新河网时，需要复查这些接点。历史层保留原河网中可复用的上游段。用 `#area=huanghuai&era=1492`、`#area=huanghuai&era=1495` 与 `#area=huanghuai&era=modern` 对照。
 
 ## 重制局部高程
 
@@ -34,14 +36,14 @@ python -m http.server 8000 --bind 127.0.0.1
 
 复现此次高程加工需要 NumPy、SciPy 与 Rasterio。原始 DEM 按 [清单](../data/terrain-detail.json) 中的 `inputs` 与 `coarseHalos` 准备。使用 [Copernicus DEM](https://registry.opendata.aws/copernicus-dem/) 的未重投影 GeoTIFF，以西南角和产品编号命名，例如 `N19W102-30.tif`。126°W 附近的 217 米层沿用 GLO-90 边缘数据，更近的层级采用 GLO-30。
 
-将 [WorldCover 2021 v200](https://esa-worldcover.org/en/data-access) Map 层以 3° 网格西南角命名后放入 `work/cover`，如 `N60W147.tif`。使用范围由 `Sources.cover` 指定。另准备 [GLCNMO 2013](https://github.com/globalmaps/gm_lc_v3) 西北、东北两个半球的原网格，分别作为 `--west` 和 `--east`。更换 WorldCover 版本时请选用空缓存目录。
+将 [WorldCover 2021 v200](https://esa-worldcover.org/en/data-access) Map 层以 3° 网格西南角命名后放入 `work/cover`，如 `N60W147.tif`。使用范围由 `Sources.cover` 指定。若部分 DEM 放在第二个目录，可用 `--extra work/extra-dem` 补充。另准备 [GLCNMO 2013](https://github.com/globalmaps/gm_lc_v3) 西北、东北两个半球的原网格，分别作为 `--west` 和 `--east`。更换 WorldCover 版本时请选用空缓存目录。
 
 ```sh
 python tools/build.py --unpack-to work/tiles
 python tools/terrain_detail.py --dem work/dem --cover work/cover --west work/nw.tif --east work/ne.tif --cache work/cover-cache --output work/tiles/mesh
 ```
 
-工具只生成清单中的 416 块。它在输出目录写入局部 `index.json`，不要用它覆盖全图索引。更换地形输入后，在工作副本中按西南角经度、纬度和跨度三个字段替换相应记录。下列命令在项目根目录执行。
+工具只生成清单中的 749 块。它在输出目录写入局部 `index.json`，不要用它覆盖全图索引。更换地形输入后，在工作副本中按西南角经度、纬度和跨度三个字段替换相应记录。下列命令在项目根目录执行。
 
 ```python
 import json
@@ -57,6 +59,48 @@ index.write_text(json.dumps(rows, separators=(",", ":")) + "\n", encoding="utf8"
 ```
 
 随后运行 `python tools/build.py --pack-from work/tiles` 和 `python tests/terrain.py`。只想核对已发布输入的重建结果时，直接比较二进制分块即可。
+
+## 补充区域地形和南极概览
+
+以下操作只在需要重做对应图层时使用，普通打包使用已有数据。两个区域地形工具都读取 NOAA ETOPO 2022 ice surface 的全球 60 角秒网格（21,600 × 10,800）。北方工具复用已有图包的植被分类，北美工具另读西北半球 GLCNMO 2013。两者各自在指定输出目录生成 `patch.json` 与分组文件，不会改动现有图包。
+
+```sh
+python tools/terrain_transition.py work/etopo60.tif work/north
+python tools/continental_relief.py work/etopo60.tif work/nw.tif work/america
+```
+
+已执行前文的解包命令后，可按下面步骤将产物复制到工作副本。对分块逐项核对坐标和长度。若扩大覆盖范围，需要同时更新覆盖说明和地名精度验证。
+
+```python
+import json
+from pathlib import Path
+
+index = Path("data/mobile/mesh/index.json")
+rows = json.loads(index.read_bytes())
+merged = {tuple(t[:3]): t for t in rows}
+for folder in (Path("work/north"), Path("work/america")):
+    patch = json.loads((folder / "patch.json").read_bytes())
+    for name, group in patch["packs"].items():
+        raw = (folder / "data/packs" / (name + ".bin")).read_bytes()
+        offset = 0
+        for key, size in group:
+            kind, code = key.split("_", 1)
+            assert kind == "mesh" and offset + size <= len(raw)
+            (Path("work/tiles/mesh") / (code + ".bin")).write_bytes(raw[offset:offset+size])
+            offset += size
+        assert offset == len(raw)
+    merged.update({tuple(t[:3]): t for t in patch["mesh"]})
+index.write_text(json.dumps(list(merged.values()), separators=(",", ":")) + "\n", encoding="utf8")
+```
+
+南极陆岸与浮冰架分开处理。另需安装 pyshp、Shapely 2、NumPy 和 pyproj。以 Natural Earth 1∶1000 万的 [Land 5.1.1](https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_land.zip) 和 [Antarctic Ice Shelves Polys 4.1.0](https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_antarctic_ice_shelves_polys.zip) 为输入。冰架工具复用经过简化的陆岸，在陆地和冰架的相接处优先采信陆地。渲染时不对 ±180° 的裁切边及南纬约 85.05° 的投影边界描边。
+
+```sh
+python tools/antarctica.py work/ne_10m_land.zip work/tiles/ice/0_-90.bin
+python tools/shelves.py work/ne_10m_antarctic_ice_shelves_polys.zip work/tiles/ice/0_-90.bin work/tiles/ice/1_-90.bin
+```
+
+两份输出依次为 121 个陆岸环和 206 个冰架环（含 59 个内环）。输入若有变化，按输出文件字节数和顶点数更新 `data/mobile/ice/index.json` 后再打包。修改完成后运行 `python tools/build.py --pack-from work/tiles`，核对新增及退役的文件，再运行 `python tests/terrain.py` 与 `python tests/guides.py`。重打包可以改变同一区域的分组和文件名。
 
 ## 重制五大湖水深
 
@@ -148,6 +192,8 @@ python tests/downstream.py
 python tests/bookmarks.py
 python tests/chapter_check.py
 python tests/reader_check.py
+python tests/guides.py
+python tests/rotation.py
 python tests/voyage.py
 python tests/viewports.py
 python tests/scenes.py
@@ -156,13 +202,36 @@ python tests/motion.py
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，按上文先解包、再用 `--pack-from` 重新分组，最后运行 `python tests/web.py`。
 
-### 网页按视野加载
+### 读者版 1.3 的验收记录
+
+使用 Windows 上的无界面 Edge 及 Playwright WebKit 模拟触屏，分别验证网页和单文件版。以下数值属于这次测试，不能代表 iPhone 实机或公网速度。
+
+| 直接打开的视野 | WebKit 390 × 844 | Edge 1440 × 876 |
+|---|---:|---:|
+| 默认地图 | 2.89 MB | 7.64 MB |
+| 辽东 | 3.24 MB | 4.31 MB |
+| 王国修路图 | 4.68 MB | 5.56 MB |
+| 尤卡坦 1494 战局 | 4.05 MB | 4.36 MB |
+| 初登古巴 | 3.03 MB | 3.15 MB |
+| 弘治八年黄淮水系 | 2.88 MB | 4.07 MB |
+| 世界全图 | 6.04 MB | 6.16 MB |
+
+数据来自无缓存本机服务器的响应体总大小，按十进制 MB 四舍五入。网页入口约 1.90 MB，单文件约 68.20 MB。单文件内嵌 10,055 个数据分块，对应网站的 345 个文件组，其中有在入口内直接读取的部分。13 种竖屏尺寸的默认打开范围仍对应原先 92 个首屏分块。
+
+- 在 Edge 中逐项搜索 423 处地点，巡查遮挡和落点。旧编号保持不变。桌面和手机尺寸各遍历 29 条路线、290 个站次。同视野开关高亮时，普通地名集合一致。浮动行程卡可以收起，卡片下面仍绘有地名。
+- 逐页查看 17 幅作者导览、149 个关联地名（同一处可出现在多幅图上）。验证四段县道、同一视野政区切换、黄河三种时期、翻页、分享与行程恢复。WebKit 另查 320 × 568、360 × 640、375 × 667、390 × 844、710 × 360 五种尺寸的 22 个图页或比较状态。110 个画面均未发现所列地点漏标或中心被界面遮住。
+- 40 个地区入口均在桌面和竖屏截图核查。112 张自然地理卡片、67 张政区与族群卡片、12 条下游追踪线分别检查。地图改变时复查主图和近景，仍有部分未收录名称或缺少近景的区域。
+- 断网打开单文件，验证搜索、测距、图层、翻页、站次和保存。另从网页下载带行程的 HTML，再断网打开并继续下一站。导出宽 4,096 和 6,144 像素的 PNG，实际解码检查。模拟地图包中断后重试，最终无缺块。
+- Edge 1376 × 828 的离线测试里，默认拖动和滚轮缩放的帧间隔第 95 百分位均约 12.5 毫秒，近景拖动约 4.2 毫秒。个别帧超过 50 毫秒。四轮前后取样中，页面渲染进程常驻约 309–405 MiB，JavaScript 已用堆约 11–16 MiB。两者口径不同，都不代表整机内存或手机的实际峰值。423 个地点巡查末次的解码图像缓存约 28.4 MiB。
+- 测试范围和实际分辨率见[地形与水系核验](accuracy.md)。测试可以发现站号错位、卡片挡住目标、城镇落到明显水面等问题，不足以证明小说村址、古岸线和推绘航迹的历史精确性。
+
+### 读者版 1.2 的网页按视野加载优化
 
 发布 1.2 后，主页保留 23 个湖岸、海岸与海洋概览分块。其余 69 个首屏分块分成 5 个按需读取的包，打开异地链接时可跳过墨西哥的详细地形。所有 9,490 个图块逐一比对，数据内容相同，单文件版保持 1.2.0 的原始字节。
 
 在本机分别用全新的浏览器环境直达以下位置，统计达到可用状态时读取的响应体大小，单位为十进制 MB。网络压缩、缓存、视野和屏幕尺寸都会影响实际下载量与等待时间。
 
-| 阅读入口 | 390 × 844 WebKit 原版 → 当前 | 1440 × 876 Edge 原版 → 当前 |
+| 阅读入口 | 390 × 844 WebKit 1.2 原版 → 优化后 | 1440 × 876 Edge 1.2 原版 → 优化后 |
 | --- | --- | --- |
 | 默认首页或第 835 章的检索结果 | 3.14 → 2.81 | 7.89 → 7.55 |
 | 辽东 | 4.46 → 3.13 | 5.54 → 4.20 |

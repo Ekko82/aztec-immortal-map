@@ -1,7 +1,7 @@
 // The payload is a conforming, adaptive triangular surface, with two root
 // faces per block. Edges have a shared split flag and optional elevation vertex.
 // Contours are intersections with faces, not embedded lines from the HD atlas.
-const blocks=new Map(), levels=[10,2.5,5,1,.5,.25,.125];
+const blocks=new Map(), levels=[10,2.5,5,1.25,1,.5,.25,.125];
 const tileOf=(x,y,size)=>wrap(x)+'_'+y+'_'+size;
 const detailSource=new Map(D.detail.map(([x,y,size,res])=>[tileOf(x,y,size),res]));
 for (const [x,y,size,n,dz,tol,count] of D.mesh||[]) {
@@ -9,10 +9,13 @@ for (const [x,y,size,n,dz,tol,count] of D.mesh||[]) {
  blocks.set(key,{key,w:x,s:merc(y),e:x+size,n:merc(y+size),south:y,size,div:n,d:n/size,pad:1,dz,tol,count});
 }
 function finestMesh(lon,lat){
- for(const s of [.125,.25,.5,1,5,2.5,10]){
+ let best;
+ for(const s of [.125,.25,.5,1,1.25,5,2.5,10]){
   const block=blocks.get(tileOf(Math.floor(wrap(lon)/s)*s,Math.floor(lat/s)*s,s));
-  if(block)return block;
+  if(block&&s<=1)return block;
+  if(block&&(!best||block.d>best.d))best=block;
  }
+ return best;
 }
 function meshSource(lon,lat){
  const block=finestMesh(lon,lat);
@@ -23,7 +26,7 @@ function meshSource(lon,lat){
  const available=distText(111.195/block.d);
  const here=d&&d<block.d?'当前层约 '+distText(111.195/d)+' · ':'';
  const source=detailSource.get(block.key);
- return (source?'GLO-'+source:'三角网')+' · '+here+'此处最细约 '+available;
+ return (source?'GLO-'+source:block.size===1.25?'ETOPO 2022':'三角网')+' · '+here+'此处最细约 '+available;
 }
 function expand(key,block){
  const b=block||bytes(key),size=new DataView(b.buffer,b.byteOffset,4).getUint32(0,true);
@@ -158,7 +161,7 @@ function lightMesh(b,n,dz,height,forest,ground) {
  const left=missing(-1,0),right=missing(1,0),top=missing(0,1),bottom=missing(0,-1);
  const nw=!left&&!top&&missing(-1,1),ne=!right&&!top&&missing(1,1);
  const sw=!left&&!bottom&&missing(-1,-1),se=!right&&!bottom&&missing(1,-1);
- const feather=n*(b.size===.5?.36:b.size<=.25?.23:b.size===5?.28:.29);
+ const feather=n*(b.size===1.25?.995:b.size===1?.72:b.size===.5?.48:b.size<=.25?.23:b.size===5?.28:.29);
  for(let row=0;row<n;row++){
   const y=row;
   for(let x=0;x<n;x++){
@@ -265,8 +268,8 @@ function meshList(v,lines){
  const coarse=z<4.35;
  for(const s of levels){
   const effective=z+Math.min(Math.log2(v.r)*.25,.45);
-  if((s===.125&&effective<10.85)||(s===.25&&effective<9.55)||(s===.5&&effective<7.52)||(s===1&&z<6.12)||(s===5&&coarse)||(s===2.5&&z<3.25))continue;
-  const progress=clamp(s===.125?(effective-10.85)/.88:s===.25?(effective-9.55)/.92:s===.5?(effective-7.52)/.9:s===1?(z-6.12)/.58:s===5?(z-4.35)/.65:s===2.5?(z-3.25)/.8:1,0,1);
+  if((s===.125&&effective<10.85)||(s===.25&&effective<9.55)||(s===.5&&effective<7.52)||(s===1.25&&z<5.4)||(s===1&&z<6.12)||(s===5&&coarse)||(s===2.5&&z<3.25))continue;
+  const progress=clamp(s===.125?(effective-10.85)/.88:s===.25?(effective-9.55)/.92:s===.5?(effective-7.52)/.9:s===1.25?(z-5.4)/.72:s===1?(z-6.12)/.58:s===5?(z-4.35)/.65:s===2.5?(z-3.25)/.8:1,0,1);
   const opacity=progress*progress*(3-2*progress);
   const lo=Math.floor(latOf(v.s)/s)*s,hi=latOf(v.n);
   for(let y=lo;y<=hi;y+=s){
@@ -289,5 +292,5 @@ function meshList(v,lines){
    }
   }
  }
- return result;
+ return result.sort((a,b)=>a[0].d-b[0].d);
 }

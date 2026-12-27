@@ -20,6 +20,8 @@ function aboutHTML(){
  '<p>红色水滴标出两座都城，方形标出县和卫所。湖名旁的 ¹ 表示书中的水域，同一时期的实际水面可能难以考证。</p>'+
  '<p>「历史地标」有史料或考古依据。「小说对应」按书中描述比对今地。「位置推定」和「区域推定」只标大致方位。势力色块表示活动范围，陆路与航线按地形推绘，虚线表示拟议路线、转运、接驳或尚有疑问的路段。</p>'+
  '<p>章号按正文标题整理，部分章节未能定位。第 1782 至 '+D.version+' 章只依据公开章名标注背景。今地名、行政界线与卫星影像可在「图层」中对照。地图仅供阅读，不能用于实地导航。</p>'+
+ '<h2>与作者地图对读</h2><p>参考挥剑斩云梦 2022 年 12 月 18 日的'+ext(referenceURL,'作者地图整理帖')+'。菜单里的 17 幅导览按原帖顺序排列，金圈标出本幅涉及的地点。规划县道与进军箭头表示书中的联系和大致方向，未按示意图比例推算经纬度。'+ext(repo+'/blob/main/docs/author.md','各幅图的定位依据')+'。</p>'+
+ '<h2>大明黄淮</h2><p>搜索「黄河」打开水系对照。1492–94 年北决、1495 年分流会淮、现代山东入海可以在同一视野切换。虚线示意河流和漕运方向，浅青色带提示海陆变迁，未复原某一年的潮线。'+ext(repo+'/blob/main/docs/huanghuai.md','史料与画法')+'。</p>'+
  '<h2>北航山名与地表</h2><p>山形图标旁标的是小说名。点开山峰可查现代山名、章节和命名线索。船队在海上望见的山峰不计入停靠港。天神渔峰与天神猎峰参考'+ext('https://natural-resources.canada.ca/maps-tools-publications/tools-applications/canadian-geographical-names-database','加拿大地名库')+'，天神祖峰参考'+ext('https://www.usgs.gov/us-board-on-geographic-names/what-geographic-names-information-system-gnis','美国地名信息系统')+'。火山位置参考'+ext('https://avo.alaska.edu/explore/locations','阿拉斯加火山观测站')+'，神高山只定位到阿特卡岛北部山群。</p>'+
  '<div class="northLegend">'+[['#f2f8fd','冰雪与冰川'],['#cbc7bf','裸岩与砾石'],['#d2cfad','苔原与草本'],['#9cbe9c','林地']].map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'</div>'+
  '<p>白色表示持续冰雪覆盖，阴坡偏蓝。苔原以暖灰、草黄及灰绿表现，色调随低矮灌木、地衣和湿地而变。这里显示现代地表类型，不含季节性积雪、海冰或 15 世纪的冰川复原。</p>'+
@@ -50,6 +52,7 @@ function aboutHTML(){
  '<h2>离线地形与地表资料</h2>'+
  '<div class="paneNote"><b>地图中心</b>　'+coords([cam.x,latOf(cam.y)])+'<br>'+esc(sourceAt(cam.x,latOf(cam.y)))+'</div>'+
  '<p>近景由 '+ext('https://doi.org/10.5270/ESA-c5d3d65','Copernicus DEM GLO-30 与 GLO-90')+' 生成，远景参考 '+ext('https://doi.org/10.25921/fd45-gt74','NOAA ETOPO 2022')+' 60 角秒数据。高程点组成三角网，用来绘制山影与等高线。标示的间距指当地南北方向最密的顶点间距，平缓地带会更稀疏，图上峰顶高程可能低于实测值。</p>'+
+ '<p>本版增加金湾城、四蛇城局部约 54 米的近景，青年岛约 109 米。黄淮地区多为约 217 或 434 米，张秋、清口等局部和北美五大湖四处相连水道最细约 109 米。阿拉斯加北部、楚科奇、黑龙江与辽东东缘新增约 2.17 公里的区域地形，北美中西部部分地区约 4.34 公里。'+ext(repo+'/blob/main/docs/accuracy.md','各地最细间距')+'。</p>'+
  '<p>'+esc(copCredit(30))+'</p><p>'+esc(copCredit(90))+'</p>'+
  '<p>部分林地、冰雪、裸地和水面从 '+ext('https://esa-worldcover.org/en/data-access','ESA WorldCover 2021 v200')+' 提取、简化和重新设色，'+ext('https://doi.org/10.5281/zenodo.7254221','Zanaga et al. (2022)')+'，'+cc+'。'+forestCredit+'</p>'+
  '<p>区域植被也参考 '+ext('https://github.com/globalmaps/gm_lc_v3','GLCNMO 2013')+'。'+glcnmoCredit+'</p>'+
@@ -60,7 +63,7 @@ function aboutHTML(){
  '<p><b>亚洲河网</b>　部分河段取自 Gearon 等（2026）的 '+ext('https://doi.org/10.5281/zenodo.23870877','SWOT River Database（SWORD）v17c')+'，依 '+cc+' 筛选、裁切和简化。穿过 180° 经线的河段按上下游关系衔接。河网方法见 '+ext('https://doi.org/10.1029/2021WR030054','Altenau 等（2021）')+'。</p>'+
  '<p>'+ext('https://www.soest.hawaii.edu/pwessel/gshhg/','GSHHG 2.3.6 / WDBII')+'（Wessel 与 Smith）提供海岸与部分湖岸，其中部分湖泊轮廓源自 WDBII。数据来自 '+ext('https://pypi.org/project/basemap-data-hires/2.0.0/','Basemap 高精度数据包 2.0.0')+'。2026 年 12 月 27 日裁剪、简化、分块和量化，沿用 LGPL 3.0 或更高版本。'+ext(repo+'/blob/main/docs/gshhg.md','查看可编辑资料与提取方法')+'。</p>'+
  '<details><summary>GSHHG 许可原文</summary><pre>'+esc(D.license)+'</pre></details>'+
- '<p>'+ext('https://www.naturalearthdata.com/about/terms-of-use/','Natural Earth 1:10m')+' 提供全球概览河网及部分湖泊、现代地名和界线，属于公有领域。'+ext('https://www.geonames.org/','GeoNames')+'（'+cc+'）用于地名比对，部分名称经筛选和中文转写。</p>'+
+ '<p>'+ext('https://www.naturalearthdata.com/about/terms-of-use/','Natural Earth 1:10m')+' 提供南极陆岸与冰架、全球概览河网及部分湖泊、现代地名和界线，属于公有领域。'+ext('https://www.geonames.org/','GeoNames')+'（'+cc+'）用于地名比对，部分名称经筛选和中文转写。</p>'+
  '<p>河口、海湾与岛群局部参考 ESA WorldCover 2021 水面，多数按约 37–56 米南北间距提取岸线，三处狭口局部保留约 9 米的原始采样。'+ext('https://apps.gov.bc.ca/pub/bcgnws/names/1284.html','印第安湾')+'与布勒内湾在现代水体分类的窄口处接合。现代河道会受泥沙、围垦和工程影响，不能当作古代实测岸线。</p>'+
  '<p>温哥华岛以北的河湖采用 BC Freshwater Atlas 的'+ext('https://open.canada.ca/data/en/dataset/92344413-8035-4c08-b996-65a9b3f62fca','河网')+'与'+ext('https://open.canada.ca/data/en/dataset/cb1e3aba-d3fe-4de1-a2d4-b8b6650fb1f6','湖泊')+'资料。'+ext('https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc',bcCredit)+'</p>'+
  '<p>'+ext('https://apps.gov.bc.ca/pub/bcgnws/names/26901.html','万诺克河')+'连接奥威基诺湖与峡湾。另据'+ext('https://www.pac.dfo-mpo.gc.ca/fm-gp/northcoast-cotenord/docee-eng.html','加拿大渔业与海洋部')+'区分长湖、潟湖及入海河道。铜河三角洲局部水系参考 '+ext('https://www.usgs.gov/national-hydrography/national-hydrography-dataset','USGS National Hydrography Dataset')+'，'+ext('https://www.usgs.gov/publications/geomorphology-and-river-dynamics-lower-copper-river-alaska','下游分汊会变动')+'。</p>'+
