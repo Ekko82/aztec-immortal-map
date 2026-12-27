@@ -11,6 +11,14 @@
 - 仅项目自主开发且有权许可的代码按 [MITNC-1.0](LICENSE) 提供源码（source-available）。原著、既有整理资料、第三方程序及地理数据各自适用原有条款。MITNC-1.0 的附加限制不适用于下列独立授权的资料和组件。
 - **环北极植被资料限非商业使用。** 使用含有该资料的地图或图片时须遵守 [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/)。商业使用须另获相应授权，或移除并替换受限资料后再审查其余来源的使用条件。
 
+## 小说势力、历史政区与族群
+
+这三组资料均按地名、史料描述的方位与相关聚落画出示意范围。各条目的来源标识和链接见[区域数据](data/territories.json)。图中没有把文献插图或现代行政区边界直接当作历史辖地。
+
+- **小说势力**　章号按[《阿兹特克的永生者》正版目录](https://www.webnovel.com/book/17872379708599604/catalog)和正文标题整理。尤卡坦战局以第 1439–1440 章回顾为准。行程分章依据见[黑狼东征导读](docs/territories.md)。鳄上镇与沙湖镇借现代村镇附近作参照，区域位置为推测。
+- **历史政区**　重点参考[墨西哥国立自治大学关于北部低地政治地理的讨论](https://www.revista.unam.mx/vol.13/num12/art119/art119.pdf#page=6)、[墨西哥国家人类学与历史研究所对塞佩奇聚落的研究](https://revistas.inah.gob.mx/index.php/antropologia/article/view/17663)、[尤卡坦州 Chicxulub Pueblo 概况](https://www.sefoet.yucatan.gob.mx/secciones/ver/chicxulub-pueblo)及[希乌与切尔的聚落关系](https://bazhum.muzhp.pl/media/texts/contributions-in-new-world-archaeology/2012-tom-4/contributions_in_new_world_archaeology-r2012-t4-s231-250.pdf#page=10)。东岸另核对 [Polé 与 Xcaret](https://lugares.inah.gob.mx/es/node/4362)、[谢尔哈遗址](https://www.inah.gob.mx/zonas/zona-arqueologica-xelha)和[图鲁姆](https://lugares.inah.gob.mx/en/node/4361)。
+- **族群与语言**　主要参考[墨西哥历史语言分布](https://hmpi.historicas.unam.mx/fuentes/mapas/distribucion-prehispanica-las-lenguas-indigenas-de-mexico)、[纳瓦诸族](https://www.noticonquista.unam.mx/amoxtli/2270/2270)、[尤卡坦玛雅语分布](https://www.scielo.org.mx/j/clcm/a/L37zRXCrMcf4DvhTxvMJxbR/?ilang=en&lang=es)、[危地马拉征服前的聚落](https://dia.upenn.edu/en/maps/GUA0001/)与[泰诺文化身份的历史](https://www.smithsonianmag.com/blogs/smithsonian-latino-center/2018/10/03/renaissance-native-caribbean-people-taino-ethnogenesis/)。部分资料形成于殖民初期或更晚，不能据此给 1500 年的居民逐一指定身份。
+
 ## 读懂古湖、河道与水深
 
 ### 墨西哥谷地
@@ -23,8 +31,22 @@
 ### 其他湖泊与海洋
 
 - 帕茨夸罗湖与奎采奥湖按连通低地模拟[约 2040 米](https://doi.org/10.1073/pnas.0630493100)与[约 1835 米](https://doi.org/10.1002/hyp.70548)的高水位情景。查帕拉湖用现代水体轮廓近似。华盛顿湖的水面和出水口受到 [1916 年水系改造](https://www.historylink.org/File/686)影响。
-- 湖内深浅参考 Khazaei 等的 [GLOBathy v1](https://doi.org/10.6084/m9.figshare.13404635.v1)（[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)），取 13 份湖盆模型，结合岸距表达同一湖内的相对深浅。帕茨夸罗湖另参考[北深南浅的研究](https://doi.org/10.1080/07438149309354457)。古湖及缺少模型的水域仅按岸距示意，颜色不代表实测水深。
+- 北美五大湖以外的部分湖泊参考 Khazaei 等的 [GLOBathy v1](https://doi.org/10.6084/m9.figshare.13404635.v1)（[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)），结合岸距表达同一湖内的相对深浅。帕茨夸罗湖另参考[北深南浅的研究](https://doi.org/10.1080/07438149309354457)。古湖及缺少模型的水域仅按岸距示意，颜色不代表实测水深。
 - 海洋取 [NOAA NCEI，ETOPO 2022](https://doi.org/10.25921/fd45-gt74) 的 60 角秒网格，海底负高程换算为深度，陆地部分用于远景地形。网格经简化和分层，近岸及陡坡误差较大。
+
+- 密西西比河的局部深槽参考[沿河地区资料，第 4 页](https://www.experiencemississippiriver.com/pdf/Guide.pdf#page=4)，墨西哥湾的深海盆参考 [NOAA Sustainable Seas Expeditions](https://repository.library.noaa.gov/view/noaa/6255/noaa_6255_DS1.pdf#page=145)。这些数字供读者理解地理尺度，未用于给河段赋予深度。
+
+### 北美五大湖的测深资料
+
+资料取自 NOAA NCEI 的 [Great Lakes Bathymetry](https://www.ncei.noaa.gov/products/great-lakes-bathymetry)，访问日期为 2026-12-27。各湖取当地低水位基准的 3 角秒标准网格，经重投影、均值汇总、取整、裁切和重新设色。苏必利尔湖资料为草案。湖泊卡中的平均和最大深度来自 [EPA Physical Features of the Great Lakes](https://19january2021snapshot.epa.gov/greatlakes/physical-features-great-lakes_.html)。[估算口径和局限](docs/accuracy.md#湖海水深与河流颜色)
+
+| 湖 | 原始资料与出处 |
+| --- | --- |
+| 苏必利尔湖 | NOAA NCEI · [Lake Superior Bathymetry, draft](https://www.ncei.noaa.gov/products/great-lakes-bathymetry) |
+| 密歇根湖 | National Geophysical Data Center, NOAA, 1996. [Bathymetry of Lake Michigan · 10.7289/V5B85627](https://doi.org/10.7289/V5B85627) |
+| 休伦湖 | National Geophysical Data Center, NOAA, 1999. [Bathymetry of Lake Huron · 10.7289/V5G15XS5](https://doi.org/10.7289/V5G15XS5) |
+| 伊利湖 | National Geophysical Data Center, NOAA, 1999. [Bathymetry of Lake Erie and Lake St. Clair · 10.7289/V5KS6PHK](https://doi.org/10.7289/V5KS6PHK) |
+| 安大略湖 | National Geophysical Data Center, NOAA, 1999. [Bathymetry of Lake Ontario · 10.7289/V56H4FBH](https://doi.org/10.7289/V56H4FBH) |
 
 ### 北美与亚洲的河网
 

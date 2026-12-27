@@ -19,7 +19,8 @@ let cam={x:-100.41,y:merc(19.75),z:8};
 let pane='', selected=-1, rid=-1, leg=-1, minimized=false, playing=false, overview=false, measure=false, taps=[];
 let hits=[], labels=[], stations=[], lastPos=null, pointerXY=null, hoverKey=null;
 const layerDefaults={base:'terrain',modern:false,ancient:true,contours:false,roads:false,
- dikes:true,streams:true,waters:true,bathymetry:true,more:false,names:true,region:true,spur:false,kingdom:false,alliance:false,maya:false,tlax:false,liao:false};
+ dikes:true,streams:true,waters:true,bathymetry:true,more:false,names:true,region:true,spur:false,kingdom:false,alliance:false,maya:false,tlax:false,liao:false,
+ clans:false,polities:false,peoples:false};
 const L={...layerDefaults};
 const modern=()=>L.modern||L.base==='satellite';
 const ancient=()=>L.ancient&&!modern()&&L.waters;
@@ -55,7 +56,11 @@ const areas={
  greenland:['格陵兰冰盖',-47.8,70.26,5.4,'西部海湾、裸岩与内陆冰盖'],
  threePeaks:['天神三峰',-145.706,61.72,6.82,'天神祖峰、天神渔峰与天神猎峰'],
  gulfPeaks:['阿拉斯加湾双峰',-140.67,60.43,9.56,'天神渔峰与天神猎峰'],
- whitePeaks:['半岛三白山',-161.66,55.52,7.87,'沿阿拉斯加半岛西行到乌尼马克岛']
+ whitePeaks:['半岛三白山',-161.66,55.52,7.87,'沿阿拉斯加半岛西行到乌尼马克岛'],
+ yucatan:['尤卡坦诸邦',-88.92,20.55,8.03,'黑狼军团沿西岸、北岸到东岸 · 可开启政区与族群'],
+ heartlands:['中美洲族群',-96.74,18.53,6.1,'从米却肯、墨西哥谷地到尤卡坦和危地马拉'],
+ greatlakes:['北美五大湖',-84.47,45.39,6.2,'苏必利尔、密歇根、休伦、伊利与安大略湖'],
+ mississippi:['密西西比河',-90.37,29.65,6.7,'下游、三角洲与墨西哥湾深海盆']
 };
 // Indicative regions follow the story's principal locations, with no surveyed borders implied.
 const zones={
@@ -199,6 +204,11 @@ function region(key,instant=false){
   fly(aimed(lon,(n+s)/2,Math.log2(scale*360/256),f),instant);return;
  }
  if(key==='world'){fly({x:lon,y:merc(lat),z:Math.log2(W/256)},instant);return}
+ const extent=({yucatan:[4.55,3.22],heartlands:[18.9,10.7],greatlakes:[16.98,11.83],mississippi:[8.2,11.65]})[key];
+ if(extent){
+  const k=Math.min((f.w-14)/extent[0],(f.h-22)/extent[1]);
+  fly(aimed(lon,merc(lat),Math.log2(k*360/256),f),instant);return;
+ }
  fly(aimed(lon,merc(lat),z+offset,f),instant);
 }
 function focus(k,instant=false){

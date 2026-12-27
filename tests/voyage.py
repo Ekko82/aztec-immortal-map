@@ -8,7 +8,7 @@ idx,=[i for i,r in enumerate(D['routes']) if r.get('series')=='东海探索']
 r=D['routes'][idx]
 nav=json.loads((ROOT/'data/navigation.json').read_bytes())['sea']
 paths=nav[str(idx)]
-assert idx==27 and len(D['routes'])==28 and len(r['pts'])==len(r['episodes'])==36
+assert idx==27 and len(D['routes'])==29 and len(r['pts'])==len(r['episodes'])==36
 assert len(set(r['pts']))==29 and not any(a==b for a,b in zip(r['pts'],r['pts'][1:]))
 assert all(a[-1]==b[0] for a,b in zip(paths,paths[1:]))
 assert all(0<=i<len(paths) for i in r['dashed']+r['seaParts'])

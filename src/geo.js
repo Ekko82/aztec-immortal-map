@@ -112,6 +112,7 @@ function asset(key,priority=10,url=null){
 async function decodeAsset({key,url},signal){
  if(D.mesh&&!url){
   const block=webEdition?await loadBlock(key):null;
+  if(key.startsWith('survey_'))return decodeLake(key,block);
   if(key.startsWith('ocean_'))return unpackMesh(oceanBlocks.get(key),0,false,block);
   if(key.startsWith('basin_'))return unpackMesh(basinBlocks.get(key),0,false,block);
   if(key.startsWith('mesh_'))return unpackMesh(blocks.get(key.slice(5)),0,false,block);
@@ -336,14 +337,13 @@ function drawRivers(c,v,groups){
   worldTransform(c,v,offset);
   for(const key in rows){
    const weight=riverWidth(v.z,key);if(!weight)continue;
-   const level=key%100,flow=depthEnabled()?Math.floor(key/200)%10:0,p=rows[key].p;
+   const flow=Math.floor(key/200)%10,p=rows[key].p;
    if(key>=2000&&v.z>=10)c.setLineDash([7/v.k,6/v.k]);
    if(flow&&weight>2.2){
-    c.strokeStyle='#b2e7f4';c.lineWidth=(weight+.85)/v.k;c.stroke(p);
-    c.strokeStyle='#75c6ee';c.lineWidth=weight/v.k;c.stroke(p);
+    c.strokeStyle='#5aabca91';c.lineWidth=(weight+.88)/v.k;c.stroke(p);
    }
-   c.lineWidth=(flow&&weight>2.2?Math.max(1.35,weight*.6):weight)/v.k;
-   c.strokeStyle=flow?riverTints[flow]:level>=10?'#378ec2ce':level>=8?'#409cd2dc':'#51a4de';
+   c.lineWidth=weight/v.k;
+   c.strokeStyle=weight<1.55?'#73bdd9':riverTint;
    c.stroke(p);
    if(key>=2000&&v.z>=10)c.setLineDash([]);
   }
@@ -375,7 +375,7 @@ function drawInflows(c,v){
   const w=clamp(1.15+.33*(v.z-8)-(level>9?.38:0),.95,3.25);
   worldTransform(c,v,offset);
   c.strokeStyle='#e7fbffbf';c.lineWidth=(w+1.45)/v.k;c.stroke(p);
-  c.strokeStyle=level>9?'#4a9fcc':'#368dc2';c.lineWidth=w/v.k;c.stroke(p);
+  c.strokeStyle='#79c2df';c.lineWidth=w/v.k;c.stroke(p);
   if(v.z<8.1||length*v.k<35)continue;
   resetTransform(c,v);
   // Take the tangent just upstream of the mouth. The chevron indicates
@@ -409,7 +409,7 @@ function renderMap(c,v,job){
  resetTransform(c,v);c.globalAlpha=1;
  const {land,worlds,rivers,lines,borders,terrain,online}=job;
  const sea=L.base==='plain'?'#a6dcfc':'#a5d6f7';
- c.fillStyle=job.ocean?'#caeff5':sea;c.fillRect(0,0,v.w,v.h);
+ c.fillStyle=job.ocean?'#c9f0f5':sea;c.fillRect(0,0,v.w,v.h);
  if(job.ocean)imageTiles(c,v,job.ocean);
  c.lineJoin=c.lineCap='round';
  const mask=new Path2D();
@@ -438,19 +438,19 @@ function renderMap(c,v,job){
   if(holes?.length)c.restore();
  }
  resetTransform(c,v);
+ if(L.base!=='satellite'){drawContext(c,v);paintDistricts(c,v)}
  drawRivers(c,v,rivers);drawInflows(c,v);
- if(L.base!=='satellite')drawContext(c,v);
  if(L.waters)for(const [,off] of worlds){
   worldTransform(c,v,off);
   for(const key of waterModes()){
    const r=globalPaths.water.rows[key];if(!r)continue;
-   c.fillStyle=job.basins?'#bdebf9':key===3?'#9cd4f5':'#9ed3f7';c.fill(r.p,'evenodd');
+   c.fillStyle=job.basins?'#c8edf7':key===3?'#9cd4f5':'#9ed3f7';c.fill(r.p,'evenodd');
    const lakes=job.basins?.[key];
    if(lakes?.length){
     c.save();c.clip(r.p,'evenodd');resetTransform(c,v);
     imageTiles(c,v,lakes.filter(t=>t[1]===off));c.restore();
    }
-   c.lineWidth=.88/v.k;c.strokeStyle=key===3?'#559acf':'#69abcf';c.stroke(r.p);
+   c.lineWidth=.84/v.k;c.strokeStyle=key===3?'#68afcd':'#78bcd5';c.stroke(r.p);
   }
  }
  c.restore();resetTransform(c,v);
@@ -461,7 +461,17 @@ function renderMap(c,v,job){
  }
  resetTransform(c,v);
  if(L.base==='satellite'){
-  imageTiles(c,v,online);drawContext(c,v);
+  imageTiles(c,v,online);
+  c.save();c.clip(mask,'evenodd');
+  if(L.waters&&thematicLayers())for(const [,off] of worlds){
+   worldTransform(c,v,off);
+   for(const mode of waterModes()){
+    const outline=globalPaths.water.rows[mode]?.p;if(!outline)continue;
+    const keep=new Path2D();keep.rect(v.l-off,-v.n,v.w/v.k,v.h/v.k);keep.addPath(outline);
+    c.clip(keep,'evenodd');
+   }
+  }
+  resetTransform(c,v);drawContext(c,v);paintDistricts(c,v);c.restore();
  }
  if(borders)for(const [,off] of worlds){
   worldTransform(c,v,off);

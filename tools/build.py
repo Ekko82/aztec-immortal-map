@@ -6,7 +6,7 @@ Run --unpack-to work/tiles for editable layers. Use --pack-from work/tiles to
 apply changes. A layer regenerated under data/mobile/ takes precedence over a
 fallback input supplied to --pack-from. Metadata remains in data/mobile/.
 """
-from base64 import b64encode
+from base64 import b64encode,b64decode
 from pathlib import Path
 from hashlib import sha256
 from itertools import groupby
@@ -44,6 +44,8 @@ def records():
         yield 'ocean',f'{x}_{y}_{n}',(x+.5)*11.25-180,180-(y+.5)*11.25,n
     for i,_,_,x,y,w,h,*_ in jread(MOBILE/'basin/index.json'):
         yield 'basin',str(i),(x+w)/2,(y+h)/2,0
+    for lake in jread(DATA/'great-lakes.json')['lakes']:
+        yield 'survey',str(lake['id']),lake['w'],lake['s'],lake['id']
 
 def order(row):
     name,k,x,y,z=row
@@ -58,6 +60,7 @@ def order(row):
 def pack(fromdir):
     PACKS.mkdir(exist_ok=True)
     manifest={}
+    surveys={str(l['id']):b64decode(l['grid']) for l in jread(DATA/'great-lakes.json')['lakes']}
     def write(members,body):
         if not members:return
         name=members[0][0].split('_')[0]+'-'+sha256(body).hexdigest()[:16]
@@ -72,7 +75,7 @@ def pack(fromdir):
         for name,k,x,y,z in group:
             path=MOBILE/name/(k+'.bin')
             if not path.is_file():path=fromdir/name/(k+'.bin')
-            b=path.read_bytes()
+            b=surveys[k] if name=='survey' else path.read_bytes()
             if len(buf)>36000 and len(buf)+len(b)>(115000 if name in ('river','basin','coast','ocean') else 203000):
                 write(members,buf)
                 members=[]
@@ -102,6 +105,7 @@ def unpack(dest):
         (folder/(k+'.bin')).write_bytes(b)
 def metadata():
     data=jread(DATA/'story.json')
+    data['territories']=jread(DATA/'territories.json')
     nav=jread(DATA/'navigation.json')
     for i,path in (nav['sea']|nav['roads']).items():data['routes'][int(i)]['path']=path
     data['dikes']=nav['dikes']
@@ -113,6 +117,7 @@ def metadata():
     data['tiles']=[];data['dem']=[]
     data['ocean']=jread(MOBILE/'ocean/index.json')
     data['basins']=jread(MOBILE/'basin/index.json')
+    data['lakes']=[{k:v for k,v in lake.items() if k!='grid'} for lake in jread(DATA/'great-lakes.json')['lakes']]
     data['vector']={name:['_'.join(map(str,row[:-2])) for row in jread(MOBILE/name/'index.json')] for name in data['scales']}
     return data
 
@@ -126,7 +131,7 @@ def build():
     js='/* Original atlas code only. Third-party material retains its own terms.\n'+text(ROOT/'LICENSE')+'\n*/\n'
     js+='/* tiny-inflate 1.0.3\n'+text(vendor/'tiny-inflate.LICENSE')+'*/\n'
     js+='const atlasInflate=(()=>{\n'+text(vendor/'tiny-inflate.js').replace('module.exports = tinf_uncompress;','return tinf_uncompress;')+'\n})();\n'
-    js+='\n'.join(text(SRC/(name+'.js')) for name in ['core','packs','mesh','depth','geo','labels','icons','credits','reader','ui','share','interaction'])
+    js+='\n'.join(text(SRC/(name+'.js')) for name in ['core','packs','mesh','depth','geo','labels','icons','credits','reader','ui','territories','share','interaction'])
     assert '</script' not in js.lower()
     counts=f"{len(data['P'])} 处地点　{len(data['routes'])} 条路线　{sum(len(r['pts']) for r in data['routes'])} 站"
     title='阿兹特克的永生者 · 交互式历史地图'

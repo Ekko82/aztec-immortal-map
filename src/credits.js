@@ -20,10 +20,17 @@ function aboutHTML(){
  '<div class="northLegend">'+[['#f2f8fd','冰雪与冰川'],['#cbc7bf','裸岩与砾石'],['#d2cfad','苔原与草本'],['#9cbe9c','林地']].map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'</div>'+
  '<p>白色表示持续冰雪覆盖，阴坡偏蓝。苔原以暖灰、草黄及灰绿表现，色调随低矮灌木、地衣和湿地而变。这里显示现代地表类型，不含季节性积雪、海冰或 15 世纪的冰川复原。</p>'+
  areaLinks([['threePeaks','天神三峰'],['glaciers','铜河冰川'],['tundra','北极苔原'],['greenland','格陵兰']])+
- '<h2>怎样看水深</h2><p>在地形图中选「查询水深」或按 D，再点水面。再按 D 或 Esc 退出。图上的深浅不能用来判断通航条件、涉水安全或历史水位。</p>'+
+ '<h2>政区与族群</h2><p>在「政区与族群」中可同时打开三组图层。点名称或色块查看说明、关联地点和来源。小说势力按第 1439–1440 章回顾尤卡坦战局，另有湖中王国四县。颜色区分阵营和战况。</p>'+
+ themeLegend('clans')+
+ '<p>约 1500 年的历史政区用虚线圈出聚落核心。尤卡坦参照'+ext('https://www.revista.unam.mx/vol.13/num12/art119/art119.pdf#page=6','墨西哥国立自治大学所列的 17 个传统分区')+'。各地隶属关系可能交错，辖地未必连成一片。族群与语言用渐淡色带，参考'+ext('https://hmpi.historicas.unam.mx/fuentes/mapas/distribucion-prehispanica-las-lenguas-indigenas-de-mexico','墨西哥历史语言图')+'等资料。色带可以重叠，深浅不表示人口多少。</p>'+
+ areaLinks([['yucatan','尤卡坦诸邦'],['heartlands','中美洲族群']])+
+ '<h2>怎样看水深</h2><p>在地形图中选「查询水深」或按 D，再点水面。再按 D 或 Esc 退出。海洋和北美五大湖共用一套按米设色的图例。读数仅供比较，不能用来判断通航条件、涉水安全或历史水位。</p>'+
  '<p><b>海洋</b>　取 '+ext('https://doi.org/10.25921/fd45-gt74','NOAA ETOPO 2022')+' 现代海底负高程的绝对值。原始网格南北间距约 1.85 公里，制图后更稀疏。读数取当地最细一层并取整，近岸和陡坡误差较大。</p>'+
- '<p><b>湖泊</b> 采用 '+ext('https://doi.org/10.6084/m9.figshare.13404635.v1','GLOBathy v1 · CC0')+' 的 13 份湖盆模型，结合岸距表示同一水面内的相对深浅。帕茨夸罗湖参考'+ext('https://doi.org/10.1080/07438149309354457','北深南浅的研究')+'。该湖与奎采奥湖的高水位情景还参考岸边地形。墨西哥谷地古湖群和没有湖盆模型的水域只按岸距示意，没有古代测深。各湖颜色不能横向比对米数。</p>'+
- '<p><b>河流</b>　线宽与颜色大致区分主流和支流。双线示意主槽和河岸，不能据此推算河宽、流量或水深。</p>'+
+ '<p><b>北美五大湖</b>　'+ext('https://www.ncei.noaa.gov/products/great-lakes-bathymetry','NOAA NCEI · Great Lakes Bathymetry')+'，读取于 2026-12-27。低水位基准因湖而异。按约 800 米网格汇总，个别近岸水域缺测，苏必利尔湖为草案。网格均值会削弱局部深槽，湖泊卡中的全湖统计另据'+ext('https://19january2021snapshot.epa.gov/greatlakes/physical-features-great-lakes_.html','美国环保署')+'。</p>'+
+ '<p>National Geophysical Data Center, NOAA · '+D.lakes.filter(l=>l.doi).map(l=>ext('https://doi.org/'+l.doi,l.name+(l.doi.endsWith('V5B85627')?' 1996':' 1999'))).join(' · ')+'。伊利湖原资料含圣克莱尔湖。</p>'+
+ '<p><b>其他湖泊</b>　'+ext('https://doi.org/10.6084/m9.figshare.13404635.v1','GLOBathy v1 · CC0')+' 的湖盆模型结合岸距表示同一水面内的相对深浅。帕茨夸罗湖参考'+ext('https://doi.org/10.1080/07438149309354457','北深南浅的研究')+'。该湖与奎采奥湖的高水位情景还参考岸边地形。墨西哥谷地古湖群和没有湖盆模型的水域只按岸距示意，没有古代测深。</p>'+
+ '<p><b>河流</b>　浅蓝色标出河道，线宽帮助分辨主支流。缺少可比较的河床测深，图上不推算米数。密西西比河下游存在局部深槽，墨西哥湾则从浅水陆架逐渐过渡到数千米深的海盆。</p>'+
+ areaLinks([['mississippi','密西西比河口'],['greatlakes','北美五大湖']])+
  '<h2>历史湖岸与堤道</h2><p>'+ext('https://datos.cdmx.gob.mx/dataset/lago-de-texcoco-1519','IPDP CDMX · 墨西哥谷地 1519 年湖群')+'，'+cc+'。湖岸经重投影、简化和重组，水面中留出 24 个岛屿。1519 年的复原轮廓只能帮助想象小说时代的湖区，不能据此确定当年的岸线。天火两岛位置推定。'+ext('https://deas.inah.gob.mx/pdf/biblioteca/repositorio/repositorio%2821040%29-4563.pdf#page=277','三条堤道')+'和'+ext('https://publish.illinois.edu/valleyofpeace/files/2019/07/6and7-LuceroUncorrected.pdf#page=173','防洪堤')+'按历史方向示意。</p>'+
  '<p>特诺奇蒂特兰在特斯科科湖西部的岛上，堤西水域也称'+ext('https://biblioteca.semarnat.gob.mx/janium/Documentos/Ciga/libros2018/CD003152.pdf#page=82','墨西哥湖')+'。'+ext('https://unamglobal.unam.mx/global_revista/por-que-cdmx-trae-agua-otras-cuencas/','古谷地四周的来水')+'和'+ext('https://www.noticonquista.unam.mx/amoxtli/1809/1798','南部泉水')+'汇入内流湖群。湖间可通水，盆地没有天然地表出水口。'+ext('https://elmirador.sct.gob.mx/manos-a-la-obra/el-desague-del-valle-de-mexico','1607 年开始的人工排水工程')+'改变了这一格局。</p>'+
  '<p>塔巴斯科的一段湿地河线与现代常年水面不一致。放大后，历史层用虚线标明存疑段，现代对照按 ESA WorldCover 2021 的连续水面绘制。古河道位置仍不确定。</p>'+

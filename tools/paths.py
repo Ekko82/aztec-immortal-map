@@ -32,8 +32,18 @@ def check(story, nav, guides):
     stops = vertices = 0
     for i, (r, g) in enumerate(zip(routes, guides['routes'])):
         parts = g['path']
-        if len(parts) != len(controls.get(str(i), r['path'])) or any(len(p) < 2 for p in parts):
+        plan = controls.get(str(i), r['path'])
+        if len(parts) != len(plan) or any(len(p) < 2 for p in parts):
             raise ValueError(f'Route {i}: inconsistent number of legs')
+        if any(k not in r.get('dashed', ()) or not 0 <= k < len(parts) for k in r.get('readingLinks', ())):
+            raise ValueError(f'Route {i}: reading links must refer to dashed legs')
+        if 'episodes' in r:
+            if len(r['pts']) != len(r['episodes']) or any(len(e) < 2 or not all(e[:2]) for e in r['episodes']):
+                raise ValueError(f'Route {i}: each stop needs a chapter and a summary')
+            # A shared endpoint counts only once. Keep later visits to the same place.
+            ids = iter(k for j, leg in enumerate(plan) for k in (leg[1:] if j else leg) if isinstance(k, int))
+            if any(a[-1] != b[0] for a, b in zip(plan, plan[1:])) or any(k not in ids for k in r['pts']):
+                raise ValueError(f'Route {i}: check the order of visits')
         if any(a[-1] != b[0] for a, b in zip(parts, parts[1:])):
             raise ValueError(f'Route {i}: disconnected legs')
         line = [p for part in parts for p in part]
@@ -42,7 +52,7 @@ def check(story, nav, guides):
         for k, a, b in g['marine']:
             if not (0 <= k < len(parts) and 0 <= a < b <= len(parts[k])):
                 raise ValueError(f'Route {i}: invalid marine section')
-        # A connector joins a river point to the corresponding inland town.
+        # A connector may link a riverbank or coastal approach to its place marker.
         access = {tuple(b): a for a, b in g['access']}
         track = iter(line)
         for j in r['pts']:
@@ -51,10 +61,6 @@ def check(story, nav, guides):
                 raise ValueError(f'Route {i}: missing or out-of-order stop {j}')
         stops += len(r['pts'])
         vertices += len(line)
-    eastern = nav['sea']['27']
-    ids = iter(k for part in eastern for k in part if isinstance(k, int))
-    if any(a[-1] != b[0] for a, b in zip(eastern, eastern[1:])) or any(j not in ids for j in routes[27]['pts']):
-        raise ValueError('Eastern voyage: check outward and return calls')
     print(f'{len(points)} places, {len(routes)} routes, {stops} stops, {vertices} track vertices')
 
 

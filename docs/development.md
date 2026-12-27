@@ -21,9 +21,23 @@ python -m http.server 8000 --bind 127.0.0.1
 
 - `src/` 保存界面、绘制、按需加载、交互与导出逻辑。网页和独立文件共用同一套代码。网页只加载当前地区需要的包，下载带进度的 HTML 时会取回整套资源。
 - `data/story.json` 保存地点、章号和站序。地点及路线数组下标也用于旧版本的阅读进度，请保留已有下标，在末尾添加新记录。
+- `data/territories.json` 保存三组示意范围、标签锚点、地点索引和来源。网址中的 `#district=feather` 用稳定的区域 ID。用 `#area=yucatan&layers=clans,polities` 显示两组图层，或用 `#route=29&stop=5&layers=clans` 恢复到尾村。图层值为 `clans`、`polities`、`peoples`。路线中的 `readingLinks` 指同时发生的战场间无方向的读图连线。
 - `data/navigation.json` 与 `data/guides.json` 保存堤道、陆路、航段及路线控制点。`tools/paths.py` 校验站序及引用。海面、山路和转运点为剧情示意线，不能直接当作船舶或行军轨迹。
 - `data/mobile/` 是图层索引，`data/pack-index.json` 记录资源名和长度，`data/packs/` 存放压缩图层。每包的文件名带内容摘要，便于浏览器复用未变动部分。用 `python tools/build.py --unpack-to work/tiles` 可取出独立分块。湖岸和海岸的编辑方法见 [GSHHG 说明](gshhg.md)。
 - 地形、海深和湖盆已经过制图处理。发行库提供三角网、解码器、渲染器和图层打包器。常规构建无需下载全球 DEM。完整的上游栅格档案及最初制备它们的环境未随仓库分发。
+
+## 重制五大湖水深
+
+普通构建直接读取随库发布的图包。需要改动水深数据时，在干净副本中安装 NumPy、Shapely 2、Rasterio 和 Requests，运行以下命令。NOAA 的源文件缓存在 `work/great-lakes/`，已下载的档案会复用。标准网格采用各湖的当地低水位基准。
+
+```sh
+python tools/build.py --unpack-to work/tiles
+python tools/great_lakes.py work/great-lakes
+python tools/build.py --pack-from work/tiles
+python tests/water.py
+```
+
+`data/great-lakes.json` 保存网格与统计。打包器从中写出五个独立的 `survey` 图包。网页只在浏览相应区域或下载完整地图时加载它们。单文件版包含全部图包。更改网格后需重新打包。
 
 ## 从上游河网重制
 
@@ -62,6 +76,8 @@ python tests/slow_web.py
 python tests/routes.py
 python tests/places.py
 python tests/interaction.py
+python tests/territories.py
+python tests/water.py
 python tests/voyage.py
 python tests/viewports.py
 python tests/scenes.py
@@ -69,6 +85,13 @@ python tests/motion.py
 ```
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，重新构建并运行 `python tests/web.py`。
+
+### 读者版 1.1 的验收记录
+
+- 桌面和手机尺寸的 Edge 各走完 29 条路线、290 个站次。同视野开关路线时普通地名一致，站号未被控件遮挡。419 个地点通过搜索、选中与落点筛查。15 种视口的 105 项布局检查通过。
+- 1280 × 786 Edge 与 390 × 844 WebKit 分别离线打开 67 张区域卡，核对卡片标题、资料链接与图层状态。检查了小说与历史对照、叠层后北岸水色、搜索异写、站次恢复、尾村两次不同到访及「继续行程」。资料链接核对目标网址，未在离线测试中访问外站。
+- Edge 桌面及手机尺寸抽查五湖网格、密西西比河干流和墨西哥湾深水区的实际画布颜色，核对点选读数、缺测说明与苏必利尔湖的草案标记。实测导出并解码了 4096 与 6144 像素长边 PNG。
+- 本机预览时，WebKit 手机默认首屏请求 1 份 3,327,493 字节的网页。1440 × 876 Edge 首屏响应体合计 8,073,099 字节。分享其他地区的链接会加载相应图包。单文件版 57,488,543 字节，另验证了从网页下载的进度副本可以断网打开。所列数值来自测试浏览器，未使用 iPhone 真机。
 
 ### 读者版 1.0 的验收记录
 

@@ -6,7 +6,11 @@ for(const [tx,ty,div,count] of D.ocean||[]){
  const asset=oKey(tx,ty,div),w=tx*oSpan-180,n=180-ty*oSpan;
  oceanBlocks.set(asset,{asset,tx,ty,div,count,w,n,e:w+oSpan,s:n-oSpan,d:div/oSpan,pad:1,ocean:true});
 }
+const surveyLakes=new Map(D.lakes.map(l=>['survey_'+l.id,{...l,asset:'survey_'+l.id,pad:0,mode:0}]));
+const surveyedIds=new Set(D.lakes.flatMap(l=>l.basinIds));
 for(const [i,name,mode,w,s,e,n,div,count,kind,models] of D.basins||[]){
+ // Solís has two modern outlines in the old atlas. Keep its detailed basin (868).
+ if(surveyedIds.has(i)||i===152)continue;
  const asset='basin_'+i;
  basinBlocks.set(asset,{asset,name,mode,w,s,e,n,div,count,kind,models,d:div/(e-w),pad:1});
 }
@@ -23,9 +27,44 @@ function gradient(knots,marine){
  }
  return ramp;
 }
-const seaTints=gradient([[0,202,240,245],[55,169,227,237],[200,137,210,237],
- [1000,119,191,236],[2200,103,174,229],[4000,85,151,215],[6500,67,128,199],[9000,51,101,175]],true);
-const lakeTints=gradient([[0,190,235,249],[45,168,223,248],[110,126,199,241],[200,77,161,225]],false);
+// One physical scale for the Great Lakes and ocean. The marine TIN uses
+// inverse hyperbolic sine, while the lake packets store whole metres.
+const metreKnots=[[0,201,240,245],[20,173,230,242],[60,155,219,240],
+ [100,144,212,239],[200,124,200,233],[400,107,185,228],[1000,85,167,220],
+ [2200,67,142,207],[4000,48,111,187],[6500,37,89,158],[9000,25,61,121]];
+const seaTints=gradient(metreKnots,true),surveyTints=gradient(metreKnots,false);
+// Unsurveyed basins use muted cyan. A local, unitless shape index must
+// never land at the deep end of the metre scale.
+const lakeTints=gradient([[0,200,237,247],[50,182,230,245],[110,163,222,242],[200,144,211,237]],false);
+function decodeLake(key,block){
+ const lake=surveyLakes.get(key),raw=expand(key,block),w=lake.cols,h=lake.rows;
+ if(raw.byteLength!==w*h*2)throw Error('Invalid bathymetry grid');
+ const data=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
+ const grid=new Uint16Array(w*h),img=document.createElement('canvas');
+ img.width=w;img.height=h;
+ const ctx=img.getContext('2d'),pixels=ctx.createImageData(w,h),px=pixels.data;
+ for(let i=0;i<grid.length;i++){
+  const d=grid[i]=data.getUint16(i*2,true);
+  if(d===65535)continue;
+  const tint=surveyTints[Math.min(d,550)],k=i*4;
+  px[k]=tint[0];px[k+1]=tint[1];px[k+2]=tint[2];px[k+3]=255;
+ }
+ ctx.putImageData(pixels,0,0);
+ return {img,grid};
+}
+function surveyDepth(b,grid,x,y){
+ const u=(x-b.w)*b.cols/(b.e-b.w)-.5,v=(b.n-y)*b.rows/(b.n-b.s)-.5;
+ const i=Math.floor(u),j=Math.floor(v);
+ let sum=0,weight=0;
+ for(let yy=j;yy<=j+1;yy++)for(let xx=i;xx<=i+1;xx++){
+  if(xx<0||xx>=b.cols||yy<0||yy>=b.rows)continue;
+  const d=grid[yy*b.cols+xx];
+  if(d===65535)continue;
+  const f=(1-Math.abs(u-xx))*(1-Math.abs(v-yy));
+  sum+=d*f;weight+=f;
+ }
+ return weight>=.5?sum/weight:null;
+}
 function marineEdges(b){
  if(!b.ocean||b.div===32)return {};
  if(b.edges)return b.edges;
@@ -115,15 +154,22 @@ function basinList(v){
    if(item?.img)(list[b.mode]??=[]).push([b,off,item.img,clamp((extent-4)/8,0,1)]);
   }
  }
+ if(L.waters)for(const b of surveyLakes.values()){
+  if(b.s>=v.n||b.n<=v.s||Math.max(b.n-b.s,b.e-b.w)*v.k<4)continue;
+  for(const off of copies(v,b.w,b.e)){
+   const item=asset(b.asset,-9);
+   if(item?.img)(list[0]??=[]).push([b,off,item.img,1]);
+  }
+ }
  return list;
 }
-// Cartographic rank only. Widths and colours are not soundings.
-const riverTints=['','#80bde1','#63b4e3','#459ede','#2d8bd6','#1f74bc'];
+// Rank changes width only. There is no continuous depth survey for the rivers.
+const riverTint='#8dd2ed';
 function riverWidth(z,key){
  const level=key%100;
  if((key>=2000&&modern())||(key%200>=100&&!modern())||z+.16<level)return 0;
  const flow=Math.floor(key/200)%10,base=clamp((z-level)*.21+.79,.79,3.8);
- return depthEnabled()&&flow?base*(.84+.125*flow)+clamp((z-8)*.16,0,1.1)*Math.max(0,flow-2):base;
+ return flow?base*(.84+.125*flow)+clamp((z-8)*.16,0,1.1)*Math.max(0,flow-2):base;
 }
 let soundings=false,depthPoint=null,depthField=null,depthVersion=-1,depthZoom=-1;
 const checkWater=document.createElement('canvas').getContext('2d');
@@ -140,14 +186,23 @@ function sampleWater(b,x,y){
  return lerp(lerp(h[k],h[k+1],u-i),lerp(h[k+n+1],h[k+n+2],u-i),v-j);
 }
 function lakeReading(mode,x,y){
- let match=null,q=0;
+ let match=null,q=0,edge=false;
+ if(mode===0)for(const b of surveyLakes.values()){
+  if(x<b.w||x>b.e||y<b.s||y>b.n)continue;
+  const item=cache.get(b.asset);
+  if(!item)return failures.has(b.asset)?['测深资料未载入','请检查网络并重试']:['读取湖底测深…',''];
+  const m=surveyDepth(b,item.grid,x,y);
+  if(m===null){edge=true;continue}
+  const depth=m<2?'浅水区':m<30?'约 '+Math.round(m)+' 米':'约 '+Math.round(m/5)*5+' 米';
+  return [b.name+' · '+depth,'NOAA NCEI'+(b.draft?' 草案':'')+' · 本湖低水位基准 · 网格'+b.stepText];
+ }
  for(const b of basinBlocks.values()){
   if(b.mode!==mode||x<b.w||x>b.e||y<b.s||y>b.n)continue;
   const z=sampleWater(b,x,y);
   if(z===null)return failures.has(b.asset)?['湖泊资料未载入','请检查网络并重试']:['读取湖盆资料…',''];
   if(z>q){match=b;q=z}
  }
- if(!match)return ['湖岸附近','边缘或小水面，暂无可靠深浅资料'];
+ if(!match)return edge?['近岸或测深缺失','五大湖测深网格未覆盖这里，未推算米数']:['湖岸附近','边缘或小水面，暂无可靠深浅资料'];
  const type={ancient:'1519 年古湖岸 · 岸距示意',shape:'岸距示意 · 无实测湖深',
    high:'高水位情景 · 湖盆模型与复原地形',model:'现代湖盆模型 · GLOBathy'}[match.kind];
  const label=q<38?'浅水':q<91?'较浅':q<142?'中等':'较深';
@@ -191,8 +246,7 @@ function readingAt(point,v){
    c.lineWidth=(w+tolerance)/v.k;
    if(!c.isPointInStroke(rows[key].p,x,-y))continue;
    if(key>=2000)return ['塔巴斯科湿地 · 河道推定','地形与现代水面不一致。切换「现代地理对照」看现今水道'];
-   const rank=Math.floor(key/200)%10;
-   return [rank?'河道 · 制图等级 '+rank+' / 5':'河道位置示意','河宽和颜色表示图上层级，不能据此推断流量或水深'];
+   return ['河道 · 暂无测深数据','线宽区分主流与支流。浅蓝色不代表米数'];
   }
  }
  return ['这里是陆地','请点选海面、湖泊或河道，可放大后再试'];
@@ -217,7 +271,7 @@ function beginDepth(){
  depthPoint=null;depthVersion=-1;soundings=true;closePanel();
  $('depthBox').hidden=false;$('depthMark').hidden=true;$('tip').hidden=true;
  $('depthName').textContent='点选水面查看深浅';
- $('depthNote').textContent='海深为估算，湖泊看相对深浅，河流按制图等级显示';
+ $('depthNote').textContent='海洋与五大湖可查米数，其他湖比较相对深浅，河流无测深';
  atlas.classList.add('sounding');invalidate();
 }
 function endDepth(repaint=true){

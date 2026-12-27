@@ -108,9 +108,10 @@ function layoutLabels(c,v){
  }
  if(L.region){
   for(const [lon,lat,t,min,max] of D.notes){
-   if(v.z<min||v.z>max||words.some(w=>w.str===t))continue;
+   if(v.z<min||v.z>max)continue;
    const [x,y]=xy(v,[lon,lat]);if(!inView(v,x,y))continue;
    const ocean=/海|洋|湾|江|海峡/.test(t), str=t.length<6?[...t].join(' '):t;
+   if(words.some(w=>w.str===t||w.str===str))continue;
    place(label(str,ocean?16:15.5,'500',ocean?'#3176a0':'#496352',{region:true}),()=>[[x,y]],16,11);
   }
  }
@@ -141,6 +142,7 @@ function layoutLabels(c,v){
    if(added){cities.add(str);if(grid.free(box(x,y,5,5)))points.push([x,y])}
   }
  }
+ districtWords(v,place,label);
  for(const [x,y,m] of reliefMarks(v)){
   if(water.some(p=>Math.hypot(p[0]-x,p[1]-y)<140))continue;
   const q=place(label(m+' m',10.6,'500','#735332',{contour:true}),()=>[[x,y]],5,3);
@@ -189,6 +191,7 @@ function marker(c,it){
 }
 function lettering(c,t){
  c.font=t.font;c.textAlign='center';c.textBaseline='middle';
+ if(t.territory){fieldLabel(c,t);return}
  c.lineJoin='round';c.strokeStyle=t.region?'#ffffffbb':t.contour?'#fff8e7dc':'#ffffffef';
  c.lineWidth=t.region?3.3:t.contour?2.8:t.size>15?4.3:3.5;
  c.strokeText(t.str,t.a,t.b+.5);
@@ -266,8 +269,11 @@ function routeOverlay(c,v,layout){
   const inbound=leg<0||leg>=r.turn;
   draw(!inbound);draw(inbound);
  }else if(r.dashed?.length){
+  // Parallel attacks share a reading order, not a direction of travel.
+  const links=r.readingLinks||[];
   trail(c,v,paths.filter((_,i)=>!r.dashed.includes(i)));
-  trail(c,v,paths.filter((_,i)=>r.dashed.includes(i)),false,true);
+  trail(c,v,paths.filter((_,i)=>r.dashed.includes(i)&&!links.includes(i)),false,true);
+  if(links.length)trail(c,v,paths.filter((_,i)=>links.includes(i)),true);
  }else trail(c,v,paths,false,r.plan);
  const grid=layout.grid;
  // A free spot beside the controls may still be too close to the screen edge for a finger.
@@ -425,6 +431,7 @@ function drawInk(c,v){
  if(c===fg)c.clearRect(0,0,v.w,v.h);
  c.lineJoin=c.lineCap='round';
  const layout=layoutLabels(c,v);
+ drawFieldLeaders(c,layout.labels);
  layout.stations=routeOverlay(c,v,layout);
  chosen(c,v,layout);
  for(const [x,y] of layout.points)circ(c,x,y,2.3,'#735782','white',1);
@@ -448,5 +455,6 @@ function hitAt(x,y,touch=false){
   const n=visitIndex(routes[rid],spot.id);
   return {id:spot.id,leg:n};
  }
+ if(!pane||pane==='district'||pane==='territories')return districtPick(x,y);
  return null;
 }

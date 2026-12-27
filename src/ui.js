@@ -22,10 +22,11 @@ function spotRow(p,extra=''){
  return row('data-spot="'+p.index+'"',glyph,p.t,extra||subtitle(p)+' · '+p.basis,tone,p.index===selected?'activeRow':'');
 }
 const eastVoyage=routes.findIndex(r=>r.series==='东海探索');
-const visitTitle=(r,i)=>r.turn==null?'':i<r.turn?'去程':i===r.turn?'折返':'返航';
+const wolfVoyage=routes.findIndex(r=>r.series==='黑狼东征玛雅');
+const visitTitle=(r,i)=>r.turn==null?r.episodes?.[i]?.[2]||'':i<r.turn?'去程':i===r.turn?'折返':'返航';
 function visitIndex(r,id,prefer=leg){
  if(!r)return -1;
- if(prefer<0||r.turn==null)return r.pts.indexOf(id);
+ if(prefer<0)return r.pts.indexOf(id);
  const visits=r.pts.flatMap((x,j)=>x===id?[j]:[]);
  return visits.sort((a,b)=>Number((b>=r.turn)===(prefer>=r.turn))-Number((a>=r.turn)===(prefer>=r.turn))||Math.abs(a-prefer)-Math.abs(b-prefer))[0]??-1;
 }
@@ -39,14 +40,14 @@ const routeGroups=[
  ['墨西哥谷地与北境',[11,12,13,16],'中部'],
  ['湖中王国与西部',[14,15,17,18,25],'湖中王国'],
  ['东征与南征 · 普埃布拉至瓦哈卡',[19,20,21,22,23,24,5],'东南部'],
- ['东海探索 · 玛雅与古巴',[eastVoyage,6],'东海探索'],
+ ['东海探索与玛雅战事',[eastVoyage,wolfVoyage,6],'东海探索'],
  ['北美西岸与北太平洋',[0,1,4],'太平洋'],
  ['黑龙江、松花江与辽东',[2,3],'东北亚'],
  ['非洲、美洲与大西洋',[26,7,8,9,10],'大西洋']
 ];
 const routeWords=routes.map((r,id)=>normalize([r.title,r.desc,r.keywords,
  ...r.pts.map(i=>P[i].t+' '+P[i].aliases),routeGroups.find(g=>g[1].includes(id))?.[2],
- ...(r.series?[r.series,'往东探索 东探 东边探索 东方探索 向东探索 东海远航 第二次王国探索 王国第二次探索 奇瓦科',...r.episodes.map(e=>e[1])]:[])].join(' ')));
+ ...(r.series?[r.series,id===eastVoyage?'往东探索 东探 东边探索 东方探索 向东探索 东海远航 第二次王国探索 王国第二次探索 奇瓦科':'黑狼军团 尤卡坦西海岸 北海岸 东海岸 尾雨 维雨 西乌',...r.episodes.map(e=>e[1])]:[])].join(' ')));
 const chapterHit=(span,n)=>(span?.match(/\d+(?:[-–]\d+)?/g)||[]).some(s=>{
  const [a,b=a]=s.split(/[-–]/).map(Number);return n>=a&&n<=b;
 });
@@ -69,7 +70,7 @@ function matchedRoute(id,n,q){
  if(!at.length)return routeRow(id);
  if(at.length===1)return visitLink(r,id,at[0]);
  // A chapter may recount several calls at once. Keep a single route result.
- const start=n===835?r.turn+1:at[0];
+ const start=n===835&&id===eastVoyage?r.turn+1:at[0];
  if(n>=0&&at.includes(start))return visitLink(r,id,start);
  return routeRow(id);
 }
@@ -114,11 +115,15 @@ function results(){
    k==='glaciers'?' 冰雪 冰原 Alaska 极地冰川':
    k==='hardy'?' 奥威基诺湖 Owikeno 万诺克河 温哥华岛北端':
    k==='bering'?' 楚科奇半岛 白令海峡':
-   k==='greenland'?' 北极冰盖 格陵兰岛 Greenland':'')).includes(q));
+   k==='greenland'?' 北极冰盖 格陵兰岛 Greenland':
+   k==='yucatan'?' 尤卡坦半岛 Yucatan Yucatán 玛雅政区 黑狼战场':
+   k==='greatlakes'?' Great Lakes 大湖区 北美洲五大湖群':
+   k==='mississippi'?' Mississippi 密西西比河口 密西比河 密西西比河三角洲 新奥尔良':'')).includes(q));
   cs=D.clues.filter(c=>normalize(c[2]+c[3]).includes(q)).slice(0,5);
  }
- let out=head(n>=0?'第 '+n+' 章':'搜索结果',items.length+' 个地点'+(rs.length?' · '+rs.length+' 条路线':'')+(as.length?' · '+as.length+' 个地区':'')+(cs.length?' · '+cs.length+' 条线索':''));
- if(!cs.length&&!items.length&&!as.length&&!rs.length&&n>0&&n<=D.version){
+ const fields=fieldMatches(q,n);
+ let out=head(n>=0?'第 '+n+' 章':'搜索结果',items.length+' 个地点'+(rs.length?' · '+rs.length+' 条路线':'')+(as.length?' · '+as.length+' 个地区':'')+(fields.length?' · '+fields.length+' 个区域':'')+(cs.length?' · '+cs.length+' 条线索':''));
+ if(!fields.length&&!cs.length&&!items.length&&!as.length&&!rs.length&&n>0&&n<=D.version){
   const adjacent=new Set();
   for(let d=1;d<31&&adjacent.size<4;d++)for(const a of [n-d,n+d]){
    if(a<1||a>D.version)continue;
@@ -126,7 +131,11 @@ function results(){
   }
   return out+'<div class="inset stack"><p>本章尚无可靠的地点记录。以下相邻章节有可查的地点或线索。</p><div class="wrap">'+[...adjacent].sort((a,b)=>a-b).map(m=>chip('第 '+m+' 章','data-query="'+m+'"')).join('')+'</div></div>';
  }
- if(!cs.length&&!items.length&&!as.length&&!rs.length)return out+'<div class="empty">'+(n>=0?'尚无本章的明确地点记录。<br>可尝试相邻章节或地名。':'没有匹配项。试试别名或较短的关键词。')+'</div>';
+ if(!fields.length&&!cs.length&&!items.length&&!as.length&&!rs.length)return out+'<div class="empty">'+(n>=0?'尚无本章的明确地点记录。<br>可尝试相邻章节或地名。':'没有匹配项。试试别名或较短的关键词。')+'</div>';
+ const fieldResults=rowGroup('政区与族群',fields.map(fieldRow).join(''));
+ const fieldsFirst=n<0&&fields.length&&(!items.length||pSearch[items[0].index].name!==q)&&
+   (!rs.length||fields.some(f=>normalize(f.title).includes(q)||f.aliases.split(' ').some(s=>normalize(s)===q)));
+ if(fieldsFirst)out+=fieldResults;
  const priority=n>=0||!items.length||pSearch[items[0].index].name!==q&&items.length>4;
  const routeMatches=rowGroup('剧情路线',rs.map(i=>matchedRoute(i,n,q)).join(''));
  if(priority)out+=routeMatches;
@@ -134,6 +143,7 @@ function results(){
  if(items.length>0)out+=rowGroup(n>=0?'有章节记录的地点':'地点',items.slice(0,searchLimit).map(p=>spotRow(p)).join(''));
  if(items.length>searchLimit)out+='<div class="inside">'+action('moreResults','chevron','显示更多地点','soft wide')+'</div>';
  out+=(priority?'':routeMatches)+rowGroup('地区',as.map(areaRow).join(''));
+ if(!fieldsFirst)out+=fieldResults;
  if(n<0)out+=cs.map(clueBox).join('');
  return out;
 }
@@ -142,6 +152,7 @@ function menuHTML(){
  '<div class="list">'+row('data-open="catalog"','grid','地点索引',P.length+' 处小说与地理标记','teal')+
  row('data-open="routes"','route','剧情路线',routes.length+' 条路线 · '+routes.reduce((m,r)=>m+r.pts.length,0)+' 个行程站次','ocean')+
  row('data-open="regions"','globe','地区总览','从米却肯湖区到辽东')+
+ row('data-open="territories"','map','政区与族群','叠加小说势力、历史政区与语言分布','teal')+
  row('data-open="summits"','mountain','北航神山','对照小说山名与现代山峰','gold')+
  row('data-open="chapters"','book','章节线索','更新至公开章名第 '+D.version+' 章','violet')+
  row('data-open="layers"','layers','地图图层','地形、古湖、文化区与现代对照')+
@@ -171,10 +182,11 @@ function catalog(){
 }
 function regions(){
  return head('地区','选择地区后自动调整视野')+
+  rowGroup('政区与水系',['yucatan','heartlands','mississippi','greatlakes'].map(areaRow).join(''))+
   rowGroup('中美洲',Object.keys(areas).slice(0,12).map(areaRow).join(''))+
   rowGroup('太平洋两岸',Object.keys(areas).slice(12,19).map(areaRow).join(''))+
   rowGroup('加勒比、大西洋与世界',Object.keys(areas).slice(19,23).map(areaRow).join(''))+
-  rowGroup('北方沿岸与极地',Object.keys(areas).slice(23).map(areaRow).join(''));
+  rowGroup('北方沿岸与极地',Object.keys(areas).slice(23,31).map(areaRow).join(''));
 }
 function sw(k,n,iconName,color=null,off=false,checked=L[k]){
  return '<button role="switch" class="switch" data-switch="'+k+'" aria-checked="'+!!checked+'" '+(off?'disabled':'')+'>'+
@@ -182,11 +194,11 @@ function sw(k,n,iconName,color=null,off=false,checked=L[k]){
 }
 function waterKey(){
  if(!depthEnabled())return '';
- return '<div class="depthKey"><b>海深 · 米</b><div class="seaRamp"></div>'+
-  '<div class="depthScale"><span>0</span><span>200</span><span>1,000</span><span>4,000</span><span>9,000+</span></div>'+
-  '<small>深蓝表示较深的海域。湖泊只比较同一湖内的深浅，河流按制图等级显示。仅供阅读。</small>'+
+ return '<div class="depthKey"><b>海洋与北美五大湖 · 水深（米）</b><div class="seaRamp"></div>'+
+  '<div class="depthScale"><span>0</span><span>100</span><span>400</span><span>1,000</span><span>4,000</span><span>9,000+</span></div>'+
+  '<small>湖海共用米制色阶，越深越蓝。其他湖泊只比较湖内深浅。河流用线宽区分主支流，浅蓝线不表示深度。</small>'+
   '<div>'+action('soundings','target','点选水深','soft')+
-  '<button class="smallAction" data-area="gulf">看墨西哥湾'+icon('chevron')+'</button></div></div>';
+  '<button class="smallAction" data-area="greatlakes">五大湖</button><button class="smallAction" data-area="mississippi">密西西比河</button></div></div>';
 }
 function layersHTML(){
  const sat=L.base==='satellite';
@@ -200,7 +212,7 @@ function layersHTML(){
  '<div class="bases">'+[['terrain','地形'],['plain','简洁'],['satellite','卫星 · 在线']].map(([k,t])=>'<button class="base" data-base="'+k+'" aria-pressed="'+(k===L.base)+'"><canvas data-preview="'+k+'" width="194" height="112"></canvas>'+t+'</button>').join('')+'</div>'+
  '<div class="inside"><button class="switch" role="switch" data-base="'+(L.base==='online'?'terrain':'online')+'" aria-checked="'+(L.base==='online')+'">'+icon('mountain')+'<span class="grow">在线高程地形 · Mapterhorn</span><i></i></button>'+
  '<p class="muted">'+(webEdition?'基础地图按视野从本站加载。':'基础地图已内嵌。')+'仅在线图层会向 Mapterhorn 请求当前区域的图块。卫星影像采用现代地理，缺图处回退到基础地形。</p></div>'+
- toggles+'<div class="group divider">势力与文化区域</div><div class="list">'+
+ layerThemes()+toggles+'<div class="group divider">其他区域概览</div><div class="list">'+
  Object.entries(zones).map(([k,[n,col]])=>sw(k,n,'',col)).join('')+'</div>'+
  '<div class="inside"><p class="muted">色块概括主要活动区，边界仅供阅读定位。现代对照显示今地名、部分行政界线及现代水面。</p></div>';
 }
@@ -210,7 +222,7 @@ function shareHTML(){
  '<div class="inset stack"><h2>当前视角</h2><p class="fileInfo">'+coords([cam.x,latOf(cam.y)])+' · 缩放 '+fix(cam.z)+
  (rid<0?'':'<br>'+esc(routes[rid].title)+' · '+(leg<0?'全览':'第 '+(leg+1)+' 站'))+(selected>=0?'<br>查看中 · '+esc(P[selected].t):'')+'</p>'+
  action('copyLink','copy','复制当前地图链接','action wide')+
- '<input id="manualLink" aria-label="复制地图链接" readonly hidden><p class="muted">分享视野、地点和站次。打开链接会使用网页版的默认图层。</p>'+
+ '<input id="manualLink" aria-label="复制地图链接" readonly hidden><p class="muted">链接保留视野、地点、站次和政区与族群图层。其他图层按网页默认值打开。</p>'+
  action('save','save','保存到此浏览器','soft wide')+(saved?action('restore','history',saved.fromEdition?'恢复第 '+saved.fromEdition+' 章版的进度':'恢复上次保存的视角','soft wide'):'')+
  '<p class="muted">清除浏览器数据可能丢失进度。也可下载带进度的地图，在另一台设备上继续。</p></div>'+
  '<div class="inset stack divider"><h2>下载独立地图</h2><p class="intro">包含当前版本离线地形、图层设置、所选路线和站次。再次打开时自动暂停播放并关闭联网图层。</p>'+
@@ -224,6 +236,8 @@ function htmlFor(which){
   case 'menu':return menuHTML();
   case 'routes':return routeList();
   case 'regions':return regions();
+  case 'territories':return themeHTML();
+  case 'district':return districtHTML();
   case 'summits':return summitList();
   case 'itinerary':{
    const r=routes[rid];
@@ -253,6 +267,7 @@ function htmlFor(which){
 }
 function panel(which,keep=false){
  const old=keep?drawer.scrollTop:0;
+ if(which!=='district'&&inspected){inspected=null;inspectedAt=null;invalidate()}
  if(which){pause();endDepth(false)}
  pane=which;drawer.hidden=!which;drawer.dataset.pane=which;
  drawer.innerHTML=htmlFor(which);drawer.scrollTop=old;
@@ -288,7 +303,9 @@ function spotHTML(id,small=false){
   '<div class="signal"><span class="tag '+(approx?'estimate':record?'fact':'')+'">'+esc(p.basis)+'</span><span class="tag">'+esc(p.group)+'</span></div>'+
   '<p>'+esc(p.info)+'</p><div class="chapters">'+icon('book')+' '+chapter+'</div>'+
   '<div class="actions">'+(rcount?action('related','route','相关路线 · '+rcount):'')+
-  (p.summit||[23,201,202,203,204].includes(id)?mountainLink:'')+action('fromHere','ruler','从这里测距','soft')+'</div>'+
+  (p.summit||[23,201,202,203,204].includes(id)?mountainLink:'')+
+  (id>=188&&id<=192?action('soundings','waves','查湖深','soft'):id===418?'<button class="soft smallAction" data-area="mississippi">看河口与海湾</button>':'')+
+  action('fromHere','ruler','从这里测距','soft')+'</div>'+contextPlaces(id)+
   nearbyPlaces(id)+'<p class="small">'+esc(p.geo)+'</p>'+
   (additional?'<details class="details"><summary>地名、参照与章节线索</summary>'+
   (p.aliases?'<b>别名与检索词</b>　'+esc(p.aliases)+'<br>':'')+'<b>类别</b>　'+kind+'<br>'+
@@ -309,7 +326,7 @@ function routeTools(){
   return '<div class="routeMin">'+action('expand','route',esc(short),'grow blue')+
     ico('target','回到行程','data-do="resume"')+ico('close','关闭路线高亮','data-do="endRoute"')+'</div>';
  }
- const options=ids.map((p,i)=>'<option value="'+i+'" '+(leg===i?'selected':'')+'>'+pad2(i+1)+'　'+(route.turn!=null?visitTitle(route,i)+' · ':'')+esc(P[p].t)+'</option>').join('');
+ const options=ids.map((p,i)=>'<option value="'+i+'" '+(leg===i?'selected':'')+'>'+pad2(i+1)+'　'+(route.episodes?esc(visitTitle(route,i))+' · ':'')+esc(P[p].t)+'</option>').join('');
  const meter=leg===-1?'全程 '+total+' 站':'第 '+(leg+1)+' / '+total+' 站';
  const spur=D.aux.some(r=>r.g===rid);
  return '<div class="routeTop"><div class="line between"><div class="grow"><button class="suptitle stopsLink" data-open="itinerary" title="查看全部站点与章节">'+icon('route')+' '+meter+(route.plan?' · 拟议':'')+' · 站点表 '+icon('chevron')+'</button><h1>'+esc(route.title)+'</h1></div><div class="right">'+buttons+'</div></div></div>'+
@@ -321,6 +338,8 @@ function routeTools(){
   action('togglePlay',playing?'pause':'play',playing?'暂停':'自动播放','soft')+
   (spur&&leg>=0&&!overview&&!other||spur&&leg===-1&&!other?action('spur','route','支线','', 'aria-pressed="'+L.spur+'"'):'')+'</div>'+
   (!other&&(leg<0||overview)&&route.turn!=null?'<div class="voyageKey"><span>去程</span><span>返航</span><small>同一地点按到访顺序编号</small></div>':'')+
+  (rid===wolfVoyage?'<div class="routeFields"><button data-wolf="layers" aria-pressed="'+L.clans+'">'+icon('layers')+(L.clans?'隐藏小说势力':'显示小说势力')+'</button><button data-open="territories">对照政区与族群'+icon('right')+'</button></div>':'')+
+  (rid===wolfVoyage&&L.clans&&(leg<0||overview)?themeLegend('clans',true):'')+
   (leg<0||overview?'<p class="intro">'+esc(route.desc)+'</p>':'')+'</div>';
 }
 function renderCard(){
@@ -389,7 +408,9 @@ function endRoute(){
  closePanel();invalidate();
 }
 function jump(key){
- if(!(key in areas))return;
+ if(!Object.prototype.hasOwnProperty.call(areas,key))return;
+ if(key==='yucatan'&&!thematicLayers()){L.clans=true;districtTopic='clans'}
+ if(key==='heartlands'){L.peoples=true;districtTopic='peoples'}
  if(key==='valley'&&(!ancient()||!L.streams)){
   if(L.base==='satellite')L.base='terrain';
   Object.assign(L,{ancient:true,modern:false,streams:true,waters:true});
@@ -411,6 +432,8 @@ function unselect(){
 const areaChips=all('.top [data-area]');
 function updateFoot(v){
  const q=pointerXY?geoAt(v,...pointerXY):[wrap(v.x),latOf(v.y)];
+ const keyButton=document.querySelector('.geographyChip');
+ keyButton.classList.toggle('themed',thematicLayers());
  for(const button of areaChips){
   const name=button.dataset.area,[,x,y]=areas[name];
   const within=name==='maya'?v.z>=5.94&&v.x>=-92.6&&v.x<=-86.5&&latOf(v.y)>15&&latOf(v.y)<22.2:

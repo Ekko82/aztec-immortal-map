@@ -26,6 +26,7 @@ function restore(s){
   L[k]=k==='base'?(s.layers?.base==='plain'?'plain':'terrain'):
    typeof s.layers?.[k]==='boolean'?s.layers[k]:layerDefaults[k];
  }
+ districtTopic=enabledThemes()[0]||'clans';
  // v2 and v2.1 saved the same voyage under six IDs with a shared station
  // at each boundary. Preserve the actual visit, including return calls.
  if(!s.routeSchema&&Number.isInteger(s.route)&&s.route>=27&&s.route<=32){
@@ -89,7 +90,9 @@ function pngCredits(w,h){
  const fs=clamp(Math.floor(Math.min(w/columns/102,h/(columns===2?80:126))),10,40);
  const online=['online','satellite'].includes(L.base);
  const lines=[
-  'IPDP CDMX · Lago de Texcoco 1519、GeoNames、ESA WorldCover 改绘 · CC BY 4.0 · creativecommons.org/licenses/by/4.0/ · NOAA ETOPO 2022 · GLOBathy v1 CC0',
+  'IPDP CDMX · Lago de Texcoco 1519、GeoNames、ESA WorldCover 改绘 · CC BY 4.0 · creativecommons.org/licenses/by/4.0/ · GLOBathy v1 CC0',
+  'NOAA NCEI · ETOPO 2022 · Great Lakes Bathymetry (2026-12-27) · Superior draft · doi.org/10.7289/ + V5B85627, V5G15XS5, V5KS6PHK, V56H4FBH',
+  '政区与族群为聚落周边示意，小说参照第 1439–1440 章尤卡坦战局。历史资料见各条目及 '+atlasRepo+'/blob/main/SOURCES.md',
   '海岸与湖泊改绘 · Wessel & Smith, GSHHG 2.3.6 / WDBII (LGPL-3.0-or-later)　其他水系 · Natural Earth · USGS NHD · BC Freshwater Atlas',
   bcCredit+(online?'  ·  在线图层与署名 mapterhorn.com/attribution/':''),
   'Raster Circumpolar Arctic Vegetation Map v1 · Raynolds & Walker (2019) · doi.org/10.17632/c4xj5rv6kv.1 · 改绘，限非商业使用 · CC BY-NC 3.0 · creativecommons.org/licenses/by-nc/3.0/',
@@ -153,6 +156,7 @@ function readerLink(){
   if(overview)q.set('overview','1');
  }
  if(selected>=0)q.set('place',selected+1);
+ if(thematicLayers())q.set('layers',enabledThemes().join(','));
  q.set('view',[fix(cam.x,5),fix(latOf(cam.y),5),fix(cam.z,3)].join(','));
  if(minimized)q.set('small','1');
  return readerURL+'#'+q.toString().replaceAll('%2C',',');
@@ -174,8 +178,16 @@ function openReaderLink(){
  if(!webEdition||!location.hash)return false;
  const params=new URLSearchParams(location.hash.slice(1));
  const area=params.get('area');
+ const district=params.get('district');
+ if(districtById.has(district)){
+  rid=leg=selected=-1;minimized=overview=false;trailViews.length=0;
+  setThemeFlags(params.get('layers')||'');
+  inspectField(district,null,false,true);return true;
+ }
  if(Object.prototype.hasOwnProperty.call(areas,area)){
-  pause();rid=leg=selected=-1;minimized=overview=false;
+  pause();finishMeasure(false);endDepth(false);clearSearch();trailViews.length=0;
+  rid=leg=selected=-1;minimized=overview=false;
+  setThemeFlags(params.get('layers'),area);
   closePanel();region(area,true);invalidate();return true;
  }
  const ordinal=(name,list)=>{
@@ -187,6 +199,7 @@ function openReaderLink(){
  const view=(params.get('view')||'').split(',').map(Number);
  const manual=view.length===3&&view.every(Number.isFinite)&&Math.abs(view[0])<=180&&Math.abs(view[1])<=85.052&&view[2]>=.72&&view[2]<=15.5;
  if(r<0&&spot<0&&!manual)return false;
+ setThemeFlags(params.get('layers')||'');
  pause();stopMotion();finishMeasure(false);endDepth(false);clearSearch();trailViews.length=0;
  rid=r;leg=i;minimized=params.get('small')==='1';overview=r>=0&&(i<0||params.get('overview')==='1');
  selected=spot>=0?spot:i>=0&&!overview?routes[r].pts[i]:-1;

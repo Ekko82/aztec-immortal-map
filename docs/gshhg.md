@@ -12,6 +12,12 @@
 
 再分发改绘数据时，请保留作者、版本、许可及免责说明，标明所做修改与日期，并按原许可提供相应的可编辑资料及处理方法。混合图层中的独立数据仍适用各自条款。
 
+### 2026-12-27 湖面修订
+
+读者版 1.1 去除了与苏必利尔湖和休伦湖主轮廓重叠的四个湖湾外环，以及五个重复的岛屿内环。白鱼湾、萨吉诺湾、北水道与乔治亚湾仍在主湖中，岛屿沿用主湖内环。旧图中重复的同一片水面经奇偶填充有时会显示为陆地。现代地理对照另保留索利斯水库较细的一份轮廓。
+
+[处理脚本](../tools/lake_rings.py)以 [v1.0.0 的原水体包](https://github.com/Ekko82/aztec-immortal-map/blob/v1.0.0/data/packs/water-4ccfbeb1fb3bf9e4.bin)为输入。复现时先用 1.1 版构建器解包至 `work/tiles`，在工作副本里将原水体包复制为 `work/tiles/water/0_0.bin`，再运行 `python tools/lake_rings.py work/tiles` 与 `python tools/build.py --pack-from work/tiles`。当前发行版已含修订，不需要重复处理。
+
 ## 从原始包辨认几何
 
 文件均位于包内的 `mpl_toolkits/basemap_data/` 目录。下标 `f` 表示全分辨率。

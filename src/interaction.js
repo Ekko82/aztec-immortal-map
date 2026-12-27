@@ -4,7 +4,11 @@ function switchLayer(k){
  L[k]=!L[k];
  if(k==='contours'&&L[k]&&cam.z<8.65)toast('放大至 8.7 级以上，可查看有高程覆盖的地区。');
  if(k==='modern')toast(L[k]?'正在显示现代地名、行政界线与现代水面':'');
- if(pane==='layers')panel('layers',true);else renderCard();
+ if(themeList.includes(k)){
+  if(L[k])districtTopic=k;
+  else if(districtTopic===k)districtTopic=enabledThemes()[0]||k;
+ }
+ if(pane==='layers'||pane==='territories')panel(pane,true);else renderCard();
  invalidate();
 }
 function setBase(name){
@@ -37,6 +41,7 @@ function perform(key){
   case 'measure':startMeasure();break;
   case 'soundings':beginDepth();break;
   case 'endDepth':endDepth();break;
+  case 'noThemes':for(const k of themeList)L[k]=false;closePanel();invalidate();break;
   case 'fromHere':startMeasure(P[selected].co);break;
   case 'spur':switchLayer('spur');break;
   case 'moreResults':searchLimit+=65;panel('search',true);break;
@@ -58,6 +63,15 @@ atlas.addEventListener('click',e=>{
   panel(d.open===pane?'':d.open);
  }else if(d.do)perform(d.do);
  else if(d.switch)switchLayer(d.switch);
+ else if(d.topic){districtTopic=d.topic;panel('territories',true)}
+ else if(d.tour)fieldTour(d.tour);
+ else if(d.district)inspectField(d.district);
+ else if(d.focusfield){const f=districtById.get(d.focusfield);closePanel();if(f)focusField(f)}
+ else if(d.wolf){
+  if(d.wolf==='journey'){L.clans=true;districtTopic='clans';selectRoute(wolfVoyage)}
+  else {L.clans=!L.clans;districtTopic='clans';renderCard()}
+  invalidate();
+ }
  else if(d.base)setBase(d.base);
  else if(d.area)jump(d.area);
  else if(d.query){search(d.query);input.focus({preventScroll:true})}
@@ -74,10 +88,10 @@ input.addEventListener('input',()=>search(input.value));
 input.addEventListener('keydown',e=>{
  if(e.isComposing)return;
  if(e.key==='Enter'){
-  const first=drawer.querySelector('[data-spot],[data-route],[data-area]');
+  const first=drawer.querySelector('[data-spot],[data-route],[data-area],[data-district]');
   if(first&&input.value.trim()){e.preventDefault();first.click()}
  }
- if(e.key==='ArrowDown'){e.preventDefault();drawer.querySelector('[data-spot],[data-route],[data-query]')?.focus()}
+ if(e.key==='ArrowDown'){e.preventDefault();drawer.querySelector('[data-spot],[data-route],[data-query],[data-area],[data-district]')?.focus()}
 });
 $('find').onclick=()=>{if(pane!=='search')search(input.value);input.focus({preventScroll:true})};
 $('erase').onclick=()=>{search('');input.focus({preventScroll:true})};
@@ -153,9 +167,15 @@ function hover(x,y){
   lastPos=geoAt(v,px,py);$('coord').textContent=coords(lastPos);
   ink.style.cursor=h?'pointer':'grab';
   $('tip').hidden=quiet||!h;
-  if(h&&hoverKey!==h.id){
-   hoverKey=h.id;const p=P[h.id];
-   $('tip').textContent=(h.leg>=0?'第 '+(h.leg+1)+' 站 · ':'')+p.t+'　'+p.basis;
+  if(h&&hoverKey!==(h.territory||h.id)){
+   hoverKey=h.territory||h.id;
+   if(h.territory){
+    const f=districtById.get(h.territory);
+    $('tip').textContent=f.title+'　'+themes[f.layer][0]+' · 点击查看';
+   }else{
+    const p=P[h.id];
+    $('tip').textContent=(h.leg>=0?'第 '+(h.leg+1)+' 站 · ':'')+p.t+'　'+p.basis;
+   }
   }
   if(!h)hoverKey=null;
  });
@@ -164,6 +184,7 @@ function mapClick(x,y,touch=false){
  if(soundings){depthPoint=geoAt(screenCamera(),x,y);depthVersion=-1;updateSounding();return}
  if(measure){taps.push(geoAt(screenCamera(),x,y));meterInfo();return}
  const h=hitAt(x,y,touch);
+ if(h?.territory){if(quiet)readingMode(false);inspectField(h.territory,h.at,true);return}
  if(h){if(quiet)readingMode(false);if(h.leg>=0)moveToStation(h.leg);else showSpot(h.id);return}
  if(quiet)return;
  if(pane){input.blur();closePanel();return}
@@ -260,6 +281,7 @@ markHeight();invalidate();
 if(typeof window.__atlasProbe==='function'){
  window.__atlasProbe((samples=[])=>({
   readings:samples.map(point=>readingAt(point,screenCamera())),
+  districts:labels.filter(t=>t.territory).map(t=>[t.territory,t.a,t.b]),inspected:inspected?.id,
   view:{...cam},width:W,height:H,frame:safeFrame(),ready:readyMap(),states:cardState(),playing,measure,pane,soundings,depthPoint,
   labels:labels.map(t=>[t.id??-1,t.str,t.a,t.b,t.rect,!!t.extra]),stations:stations.map(t=>({...t})),
   pixels:totalPixels,points:totalPoints,decoded:cache.size,failures:[...failures],
