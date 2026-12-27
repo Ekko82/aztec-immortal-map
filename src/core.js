@@ -1,0 +1,236 @@
+// Common geometry. World X is longitude in degrees. World Y is north-positive Mercator.
+const $=id=>document.getElementById(id), all=(selector,root=document)=>Array.from(root.querySelectorAll(selector));
+const D=JSON.parse(new TextDecoder().decode(expand('data'))), P=D.P, routes=D.routes;
+const openingGuide=$('start-page')?.outerHTML||'';
+document.body.append($('shell').content.cloneNode(true));
+const atlas=$('atlas'), map=$('map'), ink=$('ink'), drawer=$('drawer'), travel=$('travel'), input=$('search');
+const bg=map.getContext('2d',{alpha:false}), fg=ink.getContext('2d');
+const clamp=(t,lo,hi)=>Math.max(lo,Math.min(hi,t)), lerp=(a,b,t)=>a+(b-a)*t;
+const mod=(n,d)=>((n%d)+d)%d, rad=Math.PI/180;
+const merc=lat=>Math.asinh(Math.tan(clamp(lat,-85.05112878,85.05112878)*rad))/rad;
+const latOf=y=>Math.atan(Math.sinh(y*rad))/rad;
+const wrap=x=>mod(x+180,360)-180, near=(x,ref)=>x+360*Math.round((ref-x)/360);
+const unit=z=>256*2**z/360;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fix=(n,d=2)=>Number(n.toFixed(d)), tick=()=>new Promise(ok=>requestAnimationFrame(ok));
+const compact=()=>W<760, sheet=()=>compact()&&H>440;
+let W=0,H=0,ratio=1,frameID=0,dirty=0,anim=0,panActive=false,quick=false,toastTimer=0;
+let cam={x:-100.41,y:merc(19.75),z:8};
+let pane='', selected=-1, rid=-1, leg=-1, minimized=false, playing=false, overview=false, measure=false, taps=[];
+let hits=[], labels=[], stations=[], lastPos=null, pointerXY=null, hoverKey=null;
+const layerDefaults={base:'terrain',modern:false,ancient:true,contours:false,roads:false,
+ dikes:true,streams:true,waters:true,bathymetry:true,more:false,names:true,region:true,spur:false,kingdom:false,alliance:false,maya:false,tlax:false,liao:false};
+const L={...layerDefaults};
+const modern=()=>L.modern||L.base==='satellite';
+const ancient=()=>L.ancient&&!modern()&&L.waters;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const areas={
+ kingdom:['湖中王国',-101.44,19.56,9.07,'钦聪灿、河口县与西征战场'],
+ capital:['湖中都城',-99.105,19.427,11.38,'1519 年谷地、岛城与堤道'],
+ delta:['河口县',-101.111,20.005,10.22,'奎采奥湖、河口要塞与船坞'],
+ patzcuaro:['钦聪灿',-101.647,19.614,11.42,'帕茨夸罗湖与普雷佩查王都'],
+ valley:['墨西哥谷地',-99.05,19.49,10.09,'南北五湖与入湖水系 · 箭头表示来水方向'],
+ dike:[D.dikes[3][0],-99.111,19.417,12.1,'显示 1519 年古湖与南北接岸的防洪堤示意'],
+ chapala:['查帕拉湖',-103.117,20.213,10,'湖区与西部高地'],
+ mexico:['中部全览',-100.32,19.64,7.91,'两座都城、勒曼河与高原'],
+ maya:['玛雅地区',-89.804,18.76,6.9,'尤卡坦半岛、佩滕与高地'],
+ peten:['佩滕低地',-89.747,17.573,9.02,'卡拉克穆尔、蒂卡尔与伊察湖'],
+ east:['东征诸邦',-97.464,19.753,8.12,'特拉斯卡拉与墨西哥湾沿岸'],
+ south:['南征战区',-96.921,17.09,8.42,'米斯特克与瓦哈卡'],
+ pacific:['跨太平洋',-173.4,46.104,3.58,'从美洲西岸经阿留申群岛到东北亚'],
+ seattle:['西雅图大海湾',-123.112,48.19,8.06,'鲸港、胡安·德富卡海峡与普吉特湾'],
+ aleut:['阿留申群岛',-178.36,52.122,6.73,'跨越 180° 经线的群岛'],
+ west:['美洲西岸',-115.5,34.86,4.67,'从巴尔萨斯河口到鲸港'],
+ liao:['辽东与开原',123.782,42.19,7.55,'开原、建州、辽东诸卫'],
+ amur:['奴儿干与黑龙江',134.029,49.62,5.58,'朝贡路线与松花江'],
+ japan:['和国与虾夷地',139.25,40.43,5.64,'京都至北海道的商路'],
+ gulf:['墨西哥湾',-88.6,21.8,6.18,'尤卡坦陆架、深海平原与古巴海峡'],
+ caribbean:['加勒比海',-73.97,19.922,5.93,'古巴、海地岛与小安的列斯群岛'],
+ atlantic:['大西洋',-35.76,16.1,3.36,'伊比利亚、西非与南美'],
+ world:['世界全图',-70,22,1.65,'大洋与各地远航'],
+ hardy:['温哥华岛北部',-127.37,51.19,8.63,'神贝鱼港、奥威基诺湖与峡湾'],
+ glaciers:['阿拉斯加冰川',-145.45,60.711,9.19,'铜河三角洲、神血湾港与冰原'],
+ tundra:['北极苔原',-151,69.12,6.32,'阿拉斯加北坡与布鲁克斯山脉'],
+ bering:['白令海峡',-172.5,65.87,5.98,'楚科奇半岛与阿拉斯加西部'],
+ greenland:['格陵兰冰盖',-47.8,70.26,5.4,'西部海湾、裸岩与内陆冰盖'],
+ threePeaks:['天神三峰',-145.706,61.72,6.82,'天神祖峰、天神渔峰与天神猎峰'],
+ gulfPeaks:['阿拉斯加湾双峰',-140.67,60.43,9.56,'天神渔峰与天神猎峰'],
+ whitePeaks:['半岛三白山',-161.66,55.52,7.87,'沿阿拉斯加半岛西行到乌尼马克岛']
+};
+// Indicative regions follow the story's principal locations, with no surveyed borders implied.
+const zones={
+ kingdom:['湖中王国 · 核心区','#bb7831',[[-102.61,19.94],[-101.86,20.28],[-100.75,20.19],[-100.44,19.87],[-100.58,19.25],[-101.45,18.61],[-102.21,18.85],[-102.43,19.36]]],
+ alliance:['墨西加联盟 · 谷地','#9060b0',[[-99.64,19.35],[-99.39,19.95],[-98.79,19.998],[-98.51,19.41],[-98.68,18.89],[-99.39,18.85]]],
+ tlax:['特拉斯卡拉四邦','#cc5948',[[-98.47,19.33],[-98.34,19.56],[-98.036,19.59],[-97.89,19.33],[-98.13,19.151],[-98.35,19.183]]],
+ maya:['玛雅文化区','#21936e',D.maya],
+ liao:['辽东诸卫 · 核心区','#3d78c3',[[120.27,41.0],[121.14,41.83],[122.77,42.65],[124.20,42.91],[124.66,41.53],[124.29,40.34],[122.04,38.61],[121.19,39.08],[121.79,40.79]]]
+};
+function screenCamera(c=cam,w=W,h=H,r=ratio){
+ const k=unit(c.z), l=c.x-w/(2*k), n=c.y+h/(2*k);
+ return {...c,w,h,r,k,l,n,e:l+w/k,s:n-h/k};
+}
+function xy(v,co){return [(near(co[0],v.x)-v.l)*v.k,(v.n-merc(co[1]))*v.k]}
+function geoAt(v,x,y){return [wrap(v.l+x/v.k),latOf(v.n-y/v.k)]}
+function inView(v,x,y,pad=0){return x>=-pad&&x<v.w+pad&&y>=-pad&&y<v.h+pad}
+function distance(a,b){
+ const h=Math.sin((b[1]-a[1])*rad/2)**2+Math.cos(a[1]*rad)*Math.cos(b[1]*rad)*Math.sin((b[0]-a[0])*rad/2)**2;
+ return 12742.0176*Math.asin(Math.sqrt(Math.min(1,h)));
+}
+function distText(km){return km<1?Math.round(km*1000)+' 米':fix(km,km>100?1:2).toLocaleString('zh-CN')+' 公里'}
+function coords(q,d=4){return Math.abs(q[1]).toFixed(d)+'°'+(q[1]>=0?'N':'S')+'  '+Math.abs(q[0]).toFixed(d)+'°'+(q[0]>=0?'E':'W')}
+function getScale(v,width){
+ const metres=111195.08*Math.cos(latOf(v.y)*rad)/v.k, target=width*metres;
+ const ten=10**Math.floor(Math.log10(target));
+ const m=ten*(target/ten>=5?5:target/ten>=2?2:1);
+ return [m/metres,distText(m/1000)];
+}
+function toast(text,ms=2700){
+ $('toast').textContent=text;$('toast').hidden=!text;clearTimeout(toastTimer);
+ if(text)toastTimer=setTimeout(()=>$('toast').hidden=true,ms);
+}
+function sizeCanvas(c,w,h,r){
+ const x=Math.round(w*r),y=Math.round(h*r);
+ if(c.width!==x)c.width=x;if(c.height!==y)c.height=y;
+}
+function limit(c){
+ const z=clamp(c.z,Math.max(.72,Math.log2(W/256)),15.5);
+ const cap=Math.max(0,180-H/(2*unit(z)));
+ return {x:wrap(c.x),y:clamp(c.y,-cap,cap),z};
+}
+function resize(){
+ W=atlas.clientWidth;H=atlas.clientHeight;
+ ratio=clamp(Math.min(window.devicePixelRatio||1,Math.sqrt(8500000/(W*H))),1,D.mesh&&compact()?2:2.5);
+ for(const canvas of [map,ink])sizeCanvas(canvas,W,H,ratio);
+ cam=limit(cam);invalidate(3);
+}
+function markHeight(){
+ atlas.classList.toggle('detail',!travel.hidden);
+ atlas.style.setProperty('--cardH',Math.ceil(travel.offsetHeight)+'px');
+}
+function safeFrame(){
+ if(quiet)return {left:16,top:16,right:16,bottom:44,w:W-32,h:H-60,cx:W/2,cy:H/2-14};
+ const panel=(!travel.hidden?travel:!drawer.hidden?drawer:null);
+ const left=panel&&!sheet()?panel.offsetWidth+panel.offsetLeft+18:16;
+ const top=H<=440?70:compact()?116:84;
+ const bottom=panel&&sheet()?panel.offsetHeight+40:42;
+ const right=compact()?45:68;
+ const w=Math.max(75,W-left-right),h=Math.max(65,H-top-bottom);
+ return {left,top,right,bottom,w,h,cx:left+w/2,cy:top+h/2};
+}
+function aimed(x,y,z,f=safeFrame()){
+ const k=unit(z);
+ return limit({x:x-(f.cx-W/2)/k,y:y+(f.cy-H/2)/k,z});
+}
+function stopMotion(){
+ if(anim)cancelAnimationFrame(anim);anim=0;quick=false;zoomGoal=null;
+}
+function fly(goal,instant=false){
+ $('tip').hidden=true;stopMotion();goal=limit(goal);
+ if(instant||reduce.matches){cam=goal;invalidate();return}
+ const first=cam, x=near(goal.x,first.x), dx=x-first.x,dy=goal.y-first.y;
+ const span=Math.hypot(dx,dy), visible=Math.max(W,H)*.86;
+ const mid=clamp(Math.log2(360*visible/(256*Math.max(.01,span))),Math.min(first.z,goal.z)-3,Math.min(first.z,goal.z));
+ const depth=(first.z+goal.z)/2-mid;
+ const ms=clamp(400+Math.abs(goal.z-first.z)*62+depth*68,420,1060), start=performance.now();
+ quick=true;
+ const step=t=>{
+  const u=clamp((t-start)/ms,0,1), e=u*u*(3-2*u);
+  const zoom=lerp(first.z,goal.z,e)-Math.max(0,depth-Math.abs(goal.z-first.z)/2)*Math.sin(Math.PI*e);
+  // When one endpoint is much closer, do most of the pan at the wider extent.
+  const bias=clamp((first.z-goal.z)*.37,-2.5,2.5);
+  const pos=e/(e+(1-e)*Math.exp(bias));
+  cam=limit({x:first.x+pos*dx,y:first.y+pos*dy,z:zoom});
+  if(u<1)anim=requestAnimationFrame(step);
+  else {cam=goal;anim=0;quick=false}
+  invalidate();
+ };
+ anim=requestAnimationFrame(step);
+}
+let zoomGoal=null;
+function zoomTo(delta,x=W/2,y=H/2){
+ $('tip').hidden=true;
+ const old=cam, v=screenCamera();
+ const goal=limit({...cam,z:(zoomGoal??cam.z)+delta}).z;
+ const ax=v.l+x/v.k, ay=v.n-y/v.k;
+ const at=z=>limit({x:ax-(x-W/2)/unit(z),y:ay+(y-H/2)/unit(z),z});
+ stopMotion();
+ if(reduce.matches){cam=at(goal);invalidate();return}
+ zoomGoal=goal;quick=true;
+ const start=performance.now(), duration=190;
+ function step(t){
+  const u=clamp((t-start)/duration,0,1);
+  cam=at(lerp(old.z,goal,1-(1-u)**3));
+  if(u===1){anim=0;zoomGoal=null;quick=false}
+  else anim=requestAnimationFrame(step);
+  invalidate();
+ }
+ anim=requestAnimationFrame(step);
+}
+function region(key,instant=false){
+ const [,lon,lat,z]=areas[key];
+ const f=safeFrame();
+ let offset=clamp(Math.log2(Math.min(f.w/1090,f.h/630)),-1.52,.55);
+ // Keep the two capitals prominent and avoid fetching the entire Pacific
+ // coast in the first desktop view. The narrow phone frame still fits both.
+ if(key==='mexico'&&W>=920&&H>=580)offset+=clamp((W-920)/500,0,.42);
+ if(D.mesh&&key==='mexico'&&sheet())offset=clamp(Math.log2(W/390)-.93,-1.3,-.27);
+ if(key==='maya'&&sheet())offset=clamp(Math.log2(W/390)-.46,-.72,.14);
+ if(key==='peten'&&sheet())offset=clamp(Math.log2(Math.min(f.w/345,f.h/565))-.07,-1.09,.17);
+ if(key==='threePeaks'){
+  // The two coastal peaks are only 42 km apart. Keep their markers
+  // distinguishable even when framing Denali in a portrait viewport.
+  const portrait=W<760&&H>440, margin=portrait?37:102;
+  const k=Math.min((f.w-margin)/10.61,(f.h-110)/5.84,108);
+  const frame=portrait?{...f,cx:f.cx-15}:f;
+  fly(aimed(lon,merc(lat),Math.log2(Math.max(20.8,k)*360/256),frame),instant);return;
+ }
+ if(key==='whitePeaks'||key==='gulfPeaks'){
+  const extent=key==='whitePeaks'?[5.85,3.75]:[1.18,1.12];
+  const k=Math.min(Math.max(140,f.w-64)/extent[0],Math.max(90,f.h-52)/extent[1]);
+  fly(aimed(lon,merc(lat),Math.log2(k*360/256),f),instant);return;
+ }
+ if(key==='valley'){
+  const scale=Math.min(f.w/.84,f.h/.845);
+  fly(aimed(lon,merc(lat),Math.log2(scale*360/256),f),instant);return;
+ }
+ if(key==='dike'){
+  const path=D.dikes[3][1],n=merc(path[0][1]),s=merc(path.at(-1)[1]);
+  const scale=Math.min(f.h*.8/(n-s),f.w*.84/.096);
+  fly(aimed(lon,(n+s)/2,Math.log2(scale*360/256),f),instant);return;
+ }
+ if(key==='world'){fly({x:lon,y:merc(lat),z:Math.log2(W/256)},instant);return}
+ fly(aimed(lon,merc(lat),z+offset,f),instant);
+}
+function focus(k,instant=false){
+ const p=P[k],z=Math.max(p.target,Math.min(cam.z,p.target+1.45));
+ fly(aimed(p.co[0],merc(p.co[1]),z-(compact()?.32:0)),instant);
+}
+const resolvePoint=t=>typeof t==='number'?P[t].co:t;
+function legsFor(r,extra){
+ const guide=D.guides?.routes[routes.indexOf(r)];
+ const segs=guide?guide.path.slice():r.path.map(path=>path.map(t=>typeof t==='number'?P[t].offshore||P[t].co:t));
+ if(extra)for(const b of D.guides?.aux||D.aux)if(routes[b.g]===r)segs.push(...b.p);
+ return segs;
+}
+function fitRoute(r,instant=false){
+ const coords=[...legsFor(r,L.spur).flat(),...r.pts.map(resolvePoint)];
+ const ax=coords[0][0], xs=coords.map(p=>near(p[0],ax)),ys=coords.map(p=>merc(p[1]));
+ const l=Math.min(...xs),e=Math.max(...xs),s=Math.min(...ys),n=Math.max(...ys);
+ const f=safeFrame(), pad=compact()?25:50;
+ const k=Math.min(Math.max(50,f.w-2*pad)/Math.max(.003,e-l),Math.max(42,f.h-2*pad)/Math.max(.003,n-s));
+ fly(aimed((l+e)/2,(s+n)/2,Math.min(12,Math.log2(k*360/256)),f),instant);
+}
+function invalidate(bits=3){
+ dirty|=bits;
+ if(!frameID)frameID=requestAnimationFrame(frame);
+}
+function frame(){
+ const flags=dirty,v=screenCamera();frameID=dirty=0;
+ if(flags&1)paintBackground(v);
+ if(flags&2){
+  const layout=drawInk(fg,v);
+  labels=layout.labels;hits=layout.hits;stations=layout.stations;
+  updateFoot(v);$('start-page')?.remove();
+ }
+ if(soundings)updateSounding(v);
+}

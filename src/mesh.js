@@ -1,0 +1,273 @@
+// The payload is a conforming, adaptive triangular surface, with two root
+// faces per block. Edges have a shared split flag and optional elevation vertex.
+// Contours are intersections with faces, not embedded lines from the HD atlas.
+const blocks=new Map(), levels=[10,2.5,5,1,.5,.25,.125];
+const tileOf=(x,y,size)=>wrap(x)+'_'+y+'_'+size;
+for (const [x,y,size,n,dz,tol,count] of D.mesh||[]) {
+ const key=tileOf(x,y,size);
+ blocks.set(key,{key,w:x,s:merc(y),e:x+size,n:merc(y+size),south:y,size,div:n,d:n/size,pad:1,dz,tol,count});
+}
+function meshSource(lon,lat){
+ for(const s of [.125,.25,.5,1,5,2.5,10]){
+  const block=blocks.get(tileOf(Math.floor(wrap(lon)/s)*s,Math.floor(lat/s)*s,s));
+  if(block){
+   const x=wrap(lon),y=merc(lat);
+   const d=Math.max(0,...(lastData?.terrain||[]).filter(([b,,,alpha])=>
+    b.w<=x&&x<b.e&&b.s<=y&&y<b.n&&alpha>.02).map(([b])=>b.d));
+   const available=distText(111.195/block.d);
+   const here=d&&d<block.d?'当前层约 '+distText(111.195/d)+' · ':'';
+   return '三角网 · '+here+'此处最细约 '+available;
+  }
+ }
+ return '矢量海岸与水域';
+}
+function expand(key,block){
+ const b=block||bytes(key),size=new DataView(b.buffer,b.byteOffset,4).getUint32(0,true);
+ return atlasInflate(b.subarray(4),new Uint8Array(size));
+}
+// The last run in a northern block contains one observed class per vertex.
+// Mix colours, never numerical class IDs. An ice/rock edge cannot turn into
+// shrubland just because a triangle crosses it.
+const groundColours=[
+ [215,214,202,.76], [156,190,156,.59], [190,199,163,.84],
+ [210,207,173,.91], [203,199,191,.95], [242,248,253,1],
+ [184,201,174,.88], [217,212,199,.96], [209,202,181,.92]
+];
+function unpackMesh(b,interval=0,fieldOnly=false,block=null) {
+ const raw=expand(b.asset||'mesh_'+b.key,block);
+ const depth=raw[0]*2,n=1<<raw[0],dz=raw[1],forested=raw[2]&1,withGround=raw[2]&2,stride=n+1,last=stride*stride-1;
+ const status=new Uint8Array(last+1),height=new Float32Array(last+1),forest=new Float32Array(last+1);
+ const end=raw.length-(withGround?b.count:0);
+ const ground=withGround&&!interval?new Float32Array((last+1)*4):null;
+ let pos=3,verts=4,faces=0,lines=0,biome=end;
+ const take=()=>{let r=raw[pos++];if(r<128)return r;
+  let t=raw[pos++];r=(r&127)+((t&127)<<7);if(t>=128)r+=raw[pos++]<<14;return r};
+ function vertex(i,q,predict) {
+  q-=1;
+  if(forested){forest[i]=(q&3)/3;q>>=2}
+  height[i]=predict+((q>>>1)^-(q&1));
+  if(ground){
+   const code=raw[biome++],swatch=groundColours[code],j=i*4;
+   const lat=b.south+b.size*(1-Math.floor(i/stride)/n);
+   const strength=code===5?1:swatch[3]*clamp((lat-42)*.1,0,1);
+   ground[j]=swatch[0]*strength;ground[j+1]=swatch[1]*strength;
+   ground[j+2]=swatch[2]*strength;ground[j+3]=strength;
+  }
+  status[i]=2;
+ }
+ for(const i of [0,n,last,last-n])vertex(i,take(),0);
+ const rows={};
+ function intersection(a,d,c) {
+  let ha=height[a]*dz,hd=height[d]*dz,hc=height[c]*dz;
+  if(ha>hd){let u=a;a=d;d=u;u=ha;ha=hd;hd=u}
+  if(hd>hc){let u=d;d=c;c=u;u=hd;hd=hc;hc=u}
+  if(ha>hd){let u=a;a=d;d=u;u=ha;ha=hd;hd=u}
+  const first=Math.max(interval,Math.ceil(ha/interval)*interval);
+  if(first>=hc)return;
+  const step=b.size/n;
+  const ax=a%stride,ay=(a/stride)|0,dx=d%stride,dy=(d/stride)|0,cx=c%stride,cy=(c/stride)|0;
+  for(let h=first;h<hc;h+=interval) {
+   const t=(h-ha)/(hc-ha), from=h<hd,u=from?(h-ha)/(hd-ha):(h-hd)/(hc-hd);
+   const x=b.w+lerp(ax,cx,t)*step,y=-merc(b.south+b.size-lerp(ay,cy,t)*step);
+   const xx=b.w+(from?lerp(ax,dx,u):lerp(dx,cx,u))*step;
+   const yy=-merc(b.south+b.size-(from?lerp(ay,dy,u):lerp(dy,cy,u))*step);
+   const row=rows[h]??={p:new Path2D(),marks:[],i:0};
+   row.p.moveTo(x,y);row.p.lineTo(xx,yy);lines+=2;
+   if(h%500===0&&++row.i%75===9)row.marks.push([x,y,h]);
+  }
+ }
+ function visit(a,d,c,k) {
+  if(k){
+   const m=(a+d)>>1;
+   if(!status[m]){
+    const tok=take();
+    if(tok){vertex(m,tok,(height[a]+height[d])>>1);verts++}
+    else status[m]=1;
+   }
+   if(status[m]===2){
+    visit(c,a,m,k-1);visit(d,c,m,k-1);return;
+   }
+  }
+  faces++;
+  if(interval)intersection(a,d,c);
+ }
+ visit(0,last,n,depth);visit(last,0,last-n,depth);
+ if(pos!==end||verts!==b.count||ground&&biome!==raw.length)throw Error('Incorrect mesh '+(b.asset||b.key));
+ if(interval)return {rows,count:lines};
+ // Rasterize the face planes only for a transient lighting buffer. At each
+ // unsplit midpoint the two endpoints give the exact height on that edge.
+ const mix=(m,delta)=>{
+  if(status[m]===2)return;
+  height[m]=(height[m-delta]+height[m+delta])*.5;
+  if(forested)forest[m]=(forest[m-delta]+forest[m+delta])*.5;
+  if(ground){
+   const j=m*4,k=delta*4;
+   for(let i=j;i<j+4;i++)ground[i]=(ground[i-k]+ground[i+k])*.5;
+  }
+ };
+ for(let h=n>>1;h>0;h>>=1){
+  const step=h*2;
+  for(let y=h;y<n;y+=step)for(let x=h;x<n;x+=step)
+    mix(y*stride+x,(((x^y)&step)?stride-1:stride+1)*h);
+  for(let y=0;y<=n;y+=step)for(let x=h;x<n;x+=step)mix(y*stride+x,h);
+  for(let y=h;y<n;y+=step)for(let x=0;x<=n;x+=step)mix(y*stride+x,h*stride);
+ }
+ if(fieldOnly)return height;
+ if(b.asset)return {img:waterTexture(b,n,height),vertices:verts,faces};
+ return {img:lightMesh(b,n,dz,height,forest,ground),vertices:verts,faces};
+}
+function lightMesh(b,n,dz,height,forest,ground) {
+ const stride=n+1;
+ const img=document.createElement('canvas');
+ const rows=Math.min(n*3,Math.max(n,Math.round((b.n-b.s)/b.size*n)));
+ img.width=n+2;img.height=rows+2;
+ const ctx=img.getContext('2d'),pixels=ctx.createImageData(img.width,img.height);
+ const rgba=pixels.data;
+ const projected=rows===n?rgba:new Uint8ClampedArray((n+2)*(n+2)*4);
+ const step=111195*b.size/n, boost=clamp(1.91*(step/35)**.24,2.2,8.5);
+ const gx=clamp(Math.cos((b.south+b.size*.5)*rad),.23,1);
+ const light=new Float32Array(n*n);
+ const edge=(x,y)=>y*stride+x;
+ const tint=[[0,214,236,205],[450,203,230,192],[1100,216,233,193],[1850,231,236,211],
+             [2280,239,236,218],[2770,240,233,210],[3550,227,216,199],[4200,233,229,223],[5000,255,254,253]];
+ // Adjacent face colours are averaged in linear map coordinates before
+ // lighting. Both mountain shading and the original forest relief survive.
+ function colourAt(a,d,channel){
+  const i=a*4+channel,k=d*4+channel;
+  return (ground[i]+ground[i+4]+ground[k]+ground[k+4])*.25;
+ }
+ // Combine normals at two distances so broad ranges remain legible in overview.
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const a=edge(x,y),c=a+stride,scale=dz*boost/step;
+  const tx=(height[a+1]+height[c+1]-height[a]-height[c])*.5;
+  const ty=(height[c]+height[c+1]-height[a]-height[a+1])*.5;
+  const l=Math.max(0,x-2),r=Math.min(n,x+3),u=Math.max(0,y-2),d=Math.min(n,y+3);
+  const dx=(tx*.76+(height[edge(r,y)]-height[edge(l,y)])*.54/(r-l))*scale/gx;
+  const dy=(ty*.76+(height[edge(x,d)]-height[edge(x,u)])*.54/(d-u))*scale;
+  const q=(.75+.505*dx+.43*dy)/Math.sqrt(1+dx*dx+dy*dy);
+  light[y*n+x]=clamp((q-.75)*130,-82,33);
+ }
+ // A different split depth is still a neighbour. Fading both sides would
+ // expose a stripe of the parent mesh. Only feather the boundary of the
+ // entire coverage, including its re-entrant corners.
+ const missing=(dx,dy)=>b.size!==10&&!blocks.has(tileOf(b.w+dx*b.size,b.south+dy*b.size,b.size));
+ const left=missing(-1,0),right=missing(1,0),top=missing(0,1),bottom=missing(0,-1);
+ const nw=!left&&!top&&missing(-1,1),ne=!right&&!top&&missing(1,1);
+ const sw=!left&&!bottom&&missing(-1,-1),se=!right&&!bottom&&missing(1,-1);
+ const feather=n*(b.size===.5?.36:b.size<=.25?.23:b.size===5?.28:.29);
+ for(let row=0;row<n;row++){
+  const y=row;
+  for(let x=0;x<n;x++){
+   const a=edge(x,y),d=a+stride,j=((row+1)*img.width+x+1)*4;
+   const h=(height[a]+height[a+1]+height[d]+height[d+1])*.25*dz;
+   const f=(forest[a]+forest[a+1]+forest[d]+forest[d+1])*.2*clamp((4160-h)/600,0,1);
+   const m=y*n+x;
+   const shade=.68*light[m]+.08*(light[x>0?m-1:m]+light[x<n-1?m+1:m]+light[y>0?m-n:m]+light[y<n-1?m+n:m]);
+   let k=1;while(k<tint.length-1&&h>tint[k][0])k++;
+   const p=tint[k-1],q=tint[k],t=clamp((h-p[0])/(q[0]-p[0]),0,1);
+   let red=lerp(lerp(p[1],q[1],t),139,f),green=lerp(lerp(p[2],q[2],t),198,f);
+   let blue=lerp(lerp(p[3],q[3],t),150,f);
+   if(ground){
+    const original=1-colourAt(a,d,3);
+    red=original*red+colourAt(a,d,0);
+    green=original*green+colourAt(a,d,1);
+    blue=original*blue+colourAt(a,d,2);
+   }
+   const snow=clamp((blue-216)*.029,0,1);
+   const lightness=shade*(shade>0?1-.72*snow:1-.20*snow);
+   projected[j]=red+lightness;
+   projected[j+1]=green+lightness*(.97-.09*snow);
+   projected[j+2]=blue+lightness*(.85-.21*snow);
+   const u=x+.5,v=y+.5;
+   let margin=Math.min(left?u:n,right?n-u:n,top?v:n,bottom?n-v:n);
+   if(nw&&u<feather&&v<feather)margin=Math.min(margin,Math.hypot(u,v));
+   if(ne&&n-u<feather&&v<feather)margin=Math.min(margin,Math.hypot(n-u,v));
+   if(sw&&u<feather&&n-v<feather)margin=Math.min(margin,Math.hypot(u,n-v));
+   if(se&&n-u<feather&&n-v<feather)margin=Math.min(margin,Math.hypot(n-u,n-v));
+   const t0=Math.min(1,margin/feather);
+   projected[j+3]=255*t0*t0*(3-2*t0);
+  }
+ }
+ // Project row centres continuously. At 80° N a single source row may
+ // span many screen pixels. Do not repeat it as horizontal colour strips.
+ if(projected!==rgba){
+  const stride4=img.width*4;
+  for(let row=0;row<rows;row++){
+   const lat=latOf(b.n-(row+.5)*(b.n-b.s)/rows);
+   const y=clamp((b.south+b.size-lat)*n/b.size-.5,0,n-1);
+   const base=Math.floor(y),t=y-base;
+   let i=(base+1)*stride4+4,j=(row+1)*stride4+4;
+   for(let k=0;k<n*4;k++,i++,j++)rgba[j]=lerp(projected[i],projected[i+stride4],t);
+  }
+ }
+ // Start with a clamp-to-edge gutter. Adjacent meshes supply their real
+ // facing texels as soon as they are ready, also when revisiting a view.
+ const texels=new Uint32Array(rgba.buffer),w=img.width;
+ for(let j=w;j<(rows+1)*w;j+=w){
+  texels[j]=texels[j+1];texels[j+w-1]=texels[j+w-2];
+ }
+ texels.copyWithin(0,w,2*w);
+ texels.copyWithin((rows+1)*w,rows*w,(rows+1)*w);
+ ctx.putImageData(pixels,0,0);
+ return img;
+}
+function linkEdges(b,item){
+ if(item.joined===255)return;
+ const img=item.img, w=img.width-2,h=img.height-2;
+ let bit=1;
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+  if(!dx&&!dy)continue;
+  const flag=bit;bit<<=1;
+  if(item.joined&flag)continue;
+  const key=b.ocean?oKey(b.tx+dx,b.ty+dy,b.div):tileOf(b.w+dx*b.size,b.south-dy*b.size,b.size);
+  if(!(b.ocean?oceanBlocks:blocks).has(key)){item.joined|=flag;continue}
+  const side=cache.get(b.ocean?key:'mesh_'+key)?.img;
+  if(!side)continue;
+  const ctx=img.getContext('2d'),x=dx<0?0:dx>0?w+1:1,y=dy<0?0:dy>0?h+1:1;
+  const sw=side.width-2,sh=side.height-2;
+  ctx.clearRect(x,y,dx?1:w,dy?1:h);
+  ctx.drawImage(side,dx<0?sw:1,dy<0?sh:1,dx?1:sw,dy?1:sh,x,y,dx?1:w,dy?1:h);
+  item.joined|=flag;
+ }
+}
+// When a finer patch is available, don't paint its parent's isolines twice.
+function childMasks(b,z){
+ const masks=[],s=b.size/2;
+ if(s<.125||s===.125&&z<11.78||s===.25&&z<10.56)return masks;
+ for(const dx of [0,s])for(const dy of [0,s]){
+  const child=blocks.get(tileOf(b.w+dx,b.south+dy,s));
+  if(child)masks.push(child);
+ }
+ return masks;
+}
+function meshList(v,lines){
+ const result=[],z=v.z;
+ const coarse=z<4.35;
+ for(const s of levels){
+  const effective=z+Math.min(Math.log2(v.r)*.25,.45);
+  if((s===.125&&effective<10.85)||(s===.25&&effective<9.55)||(s===.5&&effective<7.52)||(s===1&&z<6.12)||(s===5&&coarse)||(s===2.5&&z<3.25))continue;
+  const progress=clamp(s===.125?(effective-10.85)/.88:s===.25?(effective-9.55)/.92:s===.5?(effective-7.52)/.9:s===1?(z-6.12)/.58:s===5?(z-4.35)/.65:s===2.5?(z-3.25)/.8:1,0,1);
+  const opacity=progress*progress*(3-2*progress);
+  const lo=Math.floor(latOf(v.s)/s)*s,hi=latOf(v.n);
+  for(let y=lo;y<=hi;y+=s){
+   for(let w=Math.floor(v.l/s)*s;w<=v.e;w+=s){
+    const b=blocks.get(tileOf(w,y,s));if(!b)continue;
+    const dx=(w+s*.5-v.x)*v.k/v.w,dy=((b.s+b.n)*.5-v.y)*v.k/v.h;
+    const weight=-s*1.5+Math.hypot(dx,dy)*9,offset=w-b.w;
+    const tile=asset('mesh_'+b.key,weight);
+    if(tile){
+     if(v.k*v.r>b.d)linkEdges(b,tile);
+     result.push([b,offset,tile.img,opacity]);
+    }
+    if(s<=1&&L.contours&&v.z>=8.65&&(s!==.25||z>=10.56)&&(s!==.125||z>=11.78)){
+     const hidden=childMasks(b,z);
+     if(hidden.length===4)continue;
+     const interval=v.z>=10.56?100:250;
+     const cuts=asset('cut'+interval+'_'+b.key,weight+5);
+     if(cuts)lines.push([cuts.rows,offset,hidden,b]);
+    }
+   }
+  }
+ }
+ return result;
+}

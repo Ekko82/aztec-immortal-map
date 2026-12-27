@@ -1,0 +1,9 @@
+dist/
+__pycache__/
+*.py[cod]
+data/mobile/*/*.bin
+work/
+qa/
+.venv/
+.DS_Store
+Thumbs.db

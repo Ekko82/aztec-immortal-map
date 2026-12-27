@@ -1,0 +1,55 @@
+const copCredit=d=>'produced using Copernicus WorldDEM-'+d+' © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.';
+const forestCredit='© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.';
+const glcnmoCredit='Global Land Cover by National Mapping Organizations: GLCNMO Version 3 © Geospatial Information Authority of Japan, Chiba University and Collaborating Organizations';
+const bcCredit='Contains information licensed under the Open Government Licence – British Columbia.';
+const atlasRepo='github.com/Ekko82/aztec-immortal-map';
+function aboutHTML(){
+ const cc=ext('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0');
+ const repo='https://'+atlasRepo;
+ const areaLinks=items=>'<div class="line">'+items.map(([a,t])=>'<button class="smallAction" data-area="'+a+'">'+t+'</button>').join('')+'</div>';
+ return head('图例与资料来源','阿兹特克的永生者 · 阅读地图 '+D.version)+
+ '<div class="inset reading">'+
+ '<p>这是书友为挥剑斩云梦的小说'+ext('https://www.webnovel.com/book/17872379708599604','《阿兹特克的永生者》')+'整理的非官方地图，含剧情线索。</p>'+
+ '<p>在「查找地点」里输入地名、人物或章号，点开标记就能查看地点与故事的联系。也可以从「剧情路线」选一段行程，按蓝色数字逐站看。全图共 '+P.length+' 处地点、'+routes.length+' 条路线。</p>'+
+ '<h2>怎样读图</h2><div class="legend">'+Object.values(kindInfo).map(([name,g,,color])=>
+  '<span style="color:'+color+'">'+icon(g)+name+'</span>').join('')+'</div>'+
+ '<p>红色水滴标出两座都城，方形标出县和卫所。湖名旁的 ¹ 表示书中的水域，同一时期的实际水面可能难以考证。</p>'+
+ '<p>「历史地标」有史料或考古依据。「小说对应」按书中描述比对今地。「位置推定」和「区域推定」只标大致方位。势力色块表示活动范围，陆路与航线按地形推绘，虚线表示拟议路线、转运、接驳或尚有疑问的路段。</p>'+
+ '<p>章号按正文标题整理，部分章节未能定位。第 1782 至 '+D.version+' 章只依据公开章名标注背景。今地名、行政界线与卫星影像可在「图层」中对照。地图仅供阅读，不能用于实地导航。</p>'+
+ '<h2>北航山名与地表</h2><p>山形图标旁标的是小说名。点开山峰可查现代山名、章节和命名线索。船队在海上望见的山峰不计入停靠港。天神渔峰与天神猎峰参考'+ext('https://natural-resources.canada.ca/maps-tools-publications/tools-applications/canadian-geographical-names-database','加拿大地名库')+'，天神祖峰参考'+ext('https://www.usgs.gov/us-board-on-geographic-names/what-geographic-names-information-system-gnis','美国地名信息系统')+'。火山位置参考'+ext('https://avo.alaska.edu/explore/locations','阿拉斯加火山观测站')+'，神高山只定位到阿特卡岛北部山群。</p>'+
+ '<div class="northLegend">'+[['#f2f8fd','冰雪与冰川'],['#cbc7bf','裸岩与砾石'],['#d2cfad','苔原与草本'],['#9cbe9c','林地']].map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'</div>'+
+ '<p>白色表示持续冰雪覆盖，阴坡偏蓝。苔原以暖灰、草黄及灰绿表现，色调随低矮灌木、地衣和湿地而变。这里显示现代地表类型，不含季节性积雪、海冰或 15 世纪的冰川复原。</p>'+
+ areaLinks([['threePeaks','天神三峰'],['glaciers','铜河冰川'],['tundra','北极苔原'],['greenland','格陵兰']])+
+ '<h2>怎样看水深</h2><p>在地形图中选「查询水深」或按 D，再点水面。再按 D 或 Esc 退出。图上的深浅不能用来判断通航条件、涉水安全或历史水位。</p>'+
+ '<p><b>海洋</b>　取 '+ext('https://doi.org/10.25921/fd45-gt74','NOAA ETOPO 2022')+' 现代海底负高程的绝对值。原始网格南北间距约 1.85 公里，制图后更稀疏。读数取当地最细一层并取整，近岸和陡坡误差较大。</p>'+
+ '<p><b>湖泊</b> 采用 '+ext('https://doi.org/10.6084/m9.figshare.13404635.v1','GLOBathy v1 · CC0')+' 的 13 份湖盆模型，结合岸距表示同一水面内的相对深浅。帕茨夸罗湖参考'+ext('https://doi.org/10.1080/07438149309354457','北深南浅的研究')+'。该湖与奎采奥湖的高水位情景还参考岸边地形。墨西哥谷地古湖群和没有湖盆模型的水域只按岸距示意，没有古代测深。各湖颜色不能横向比对米数。</p>'+
+ '<p><b>河流</b>　线宽与颜色大致区分主流和支流。双线示意主槽和河岸，不能据此推算河宽、流量或水深。</p>'+
+ '<h2>历史湖岸与堤道</h2><p>'+ext('https://datos.cdmx.gob.mx/dataset/lago-de-texcoco-1519','IPDP CDMX · 墨西哥谷地 1519 年湖群')+'，'+cc+'。湖岸经重投影、简化和重组，水面中留出 24 个岛屿。1519 年的复原轮廓只能帮助想象小说时代的湖区，不能据此确定当年的岸线。天火两岛位置推定。'+ext('https://deas.inah.gob.mx/pdf/biblioteca/repositorio/repositorio%2821040%29-4563.pdf#page=277','三条堤道')+'和'+ext('https://publish.illinois.edu/valleyofpeace/files/2019/07/6and7-LuceroUncorrected.pdf#page=173','防洪堤')+'按历史方向示意。</p>'+
+ '<p>特诺奇蒂特兰在特斯科科湖西部的岛上，堤西水域也称'+ext('https://biblioteca.semarnat.gob.mx/janium/Documentos/Ciga/libros2018/CD003152.pdf#page=82','墨西哥湖')+'。'+ext('https://unamglobal.unam.mx/global_revista/por-que-cdmx-trae-agua-otras-cuencas/','古谷地四周的来水')+'和'+ext('https://www.noticonquista.unam.mx/amoxtli/1809/1798','南部泉水')+'汇入内流湖群。湖间可通水，盆地没有天然地表出水口。'+ext('https://elmirador.sct.gob.mx/manos-a-la-obra/el-desague-del-valle-de-mexico','1607 年开始的人工排水工程')+'改变了这一格局。</p>'+
+ '<p>塔巴斯科的一段湿地河线与现代常年水面不一致。放大后，历史层用虚线标明存疑段，现代对照按 ESA WorldCover 2021 的连续水面绘制。古河道位置仍不确定。</p>'+
+ '<p>在「墨西哥谷地」中，蓝色箭头示意部分来水方向。图中的 '+D.valley.length+' 条河线参考 HydroSHEDS v2.0 的现代河网和谷地地形，绘至复原湖岸。古河口位置、常年有水的河段和湖间季节性流向仍难确定。</p>'+
+ '<p>蓝边实线为内萨瓦尔科约特尔长堤，北接阿察科阿尔科，南至伊斯塔帕拉帕。'+ext('https://historicas.unam.mx/publicaciones/publicadigital/libros/indiosciudades/indiosciudad006.pdf#page=5','史料记载两岸地名')+'，'+ext('https://www.agua.unam.mx/sacmex/assets/docs/granreto_sacmex.pdf#page=15','水利史料记载设有水闸')+'。图中以湖心小岛和艾斯岱拉圣山为方向参照，两端按 1519 年复原湖岸接合。确切堤址、闸位不详，未画出具体闸口。搜索「长堤」可看全段。</p>'+
+ areaLinks([['valley','墨西哥谷地'],['dike','看长堤']])+
+ '<p>帕茨夸罗湖与奎采奥湖用连通低地生成'+ext('https://doi.org/10.1073/pnas.0630493100','约 2040 米')+'与'+ext('https://doi.org/10.1002/hyp.70548','约 1835 米')+'的高水位情景，不能据此断定某年的湖岸。查帕拉湖使用现代水体轮廓近似。尤里里亚及部分近现代水库只在对照图层显示今水面。</p>'+
+ '<p>'+ext('https://www.historylink.org/File/686','华盛顿湖 1916 年水系改造')+'影响西雅图附近的湖面和出水口。提莫部采用'+ext('https://www.oregonencyclopedia.org/articles/tillamook_bay/','提拉莫克湾东岸')+'附近的地理参照。建州一带的赫图阿拉只用于定位，'+ext('https://www.dpm.org.cn/lemmas/244892.html','努尔哈赤所筑的城')+'晚于小说时代。</p>'+
+ '<p>'+ext('https://www.amsclae.gob.gt/2015/05/21/segundo-informe/','危地马拉湖区管理局 AMSCLAE')+'记录阿蒂特兰湖没有可见的自然地表出口。湖以南流向太平洋的河段参考 HydroSHEDS v2.0，结合地形与湖面分开绘制。</p>'+
+ '<h2>离线地形与地表资料</h2>'+
+ '<div class="paneNote"><b>地图中心</b>　'+coords([cam.x,latOf(cam.y)])+'<br>'+esc(sourceAt(cam.x,latOf(cam.y)))+'</div>'+
+ '<p>近景由 '+ext('https://doi.org/10.5270/ESA-c5d3d65','Copernicus DEM GLO-30 与 GLO-90')+' 生成，远景参考 '+ext('https://doi.org/10.25921/fd45-gt74','NOAA ETOPO 2022')+' 60 角秒数据。高程点组成三角网，用来绘制山影与等高线。标示的间距指当地南北方向最密的顶点间距，平缓地带会更稀疏，图上峰顶高程可能低于实测值。</p>'+
+ '<p>'+esc(copCredit(30))+'</p><p>'+esc(copCredit(90))+'</p>'+
+ '<p>部分林地、冰雪、裸地和水面从 '+ext('https://esa-worldcover.org/en/data-access','ESA WorldCover 2021 v200')+' 提取、简化和重新设色，'+ext('https://doi.org/10.5281/zenodo.7254221','Zanaga et al. (2022)')+'，'+cc+'。'+forestCredit+'</p>'+
+ '<p>区域植被也参考 '+ext('https://github.com/globalmaps/gm_lc_v3','GLCNMO 2013')+'。'+glcnmoCredit+'</p>'+
+ '<p>环北极植被和冰川参考 Martha Raynolds 与 Donald Walker（2019）的 '+ext('https://doi.org/10.17632/c4xj5rv6kv.1','Raster Circumpolar Arctic Vegetation Map, v1')+'。原网格 1 公里，经类别合并、重投影和重新设色。该资料按 '+ext('https://creativecommons.org/licenses/by-nc/3.0/','CC BY-NC 3.0')+' 授权，<b>限非商业使用</b>。</p>'+
+ '<h2>海岸、水系与今地名</h2>'+
+ '<p><b>北美河网</b>　选自 '+ext('https://a.geoservice.dlr.de/web/datasets/hydrosheds_v2','HydroSHEDS v2.0 北美 RIV')+'。'+ext('https://www.hydrosheds.org/','HydroSHEDS')+' 由 WWF、麦吉尔大学、德国航空航天中心（DLR）和 Confluvio 合作开发。河线由 1 角秒网格推导，赤道处间距约 30 米。图中按比例尺筛选、简化和分级，实际河岸与河口位置可能有偏差。依 '+cc+' 使用，见'+ext('https://data.hydrosheds.org/file/technical-documentation/HydroSHEDS_TechDoc_v2_0_0.pdf#page=7','技术手册与免责声明')+'及 '+ext('https://doi.org/10.1029/2022EO220167','Lehner 等（2022）')+'。</p>'+
+ '<p><b>亚洲河网</b>　部分河段取自 Gearon 等（2026）的 '+ext('https://doi.org/10.5281/zenodo.23870877','SWOT River Database（SWORD）v17c')+'，依 '+cc+' 筛选、裁切和简化。穿过 180° 经线的河段按上下游关系衔接。河网方法见 '+ext('https://doi.org/10.1029/2021WR030054','Altenau 等（2021）')+'。</p>'+
+ '<p>'+ext('https://www.soest.hawaii.edu/pwessel/gshhg/','GSHHG 2.3.6 / WDBII')+'（Wessel 与 Smith）提供海岸与部分湖岸，其中部分湖泊轮廓源自 WDBII。数据来自 '+ext('https://pypi.org/project/basemap-data-hires/2.0.0/','Basemap 高精度数据包 2.0.0')+'。2026 年 12 月 27 日裁剪、简化、分块和量化，沿用 LGPL 3.0 或更高版本。'+ext(repo+'/blob/main/docs/gshhg.md','查看可编辑资料与提取方法')+'。</p>'+
+ '<details><summary>GSHHG 许可原文</summary><pre>'+esc(D.license)+'</pre></details>'+
+ '<p>'+ext('https://www.naturalearthdata.com/about/terms-of-use/','Natural Earth 1:10m')+' 提供全球概览河网及部分湖泊、现代地名和界线，属于公有领域。'+ext('https://www.geonames.org/','GeoNames')+'（'+cc+'）用于地名比对，部分名称经筛选和中文转写。</p>'+
+ '<p>河口、海湾与岛群局部参考 ESA WorldCover 2021 水面，多数按约 37–56 米南北间距提取岸线，三处狭口局部保留约 9 米的原始采样。'+ext('https://apps.gov.bc.ca/pub/bcgnws/names/1284.html','印第安湾')+'与布勒内湾在现代水体分类的窄口处接合。现代河道会受泥沙、围垦和工程影响，不能当作古代实测岸线。</p>'+
+ '<p>温哥华岛以北的河湖采用 BC Freshwater Atlas 的'+ext('https://open.canada.ca/data/en/dataset/92344413-8035-4c08-b996-65a9b3f62fca','河网')+'与'+ext('https://open.canada.ca/data/en/dataset/cb1e3aba-d3fe-4de1-a2d4-b8b6650fb1f6','湖泊')+'资料。'+ext('https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc',bcCredit)+'</p>'+
+ '<p>'+ext('https://apps.gov.bc.ca/pub/bcgnws/names/26901.html','万诺克河')+'连接奥威基诺湖与峡湾。另据'+ext('https://www.pac.dfo-mpo.gc.ca/fm-gp/northcoast-cotenord/docee-eng.html','加拿大渔业与海洋部')+'区分长湖、潟湖及入海河道。铜河三角洲局部水系参考 '+ext('https://www.usgs.gov/national-hydrography/national-hydrography-dataset','USGS National Hydrography Dataset')+'，'+ext('https://www.usgs.gov/publications/geomorphology-and-river-dynamics-lower-copper-river-alaska','下游分汊会变动')+'。</p>'+
+ '<h2>联网与分享</h2><p>网页版按视野从 GitHub Pages 读取地图包。地图不要求注册，搜索和阅读进度保存在浏览器内，不设第三方统计。GitHub Pages 会为安全目的记录访问 IP。下载的单文件地图默认离线可用。手动开启「卫星」或「在线高程地形」后，浏览器会向 Mapterhorn 请求当前区域的图块，服务端可据此获知浏览区域和网络地址。'+ext('https://mapterhorn.com/attribution/','查看影像和高程来源及署名')+'。离线 HTML 不含在线图块。打开外部资料链接也需要联网。</p>'+
+ '<p>地图使用 WGS84 经纬度和 Web Mercator 投影。比例尺按中心纬度计算，测距累计相邻点间的球面大圆距离。</p>'+
+ '<p>非官方读者地图 · '+ext(repo,atlasRepo)+'。项目自有代码按 '+ext(repo+'/blob/main/LICENSE','MITNC-1.0')+' 提供源码（source-available）。原著、第三方数据与组件各有权利归属。内嵌的 '+ext('https://github.com/foliojs/tiny-inflate','tiny-inflate 1.0.3')+' 采用 MIT 许可。分享地图或图片时请保留署名并遵守'+ext(repo+'/blob/main/SOURCES.md','各项资料的使用条款')+'。</p></div>';
+}

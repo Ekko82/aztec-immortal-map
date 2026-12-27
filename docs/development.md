@@ -1,0 +1,77 @@
+# 构建和测试读者地图
+
+## 从源码得到网页和离线文件
+
+使用 Python 3.10 或更新版本。在仓库根目录运行以下命令，常规构建只需标准库。
+
+```sh
+python tools/paths.py
+python tools/build.py
+```
+
+用浏览器打开生成的 `dist/aztec-immortal-map.html` 即可离线阅读。网页入口为 `index.html`，请连同 `data/packs/` 一起部署。开发时可选用以下命令在本机预览网页，使用结束后按 Ctrl+C 关闭。
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+浏览器访问上一步显示的本机地址。网址片段支持 `#area=valley`、`#route=28&stop=3`、`#place=172` 和 `#view=-91.134,14.39,10.1`。网址中的序号从 1 开始，源码索引从 0 开始。公开分享链接由 `src/share.js` 生成。若在别处部署，还需修改该文件和 `tools/build.py` 的站点地址。
+
+## 修改数据
+
+- `src/` 保存界面、绘制、按需加载、交互与导出逻辑。网页和独立文件共用同一套代码。网页只加载当前地区需要的包，下载带进度的 HTML 时会取回整套资源。
+- `data/story.json` 保存地点、章号和站序。地点及路线数组下标也用于旧版本的阅读进度，请保留已有下标，在末尾添加新记录。
+- `data/navigation.json` 与 `data/guides.json` 保存堤道、陆路、航段及路线控制点。`tools/paths.py` 校验站序及引用。海面、山路和转运点为剧情示意线，不能直接当作船舶或行军轨迹。
+- `data/mobile/` 是图层索引，`data/pack-index.json` 记录资源名和长度，`data/packs/` 存放压缩图层。每包的文件名带内容摘要，便于浏览器复用未变动部分。用 `python tools/build.py --unpack-to work/tiles` 可取出独立分块。湖岸和海岸的编辑方法见 [GSHHG 说明](gshhg.md)。
+- 地形、海深和湖盆已经过制图处理。发行库提供三角网、解码器、渲染器和图层打包器。常规构建无需下载全球 DEM。完整的上游栅格档案及最初制备它们的环境未随仓库分发。
+
+## 从上游河网重制
+
+此步骤适合修改河道的维护者。先查阅[各项原始许可](../SOURCES.md)，另备足够空间存放原始数据库和工作文件。需要 Python 包 `numpy shapely scipy pyshp rasterio scikit-image requests pyogrio pyarrow`。读取北美 GDB 已用 pyogrio 0.13、Shapely 2 和 NumPy 2 验证。
+
+从 [DLR 北美目录](https://download.geoservice.dlr.de/HYDROSHEDS_v2/files/North_America/) 下载 `north-america_RIV_1s_v2r0.gdb.zip`，解压到 `work/` 下。获取源数据需要网络。第一次运行前请使用一份干净的仓库副本，以免覆盖编辑中的地理资料。
+
+```sh
+python tools/build.py --unpack-to data/mobile
+python tools/na_extract.py work/north-america_RIV_1s_v2r0.gdb work/dlr
+python tools/rivers_fetch.py work/hydro
+python tools/rivers.py work/dlr work/hydro
+python tools/river_levels.py data/mobile/river data/mobile/river data/river-extents.json
+python tools/rivers_check.py --dlr work/dlr --work work/hydro
+python tools/paths.py --na work/dlr --sword work/hydro/as_sword_reaches_hb42_v17c.shp
+python tools/build.py --pack-from data/mobile
+```
+
+`rivers.py` 先生成 5° 分组。随后 `river_levels.py` 根据每条线的可见等级建立三个层次，更新索引，并应用塔巴斯科湿地的古今差异。上游服务快照、压缩库及简化算法版本可能影响重制后的字节数。提交前请检查构建器列出的过期图包。
+
+空间核查可选用以下命令。水面核查需在 `work/cover` 里准备 [ESA WorldCover 2021 v200](https://esa-worldcover.org/en/data-access) 的 `N15W105.tif`、`N18W093.tif` 和 `N48W123.tif`。文件名保留左下角网格编号。
+
+```sh
+python tests/drainage.py work/dlr work/hydro/selected-na.npz work/drainage.json
+python tools/tabasco.py work/cover/N18W093.tif
+python tests/hydro_accuracy.py work/dlr work/hydro/selected-na.npz work/cover work/accuracy.json
+```
+
+## 浏览器验收
+
+需要 Python 的 Playwright、Pillow、psutil 以及 Playwright 支持的 Chromium 和 WebKit。测试使用临时浏览器上下文。默认运行 Chromium，可把环境变量 `CHANNEL` 设为 `msedge` 切换到本机 Edge。测试记录写入 `qa/`，不进入网站。
+
+```sh
+python tests/web.py
+python tests/routes.py
+python tests/places.py
+python tests/interaction.py
+python tests/voyage.py
+python tests/viewports.py
+python tests/scenes.py
+python tests/motion.py
+```
+
+### 读者版 1.0 的验收记录
+
+- 用 Edge 在 1376 × 828 和 390 × 844 两种视口，分别逐站走完 28 条路线、278 站。28 条路线开关高亮前后的同视野普通地名一致。413 个地点均经搜索、选中和落点筛查，没有发现标记被意外隐藏。筛查无法独自证明所有历史地点都精确。
+- 15 种视口共 105 项布局检查通过。WebKit 在手机尺寸验证了搜索、链接跳转、东海往返站次和进度恢复。未进行 iPhone 真机测试。
+- 断网从本地 HTML 打开，确认无外部请求。网页下载的进度副本经断网重开和下一站检查。完成测距、全屏、触摸、连续切换路线与自动播放，实际导出并解码了长边 4096 和 6144 像素的 PNG。
+- 本机预览测得网页入口 1.83 MB。默认视野加载完毕，390 × 844 WebKit 的响应体合计约 4.11 MB，1440 × 876 Edge 约 8.16 MB。读取不同地区会下载更多数据。记录未将网络压缩、缓存或网络延迟等同于真机体验。完整独立 HTML 为 56,990,418 字节。
+- 逐地点测试的 JavaScript 堆采样约 9.7–22.2 MiB，另外还有浏览器、画布和图形内存。初始视野拖动的帧间隔 P95 为 8.4 毫秒，滚轮缩放为 12.5 毫秒，有一次拖动帧间隔达到 75 毫秒。这些是本机无界面浏览器数据。测试过程中未捕获意外的控制台错误。
+- 实际复看了谷地、玛雅地区和阿蒂特兰湖等浏览器画面，补充了 26 个地形网格。补充后复测了区域场景、古今湿地差异、读者链接和离线文件。详见[河网与地形精度](accuracy.md)。

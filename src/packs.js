@@ -1,0 +1,121 @@
+// The portable edition has no group index and makes no requests for base data.
+// On the web, one compressed group serves adjacent tiles at the same detail.
+const groupIndex=$('packs')?JSON.parse(new TextDecoder().decode(expand('packs'))):null;
+const webEdition=!!groupIndex;
+const locations=new Map(),groupSizes=new Map(),pendingGroups=new Map(),groupCache=new Map();
+let groupBytes=0,reportedDownload=false;
+if(webEdition)for(const [name,parts] of Object.entries(groupIndex)){
+ let off=0;
+ for(const [key,n] of parts){
+  locations.set(key,[name,off,n]);off+=n;
+ }
+ groupSizes.set(name,off);
+}
+function originalKey(key){return key.startsWith('cut')?'mesh_'+key.slice(7):key}
+function cachedGroup(name){
+ const found=groupCache.get(name);
+ if(found){groupCache.delete(name);groupCache.set(name,found)}
+ return found;
+}
+async function getGroup(name){
+ if(!groupSizes.has(name))throw Error('Unknown map group');
+ const found=cachedGroup(name)||pendingGroups.get(name);
+ if(found)return found;
+ const request=(async()=>{
+  let problem;
+  for(let attempt=0;attempt<2;attempt++){
+   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000);
+   try{
+    const res=await fetch('data/packs/'+name+'.bin',{
+     credentials:'omit',referrerPolicy:'no-referrer',mode:'same-origin',
+     cache:attempt?'reload':'force-cache',signal:ctrl.signal
+    });
+    if(!res.ok)throw Error('HTTP '+res.status);
+    const b=new Uint8Array(await res.arrayBuffer());
+    if(b.length!==groupSizes.get(name))throw Error('Incomplete map group');
+    groupCache.set(name,b);groupBytes+=b.byteLength;
+    const max=(compact()?8:16)*1048576;
+    while(groupBytes>max&&groupCache.size>1){
+     const k=groupCache.keys().next().value;
+     groupBytes-=groupCache.get(k).byteLength;groupCache.delete(k);
+    }
+    return b;
+   }catch(error){problem=error}
+   finally{clearTimeout(timer)}
+   if(!navigator.onLine)break;
+  }
+  throw problem;
+ })();
+ pendingGroups.set(name,request);
+ try{return await request}finally{pendingGroups.delete(name)}
+}
+function groupBlock(key){
+ const info=locations.get(originalKey(key));
+ if(!info)return null;
+ const [name,off,n]=info;
+ return cachedGroup(name)?.subarray(off,off+n)||null;
+}
+async function loadBlock(key){
+ const info=locations.get(originalKey(key));
+ if(!info)return null;
+ const [name,off,n]=info;
+ const b=await getGroup(name);
+ return b.subarray(off,off+n);
+}
+function groupError(){
+ if(!reportedDownload){
+  toast('部分地图数据未加载。联网后可点「重新加载底图」。',5000);
+  reportedDownload=true;
+ }
+ $('retryData').hidden=false;
+}
+function retryMap(){
+ if(!webEdition)return;
+ reportedDownload=false;version++;
+ $('retryData').hidden=true;
+ for(const key of failures)if(!key.startsWith('net:'))failures.delete(key);
+ depthVersion=-1;invalidate();
+}
+$('retryData').onclick=retryMap;
+if(webEdition)window.addEventListener('online',retryMap);
+// A sounding can require a finer group than the visible ocean texture.
+const depthRequests=new Set();
+function requestDepth(key){
+ if(depthRequests.has(key)||failures.has(key))return;
+ depthRequests.add(key);
+ loadBlock(key).then(()=>{depthVersion=-1;invalidate(2)}).catch(()=>{
+  failures.add(key);groupError();
+ }).finally(()=>depthRequests.delete(key));
+}
+function encodeBlock(bytes){
+ if(bytes.toBase64)return bytes.toBase64();
+ let s='';
+ for(let i=0;i<bytes.length;i+=0x6000)s+=String.fromCharCode(...bytes.subarray(i,i+0x6000));
+ return btoa(s);
+}
+async function packForTravel(parts){
+ if(!webEdition)return;
+ const names=Object.keys(groupIndex);
+ let next=0,done=0,problem=null;
+ const out=new Array(names.length);
+ async function job(){
+  while(next<names.length&&!problem){
+   const i=next++,name=names[i];
+   try{
+    const b=await getGroup(name),pieces=[];
+    let off=0;
+    for(const [key,n] of groupIndex[name]){
+     pieces.push('<script type="application/octet-stream" id="'+key+'">',
+      encodeBlock(b.subarray(off,off+n)),'</scr'+'ipt>\n');
+     off+=n;
+    }
+    out[i]=new Blob(pieces);
+    progress('正在下载完整离线地图 '+Math.floor(++done*100/names.length)+'%');
+    if(done%7===0)await tick();
+   }catch(err){problem=err}
+  }
+ }
+ await Promise.all(Array.from({length:4},job));
+ if(problem)throw problem;
+ parts.push(...out);
+}

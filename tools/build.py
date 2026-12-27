@@ -1,0 +1,169 @@
+"""Build the reader's browser map and the self-contained portable HTML.
+
+Requires only Python 3.10+ and the repository. The compressed layers are stored
+once, in small groups; the web app only reads groups visible in the viewport.
+Run --unpack-to work/tiles for editable layers. Use --pack-from work/tiles to
+apply changes. A layer regenerated under data/mobile/ takes precedence over a
+fallback input supplied to --pack-from. Metadata remains in data/mobile/.
+"""
+from base64 import b64encode
+from pathlib import Path
+from hashlib import sha256
+from itertools import groupby
+from math import floor
+import argparse,json,zlib
+
+ROOT=Path(__file__).resolve().parents[1]
+SRC=ROOT/'src'
+DATA=ROOT/'data'
+MOBILE=DATA/'mobile'
+PACKS=DATA/'packs'
+INDEX=DATA/'pack-index.json'
+EMBED={'world_0_0','water_0_0','rworld_0_0'}
+SITE='https://ekko82.github.io/aztec-immortal-map/'
+def jread(path):
+    return json.loads(path.read_bytes())
+def text(path):
+    return path.read_text(encoding='utf-8-sig')
+def compact(data):
+    return json.dumps(data,separators=(',',':'),ensure_ascii=False)
+def payload(obj):
+    raw=compact(obj).encode()
+    enc=zlib.compressobj(9,zlib.DEFLATED,-15)
+    return b64encode(len(raw).to_bytes(4,'little')+enc.compress(raw)+enc.flush()).decode()
+def records():
+    for name in jread(MOBILE/'scales.json'):
+        for r in jread(MOBILE/name/'index.json'):
+            code='_'.join(map(str,r[:-2]))
+            z=r[2] if name=='river' and len(r)==5 else 0
+            half=1 if z==8 else .5 if z==10 else 2.5
+            yield name,code,r[0]+half,r[1]+half,z
+    for x,y,d,*_ in jread(MOBILE/'mesh/index.json'):
+        yield 'mesh',f'{x:g}_{y:g}_{d:g}',x+d/2,y+d/2,0 if d>=2.5 else 1 if d>=1 else 2 if d>=.5 else 3
+    for x,y,n,*_ in jread(MOBILE/'ocean/index.json'):
+        yield 'ocean',f'{x}_{y}_{n}',(x+.5)*11.25-180,180-(y+.5)*11.25,n
+    for i,_,_,x,y,w,h,*_ in jread(MOBILE/'basin/index.json'):
+        yield 'basin',str(i),(x+w)/2,(y+h)/2,0
+
+def order(row):
+    name,k,x,y,z=row
+    # Sort nearby tiles together. Separate levels so a low zoom view never
+    # requests fine valley relief. Group the opening region independently.
+    base=(name,z)
+    if name in ('mesh','river','coast','basin'):
+        if -106<=x< -95 and 14<=y<25:
+            return (*base,0,floor((x+100)/3),floor((y-19)/3),y,x)
+    size=4 if name=='mesh' and z>=2 else 10 if name!='ocean' else 23
+    return (*base,1,floor(x/size),floor(y/size),y,x)
+def pack(fromdir):
+    PACKS.mkdir(exist_ok=True)
+    manifest={}
+    def write(members,body):
+        if not members:return
+        name=members[0][0].split('_')[0]+'-'+sha256(body).hexdigest()[:16]
+        if name in manifest:
+            name+='-'+str(len(manifest))
+        path=PACKS/(name+'.bin')
+        if not path.exists():path.write_bytes(body)
+        manifest[name]=members
+    for _,group in groupby(sorted(records(),key=order),lambda row:order(row)[:3]):
+        members=[]
+        buf=bytearray()
+        for name,k,x,y,z in group:
+            path=MOBILE/name/(k+'.bin')
+            if not path.is_file():path=fromdir/name/(k+'.bin')
+            b=path.read_bytes()
+            if len(buf)>36000 and len(buf)+len(b)>(115000 if name in ('river','basin','coast','ocean') else 203000):
+                write(members,buf)
+                members=[]
+                buf=bytearray()
+            members.append((name+'_'+k,len(b)))
+            buf.extend(b)
+        write(members,buf)
+    INDEX.write_text(compact(manifest)+'\n',encoding='utf8',newline='\n')
+    print(len(manifest),'asset groups. Retired files, if any, can be removed after review.')
+    for p in PACKS.glob('*.bin'):
+        if p.stem not in manifest:print('Unreferenced',p.name)
+
+def assets(index):
+    for name,parts in index.items():
+        b=(PACKS/(name+'.bin')).read_bytes()
+        if not name.split('-')[1]==sha256(b).hexdigest()[:16]:raise ValueError(name)
+        offset=0
+        for key,size in parts:
+            yield key,b[offset:offset+size]
+            offset+=size
+        if offset!=len(b):raise ValueError('Bad length in '+name)
+def unpack(dest):
+    for key,b in assets(jread(INDEX)):
+        layer,k=key.split('_',1)
+        folder=dest/layer
+        folder.mkdir(parents=True,exist_ok=True)
+        (folder/(k+'.bin')).write_bytes(b)
+def metadata():
+    data=jread(DATA/'story.json')
+    nav=jread(DATA/'navigation.json')
+    for i,path in (nav['sea']|nav['roads']).items():data['routes'][int(i)]['path']=path
+    data['dikes']=nav['dikes']
+    for key,name in [('guides','guides'),('valley','valley'),('riverExtents','river-extents'),('modern','modern')]:
+        data[key]=jread(DATA/(name+'.json'))
+    data['license']=text(ROOT/'licenses/GSHHG-license.txt')
+    data['scales']=jread(MOBILE/'scales.json')
+    data['mesh']=jread(MOBILE/'mesh/index.json')
+    data['tiles']=[];data['dem']=[]
+    data['ocean']=jread(MOBILE/'ocean/index.json')
+    data['basins']=jread(MOBILE/'basin/index.json')
+    data['vector']={name:['_'.join(map(str,row[:-2])) for row in jread(MOBILE/name/'index.json')] for name in data['scales']}
+    return data
+
+def build():
+    data=metadata()
+    index=jread(INDEX)
+    expected={name+'_'+k for name,k,*_ in records()}
+    keys=[key for parts in index.values() for key,_ in parts]
+    if set(keys)!=expected or len(keys)!=len(expected):raise ValueError('Repack the updated layers first')
+    vendor=SRC/'vendor'
+    js='/* Original atlas code only. Third-party material retains its own terms.\n'+text(ROOT/'LICENSE')+'\n*/\n'
+    js+='/* tiny-inflate 1.0.3\n'+text(vendor/'tiny-inflate.LICENSE')+'*/\n'
+    js+='const atlasInflate=(()=>{\n'+text(vendor/'tiny-inflate.js').replace('module.exports = tinf_uncompress;','return tinf_uncompress;')+'\n})();\n'
+    js+='\n'.join(text(SRC/(name+'.js')) for name in ['core','packs','mesh','depth','geo','labels','icons','credits','reader','ui','share','interaction'])
+    assert '</script' not in js.lower()
+    counts=f"{len(data['P'])} 处地点　{len(data['routes'])} 条路线　{sum(len(r['pts']) for r in data['routes'])} 站"
+    title='阿兹特克的永生者 · 交互式历史地图'
+    desc='跟着挥剑斩云梦的小说，从特斯科科湖、钦聪灿到玛雅和北太平洋。按章节查地名，沿剧情路线逐站阅读。'
+    head=('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
+          '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+          '<meta name="theme-color" content="#e8f1e1"><meta name="referrer" content="no-referrer">'
+          '<meta name="description" content="'+desc+'"><meta property="og:title" content="'+title+'">'
+          '<meta property="og:description" content="'+desc+'"><meta property="og:image" content="'+SITE+'docs/preview.png">'
+          '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 32 32\'%3E%3Cpath fill=\'%23cb3931\' d=\'M16 31S4 18 4 12a12 12 0 1 1 24 0C28 18 16 31 16 31\'/%3E%3Ccircle fill=\'white\' cx=\'16\' cy=\'12\' r=\'5\'/%3E%3C/svg%3E">'
+          '<title>'+title+'</title><style>'+text(SRC/'style.css')+'</style></head><body>\n')
+    splash=text(SRC/'preview.html').replace('{{counts}}',counts).replace('{{version}}',str(data['version']))
+    common=head+splash+'\n<template id="shell">'+text(SRC/'shell.html')+'</template>\n'
+    common+='<script type="application/x-atlas-deflate" id="data">'+payload(data)+'</script>\n'
+    common+='<script type="application/json" id="state">null</script>\n'
+    tail='<script id="logic">(()=>{\n"use strict";\n'+js+'\n})();</script>\n</body></html>'
+    web=ROOT/'index.html'
+    offline=ROOT/'dist/aztec-immortal-map.html'
+    offline.parent.mkdir(exist_ok=True)
+    with web.open('w',encoding='utf8',newline='\n') as wp,offline.open('w',encoding='utf8',newline='\n') as op:
+        wp.write(common);op.write(common)
+        remote={group:parts for group,parts in index.items() if parts[0][0] not in EMBED}
+        wp.write('<script type="application/x-atlas-deflate" id="packs">'+payload(remote)+'</script>\n')
+        for k,b in assets(index):
+            line='<script type="application/octet-stream" id="'+k+'">'+b64encode(b).decode()+'</script>\n'
+            op.write(line)
+            if k in EMBED:wp.write(line)
+        wp.write(tail);op.write(tail)
+    print(counts,len(keys),'blocks')
+    for p in (web,offline):print(p.name,p.stat().st_size,'bytes')
+if __name__=='__main__':
+    cli=argparse.ArgumentParser(description=__doc__)
+    action=cli.add_mutually_exclusive_group()
+    action.add_argument('--pack-from',type=Path)
+    action.add_argument('--unpack-to',type=Path)
+    args=cli.parse_args()
+    if args.unpack_to:unpack(args.unpack_to)
+    else:
+        if args.pack_from:pack(args.pack_from)
+        build()

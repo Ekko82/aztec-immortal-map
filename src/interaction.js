@@ -1,0 +1,272 @@
+// Route and place navigation.
+function switchLayer(k){
+ if(!(k in layerDefaults)||k==='base')return;
+ L[k]=!L[k];
+ if(k==='contours'&&L[k]&&cam.z<8.65)toast('放大至 8.7 级以上，可查看有高程覆盖的地区。');
+ if(k==='modern')toast(L[k]?'正在显示现代地名、行政界线与现代水面':'');
+ if(pane==='layers')panel('layers',true);else renderCard();
+ invalidate();
+}
+function setBase(name){
+ if(!['terrain','satellite','plain','online'].includes(name))return;
+ if(['satellite','online'].includes(name)&&!navigator.onLine){
+  toast('当前离线，继续使用本地底图。联网后可再次选择。',3500);return;
+ }
+ L.base=name;
+ if(['satellite','online'].includes(name)){
+  for(const k of [...failures])if(k.startsWith('net:'))failures.delete(k);
+  onlineFailed=false;
+ }
+ panel('layers',true);invalidate();
+}
+function perform(key){
+ switch(key){
+  case 'close':input.blur();closePanel();break;
+  case 'endRoute':endRoute();break;
+  case 'next':advance(1);break;
+  case 'prev':advance(-1);break;
+  case 'resume':resume();break;
+  case 'overview':routeOverview();break;
+  case 'togglePlay':autoplay();break;
+  case 'toggleCard':setCompact(!minimized);break;
+  case 'min':setCompact(true);break;
+  case 'expand':setCompact(false);break;
+  case 'previousPlace':previousPlace();break;
+  case 'unselect':unselect();break;
+  case 'related':panel('related');break;
+  case 'measure':startMeasure();break;
+  case 'soundings':beginDepth();break;
+  case 'endDepth':endDepth();break;
+  case 'fromHere':startMeasure(P[selected].co);break;
+  case 'spur':switchLayer('spur');break;
+  case 'moreResults':searchLimit+=65;panel('search',true);break;
+  case 'save':try{localStorage.setItem(storageKey,JSON.stringify(cardState()));panel('share');toast('此浏览器已保存当前阅读进度')}catch{toast('当前浏览器不允许保存本地状态，可下载 HTML 副本。')}break;
+  case 'restore':if(restore(readLocal()))toast('已恢复阅读进度');break;
+  case 'copyLink':copyReaderLink();break;
+  case 'html':downloadHTML();break;
+  case 'png':downloadPNG(D.mesh&&compact()?2048:4096);break;
+  case 'bigpng':downloadPNG(D.mesh&&compact()?4096:6144);break;
+ }
+}
+atlas.addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(!b||b.disabled)return;
+ const d=b.dataset;
+ if(d.open){
+  if(d.open==='routes')family=-1;
+  if(d.open==='catalog')kindFilter='all';
+  panel(d.open===pane?'':d.open);
+ }else if(d.do)perform(d.do);
+ else if(d.switch)switchLayer(d.switch);
+ else if(d.base)setBase(d.base);
+ else if(d.area)jump(d.area);
+ else if(d.query){search(d.query);input.focus({preventScroll:true})}
+ else if(d.kind){kindFilter=d.kind;panel('catalog')}
+ else if(d.family){family=+d.family;panel('routes')}
+ else if(d.leg!=null)moveToStation(+d.leg);
+ else if(d.spot!=null)showSpot(+d.spot);
+ else if(d.route!=null)selectRoute(+d.route,d.start!=null?+d.start:pane==='related'?visitIndex(routes[+d.route],selected,-1):-1);
+});
+travel.addEventListener('change',e=>{if(e.target.id==='steps')moveToStation(+e.target.value)});
+$('edition').textContent='第 '+D.version+' 章'+(webEdition?' · 在线读者版':' · 离线读者版');
+input.addEventListener('focus',()=>{if(pane!=='search')search(input.value)});
+input.addEventListener('input',()=>search(input.value));
+input.addEventListener('keydown',e=>{
+ if(e.isComposing)return;
+ if(e.key==='Enter'){
+  const first=drawer.querySelector('[data-spot],[data-route],[data-area]');
+  if(first&&input.value.trim()){e.preventDefault();first.click()}
+ }
+ if(e.key==='ArrowDown'){e.preventDefault();drawer.querySelector('[data-spot],[data-route],[data-query]')?.focus()}
+});
+$('find').onclick=()=>{if(pane!=='search')search(input.value);input.focus({preventScroll:true})};
+$('erase').onclick=()=>{search('');input.focus({preventScroll:true})};
+$('ruler').onclick=()=>measure?finishMeasure():startMeasure();
+$('undo').onclick=()=>{taps.pop();meterInfo()};
+$('resetMeasure').onclick=()=>{taps=[];meterInfo()};
+$('endMeasure').onclick=()=>finishMeasure();
+$('plus').onclick=()=>zoomTo(1,safeFrame().cx,safeFrame().cy);
+$('minus').onclick=()=>zoomTo(-1,safeFrame().cx,safeFrame().cy);
+$('locate').onclick=()=>{
+ endDepth();pause();closePanel();
+ if(rid>=0)resume();else if(selected>=0)focus(selected);else region('mexico');
+};
+$('full').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ catch{toast('此浏览器暂不支持全屏，请使用浏览器全屏功能。')}
+};
+document.addEventListener('fullscreenchange',()=>{
+ const f=!!document.fullscreenElement;
+ $('full').innerHTML=icon(f?'shrink':'full');
+ $('full').title=f?'退出全屏':'全屏';$('full').setAttribute('aria-label',$('full').title);resize();
+});
+$('coord').onclick=async()=>{
+ if(!lastPos)return;
+ const q=lastPos[1].toFixed(5)+', '+lastPos[0].toFixed(5);
+ try{await navigator.clipboard.writeText(q);toast('已复制纬度、经度　'+q)}
+ catch{toast('纬度、经度　'+q,5000)}
+};
+document.addEventListener('keydown',e=>{
+ if(e.isComposing||e.metaKey||e.ctrlKey||e.altKey||saving)return;
+ if(!e.target.closest('input,select')&&e.key.toLowerCase()==='m'){e.preventDefault();readingMode(!quiet);return}
+ if(!e.target.closest('input,select')&&e.key.toLowerCase()==='d'&&!e.repeat){
+  e.preventDefault();soundings?endDepth():beginDepth();return;
+ }
+ if(quiet&&(e.key==='Escape'||e.key==='/')){
+  readingMode(false);if(e.key==='Escape')return;
+ }
+ if(e.key==='Escape'){
+  if(pane){input.blur();closePanel()}else if(measure)finishMeasure();else if(soundings)endDepth();
+  else if(playing){pause();renderCard()}else if(selected>=0&&(rid<0||routes[rid].pts[leg]!==selected))unselect();
+  else if(rid>=0)endRoute();
+  return;
+ }
+ if(e.target.closest('input,select,summary,button,a'))return;
+ if(e.key==='/'){e.preventDefault();input.focus();input.select();return}
+ if(e.key==='+'||e.key==='='){e.preventDefault();zoomTo(1);return}
+ if(e.key==='-'||e.key==='_'){e.preventDefault();zoomTo(-1);return}
+ const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+ if(dir){
+  e.preventDefault();stopMotion();cam=limit({x:cam.x+dir[0]*W*.17/unit(cam.z),y:cam.y+dir[1]*H*.17/unit(cam.z),z:cam.z});invalidate();
+ }
+});
+// Pointer capture allows continuous drags starting on a label, and two-finger scaling.
+const pointers=new Map();
+let anchor=null,velocity=[0,0],lastMove=0,touchTime=0,touchXY=null,tapTimeout=0,hoverFrame=0,lastTouch=-1000;
+function centroid(){
+ const p=[...pointers.values()],a=p[0],b=p[1]||a;
+ return [(a.x+b.x)*.5,(a.y+b.y)*.5,Math.max(8,Math.hypot(a.x-b.x,a.y-b.y))];
+}
+function startGesture(used=false){
+ const [x,y,d]=centroid(),v=screenCamera();
+ anchor={x,y,d,moved:used,z:v.z,wx:v.l+x/v.k,wy:v.n-y/v.k,lx:x,ly:y};
+ velocity=[0,0];lastMove=performance.now();
+}
+function cancelTap(){clearTimeout(tapTimeout);tapTimeout=0}
+function hover(x,y){
+ pointerXY=[x,y];if(hoverFrame)return;
+ hoverFrame=requestAnimationFrame(()=>{
+  hoverFrame=0;
+  if(!pointerXY||pointers.size)return;
+  const [px,py]=pointerXY;
+  const v=screenCamera(), h=measure||soundings?null:hitAt(px,py);
+  lastPos=geoAt(v,px,py);$('coord').textContent=coords(lastPos);
+  ink.style.cursor=h?'pointer':'grab';
+  $('tip').hidden=quiet||!h;
+  if(h&&hoverKey!==h.id){
+   hoverKey=h.id;const p=P[h.id];
+   $('tip').textContent=(h.leg>=0?'第 '+(h.leg+1)+' 站 · ':'')+p.t+'　'+p.basis;
+  }
+  if(!h)hoverKey=null;
+ });
+}
+function mapClick(x,y,touch=false){
+ if(soundings){depthPoint=geoAt(screenCamera(),x,y);depthVersion=-1;updateSounding();return}
+ if(measure){taps.push(geoAt(screenCamera(),x,y));meterInfo();return}
+ const h=hitAt(x,y,touch);
+ if(h){if(quiet)readingMode(false);if(h.leg>=0)moveToStation(h.leg);else showSpot(h.id);return}
+ if(quiet)return;
+ if(pane){input.blur();closePanel();return}
+ if(selected>=0&&rid<0)unselect();
+ else if(rid>=0&&!minimized){pause();minimized=true;renderCard()}
+}
+ink.addEventListener('pointerdown',e=>{
+ if(e.button!==0)return;
+ if(document.activeElement===input)input.blur();
+ ink.focus({preventScroll:true});stopMotion();$('tip').hidden=true;
+ ink.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size>1)cancelTap();
+ startGesture(pointers.size>1);
+});
+ink.addEventListener('pointermove',e=>{
+ if(!pointers.has(e.pointerId)){
+  if(e.pointerType==='mouse')hover(e.clientX,e.clientY);
+  return;
+ }
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ const [x,y,d]=centroid();
+ if(!anchor.moved&&Math.hypot(x-anchor.x,y-anchor.y)<4)return;
+ if(!panActive&&playing){pause();renderCard()}
+ anchor.moved=true;panActive=true;cancelTap();
+ const z=limit({...cam,z:anchor.z+Math.log2(d/anchor.d)}).z;
+ cam=limit({x:anchor.wx-(x-W/2)/unit(z),y:anchor.wy+(y-H/2)/unit(z),z});
+ const now=performance.now(),dt=clamp(now-lastMove,6,60);
+ velocity[0]=.54*velocity[0]+.46*(x-anchor.lx)/dt;
+ velocity[1]=.54*velocity[1]+.46*(y-anchor.ly)/dt;
+ anchor.lx=x;anchor.ly=y;lastMove=now;
+ pointerXY=e.pointerType==='mouse'?[x,y]:null;invalidate();
+});
+function coast(){
+ const [dx,dy]=velocity.map(q=>clamp(q,-1.8,1.8));
+ if(reduce.matches||performance.now()-lastMove>78||Math.hypot(dx,dy)<.15)return;
+ const start=performance.now(),old=cam,k=unit(cam.z);
+ quick=true;
+ function step(t){
+  const u=clamp((t-start)/310,0,1),move=(1-(1-u)**3)*95/k;
+  cam=limit({x:old.x-dx*move,y:old.y+dy*move,z:old.z});
+  if(u<1)anim=requestAnimationFrame(step);else {quick=false;anim=0}
+  invalidate();
+ }
+ anim=requestAnimationFrame(step);
+}
+function endGesture(e){
+ if(!pointers.has(e.pointerId))return;
+ pointers.delete(e.pointerId);
+ if(pointers.size){startGesture(true);return}
+ const moved=anchor.moved;
+ anchor=null;panActive=false;invalidate();
+ if(e.type==='pointercancel')return;
+ if(moved){coast();return}
+ const x=e.clientX,y=e.clientY;
+ if(e.pointerType!=='mouse'){
+  const now=performance.now();lastTouch=now;
+  if(touchXY&&now-touchTime<300&&Math.hypot(x-touchXY[0],y-touchXY[1])<26){
+   cancelTap();touchTime=0;zoomTo(1,x,y);
+  }else{
+   touchTime=now;touchXY=[x,y];tapTimeout=setTimeout(()=>mapClick(x,y,true),250);
+  }
+ }else if(measure)mapClick(x,y);
+ else{cancelTap();tapTimeout=setTimeout(()=>mapClick(x,y),155)}
+}
+ink.addEventListener('pointerup',endGesture);
+ink.addEventListener('pointercancel',endGesture);
+ink.addEventListener('pointerleave',()=>{pointerXY=null;$('tip').hidden=true;hoverKey=null});
+ink.addEventListener('dblclick',e=>{
+ e.preventDefault();
+ if(e.sourceCapabilities?.firesTouchEvents||performance.now()-lastTouch<560)return;
+ cancelTap();
+ if((e.pointerType||'mouse')==='mouse'&&!measure)zoomTo(e.shiftKey?-1:1,e.clientX,e.clientY);
+});
+ink.addEventListener('wheel',e=>{
+ e.preventDefault();cancelTap();
+ const mult=e.deltaMode===1?18:e.deltaMode===2?240:1;
+ const delta=clamp(-e.deltaY*mult*(e.ctrlKey?.015:.0029),-1.3,1.3);
+ if(delta)zoomTo(delta,e.clientX,e.clientY);
+},{passive:false});
+window.addEventListener('resize',()=>{stopMotion();resize();markHeight()});
+new ResizeObserver(markHeight).observe(travel);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){pause();renderCard()}});
+window.addEventListener('pagehide',()=>{for(const [key,controller] of running)if(key.startsWith('net:'))controller.abort()});
+resize();
+if(!openReaderLink()&&!restore(JSON.parse($('state').textContent)))region('mexico',true);
+if(webEdition){
+ window.addEventListener('hashchange',openReaderLink);
+ if(location.protocol==='file:'){
+  panel('share');toast('下载完整离线版，或用浏览器打开在线地图。',6500);
+ }
+}
+markHeight();invalidate();
+// Playwright can register a read-only observer before page load. No viewer API is installed by default.
+if(typeof window.__atlasProbe==='function'){
+ window.__atlasProbe((samples=[])=>({
+  readings:samples.map(point=>readingAt(point,screenCamera())),
+  view:{...cam},width:W,height:H,frame:safeFrame(),ready:readyMap(),states:cardState(),playing,measure,pane,soundings,depthPoint,
+  labels:labels.map(t=>[t.id??-1,t.str,t.a,t.b,t.rect,!!t.extra]),stations:stations.map(t=>({...t})),
+  pixels:totalPixels,points:totalPoints,decoded:cache.size,failures:[...failures],
+  progress:{pending:running.size,queued:queue.length},
+  lod:[...new Set(lastData?.terrain?.map(a=>a[0].d)||[])],net:lastData?.online?.length||0,
+  centerSource:sourceAt(cam.x,latOf(cam.y)),tiles:lastData?.terrain.length||0,
+  guidance:rid<0?[]:legsFor(routes[rid],false).map(s=>s.length),
+  selection:P[selected]?.t,route:routes[rid]?.title,leg,chosen:selected>=0?xy(screenCamera(),P[selected].co):null
+ }));
+}

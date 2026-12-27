@@ -1,0 +1,202 @@
+"""Check the three editable route files with Python 3.10+.
+
+    python tools/paths.py
+    python tools/paths.py --na work/na --sword work/as_sword_reaches_hb42_v17c.shp
+
+The second command also reconstructs the river sections. It uses the output
+of na_extract.py, SWORD hb42 v17c and the same dependencies as na_extract.py.
+See SOURCES.md for attribution. Pass --output work/regenerated to save copies.
+
+Story order, overland trails, sea crossings and harbour approaches are edited
+separately. Keep their shared endpoints when changing only the water routes.
+These lines illustrate a story and do not assert historical navigability.
+"""
+import argparse
+import json
+from pathlib import Path
+import sqlite3
+
+DATA = Path(__file__).resolve().parents[1] / 'data'
+FILES = ('story', 'navigation', 'guides')
+
+
+def pin(points, i):
+    return points[i].get('offshore', points[i]['co'])
+
+
+def check(story, nav, guides):
+    points, routes = story['P'], story['routes']
+    if len(routes) != len(guides['routes']) or any(p['index'] != i for i, p in enumerate(points)):
+        raise ValueError('Mismatched route or place IDs')
+    controls = nav['sea'] | nav['roads']
+    stops = vertices = 0
+    for i, (r, g) in enumerate(zip(routes, guides['routes'])):
+        parts = g['path']
+        if len(parts) != len(controls.get(str(i), r['path'])) or any(len(p) < 2 for p in parts):
+            raise ValueError(f'Route {i}: inconsistent number of legs')
+        if any(a[-1] != b[0] for a, b in zip(parts, parts[1:])):
+            raise ValueError(f'Route {i}: disconnected legs')
+        line = [p for part in parts for p in part]
+        if any(not (-180 <= x <= 180 and -85 < y < 85) for x, y in line):
+            raise ValueError(f'Route {i}: invalid coordinates')
+        for k, a, b in g['marine']:
+            if not (0 <= k < len(parts) and 0 <= a < b <= len(parts[k])):
+                raise ValueError(f'Route {i}: invalid marine section')
+        # A connector joins a river point to the corresponding inland town.
+        access = {tuple(b): a for a, b in g['access']}
+        track = iter(line)
+        for j in r['pts']:
+            p = pin(points, j)
+            if access.get(tuple(p), p) not in track:
+                raise ValueError(f'Route {i}: missing or out-of-order stop {j}')
+        stops += len(r['pts'])
+        vertices += len(line)
+    eastern = nav['sea']['27']
+    ids = iter(k for part in eastern for k in part if isinstance(k, int))
+    if any(a[-1] != b[0] for a, b in zip(eastern, eastern[1:])) or any(j not in ids for j in routes[27]['pts']):
+        raise ValueError('Eastern voyage: check outward and return calls')
+    print(f'{len(points)} places, {len(routes)} routes, {stops} stops, {vertices} track vertices')
+
+
+def rebuild(story, nav, guides, na, sword):
+    import numpy as np
+    import pyogrio
+    import shapely as sh
+    from shapely.ops import substring
+
+    def chain(start, end, read):
+        pieces = []
+        k = start
+        seen = set()
+        while k not in seen:
+            seen.add(k)
+            nxt, xy = read(k)
+            if pieces and np.linalg.norm(pieces[-1][-1] - xy[0]) > .001:
+                raise ValueError(f'Unexpected reach gap before {k}')
+            pieces.append(xy)
+            if k == end:
+                return sh.remove_repeated_points(sh.LineString(np.vstack(pieces)))
+            k = nxt
+        raise ValueError(f'Downstream loop at {k}')
+
+    # HydroSHEDS v2 RIV 1 arcsecond, upstream to downstream.
+    down = np.load(na/'na.npz')['down']
+    db = sqlite3.connect((na/'na.sqlite').resolve().as_uri() + '?mode=ro', uri=True)
+
+    def stream(k):
+        wkb, = db.execute('SELECT wkb FROM streams WHERE id=?', (k,)).fetchone()
+        return int(down[k-1]), sh.get_coordinates(sh.from_wkb(wkb)).round(7)
+
+    try:
+        lerma = chain(11063358, 10863767, stream)
+        balsas = chain(11181812, 11168754, stream)
+        columbia = chain(6078144, 6078144, stream)
+        napa = chain(8155558, 8155558, stream)
+        panuco = chain(10806272, 10811403, stream)
+        upland = chain(10991631, 10993877, stream)
+        tecolutla = chain(10991381, 10895113, stream)
+        soto = chain(10678157, 10683744, stream)
+    finally:
+        db.close()
+
+    # SWORD stores vertices in the opposite direction.
+    meta, table = pyogrio.read_arrow(sword, columns=['reach_id', 'rid_dn_m'])
+    records = {int(k): (n, wkb) for k, n, wkb in zip(*(table[key].to_pylist() for key in
+               ('reach_id', 'rid_dn_m', meta['geometry_name'] or 'wkb_geometry')))}
+    def reach(k):
+        nxt, wkb = records[k]
+        return nxt, sh.get_coordinates(sh.from_wkb(wkb))[::-1]
+    amur = chain(42246300173, 42109000016, reach)
+
+    points = story['P']
+    routes = guides['routes']
+    def xy(p):
+        return [round(float(p[0]), 5), round(float(p[1]), 5)]
+    def at(g, i):
+        return g.project(sh.Point(pin(points, i)))
+    def section(g, a, b):
+        coords = substring(g, a, b).simplify(.00033).coords
+        line = []
+        for p in map(xy, coords):
+            if not line or line[-1] != p:
+                line.append(p)
+        return line
+
+    seeds = [(-101.76, 20.29), (-100.47, 18.18), (-123.12, 46.12), (-122.31, 38.2), (-98.4, 22.02)]
+    for i, (g, seed) in enumerate(zip([lerma, balsas, columbia, napa, panuco], seeds), 181):
+        points[i]['co'] = xy(g.interpolate(g.project(sh.Point(seed))).coords[0])
+
+    def splice(i, line):
+        # Keep separately drawn walks and estuary approaches either side.
+        track = routes[i]['path'][0]
+        first = track.index(line[0])
+        last = track.index(line[-1], first)
+        track[first:last+1] = line
+    # The estuary curve ends at the third simplified river vertex.
+    splice(1, section(amur, amur.length, at(amur, 219))[2:])
+    splice(14, section(lerma, at(lerma, 331), at(lerma, 66)))
+    splice(18, section(balsas, at(balsas, 12), at(balsas, 79)))
+    expedition = routes[18]['path'][0]
+    guides['aux'][0]['p'][2] = expedition[expedition.index(pin(points, 12)):][::-1]
+    for i, g, ids in [(3, amur, [263, 248, 264, 244, 219]), (25, balsas, story['routes'][25]['pts'])]:
+        distances = [at(g, k) for k in ids]
+        path, access = [], []
+        for a, b in zip(distances, distances[1:]):
+            part = section(g, a, b)
+            path.extend(part[1:] if path else part)
+        for k, m in zip(ids, distances):
+            town = pin(points, k)
+            bank = xy(g.interpolate(m).coords[0])
+            if bank != town:
+                access.append([bank, town])
+        routes[i]['access'] = access
+        splice(i, path)
+    guides['roads'][-1] = routes[25]['path'][0]
+
+    # Approximate the portage from the upper river to the lake by about
+    # 15 km straight-line distance. The two catchments have no water link.
+    def offset(g, start, stop, site, radius):
+        for m in np.arange(start, stop, .001 if start < stop else -.001):
+            if (g.interpolate(m).distance(sh.Point(pin(points, site))) < radius) == (start > stop):
+                return m
+        raise ValueError(f'Check portage near {site}')
+    p = nav['sea']['27']
+    m = at(upland, 108)
+    p[1] = [108] + section(upland, m, offset(upland, m, 0, 398, .139))
+    dock = at(tecolutla, 44)
+    p[3] = section(tecolutla, at(tecolutla, 398)+.012, dock)
+    p[5] = section(tecolutla, dock, at(tecolutla, 399)) + [399]
+    stop = offset(soto, at(soto, 136), soto.length, 136, .108)
+    p[14] = [401] + section(soto, at(soto, 401), stop)
+    p[19] = [[-97.778, 22.255]] + section(panuco, panuco.length, at(panuco, 133)) + [133]
+    for a, b in [(17, 14), (20, 19), (22, 5)]:
+        p[a] = p[b][::-1]
+    for i in (1, 3, 5, 14, 17, 19, 20, 22):
+        routes[27]['path'][i] = [pin(points, k) if isinstance(k, int) else k for k in p[i]]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--na', type=Path)
+    parser.add_argument('--sword', type=Path)
+    parser.add_argument('--output', type=Path, help='new directory for the regenerated files')
+    args = parser.parse_args()
+    docs = [json.loads((DATA / (key+'.json')).read_bytes()) for key in FILES]
+    if args.na or args.sword or args.output:
+        if not args.na or not args.sword:
+            parser.error('Supply both --na and --sword for regeneration')
+        rebuild(*docs, args.na, args.sword)
+    check(*docs)
+    if args.output:
+        args.output.mkdir(parents=True, exist_ok=False)
+        for key, doc in zip(FILES, docs):
+            (args.output / (key+'.json')).write_text(json.dumps(doc, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
+    elif args.na:
+        for key, doc in zip(FILES, docs):
+            if doc != json.loads((DATA / (key+'.json')).read_bytes()):
+                raise ValueError(f'Check regenerated geometry for {key}.json with --output')
+        print('River geometry matches the published paths.')
+
+
+if __name__ == '__main__':
+    main()

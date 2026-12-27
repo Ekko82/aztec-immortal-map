@@ -1,0 +1,200 @@
+const storageKey='aztec-reader-'+D.version;
+function cardState(){
+ const layers={...L};
+ if(['satellite','online'].includes(layers.base)){
+  if(layers.base==='satellite')layers.modern=true;
+  layers.base='terrain';
+ }
+ return {version:D.version,routeSchema:2,cam:{...cam},route:rid,leg,selected,minimized,overview,layers,
+  taps:measure?taps:null,viewport:[W,H]};
+}
+function readLocal(){
+ try{
+  const current=localStorage.getItem(storageKey);
+  if(current)return JSON.parse(current);
+  // The 1789 atlas has the same stable place IDs. Its six old route
+  // fragments are migrated by restore(). Leave the old file's save intact.
+  const legacy=JSON.parse(localStorage.getItem('aztec-reader-1789')||'null');
+  return legacy?.version===1789?{...legacy,version:D.version,fromEdition:1789}:null;
+ }catch{return null}
+}
+function restore(s){
+ if(!s||s.version!==D.version||!s.cam||![s.cam.x,s.cam.y,s.cam.z].every(Number.isFinite))return false;
+ trailViews.length=0;pause();stopMotion();finishMeasure(false);clearSearch();
+ cam=limit(s.cam);
+ for(const k of Object.keys(layerDefaults)){
+  L[k]=k==='base'?(s.layers?.base==='plain'?'plain':'terrain'):
+   typeof s.layers?.[k]==='boolean'?s.layers[k]:layerDefaults[k];
+ }
+ // v2 and v2.1 saved the same voyage under six IDs with a shared station
+ // at each boundary. Preserve the actual visit, including return calls.
+ if(!s.routeSchema&&Number.isInteger(s.route)&&s.route>=27&&s.route<=32){
+  const offset=[0,7,16,22,28,32][s.route-27];
+  s={...s,route:eastVoyage,leg:Number.isInteger(s.leg)&&s.leg>=0?s.leg+offset:-1};
+ }
+ rid=Number.isInteger(s.route)&&routes[s.route]?s.route:-1;
+ leg=rid>=0&&Number.isInteger(s.leg)&&routes[rid].pts[s.leg]!=null?s.leg:-1;
+ selected=Number.isInteger(s.selected)&&P[s.selected]?s.selected:-1;
+ minimized=!!s.minimized;overview=!!s.overview;closePanel();
+ if(Array.isArray(s.taps)){
+  startMeasure();taps=s.taps.filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));meterInfo();
+ }else if(s.viewport&&Math.abs(W-s.viewport[0])>W*.25){
+  // A different screen may put the active station behind its own card.
+  if(selected>=0)focus(selected,true);
+  else if(overview&&rid>=0)fitRoute(routes[rid],true);
+ }
+ invalidate();return true;
+}
+function sendFile(blob,name){
+ const link=document.createElement('a'),url=URL.createObjectURL(blob);
+ link.href=url;link.download=name;link.hidden=true;document.body.append(link);
+ link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function progress(t){
+ if($('busy'))$('busy').textContent=t;
+}
+let saving=false;
+async function exportTask(fn){
+ if(saving)return;
+ saving=true;pause();stopMotion();atlas.inert=true;
+ try{
+  await fn();
+  progress('已生成文件，请查看浏览器下载列表。');toast('已生成文件，可在下载列表中查看');
+ }catch(e){
+  console.error(e);const msg=webEdition?'生成失败，请检查网络和下载设置后重试。':'生成失败，请检查可用内存和下载设置。';progress(msg);toast(msg);
+ }finally{
+  exportLock=false;atlas.inert=false;saving=false;invalidate();
+ }
+}
+function downloadHTML(){
+ return exportTask(async()=>{
+  progress('正在整理随身地图…');await tick();
+  const data=JSON.stringify(cardState()).replaceAll('<','\\u003c');
+  const parts=['<!doctype html><html lang="zh-CN">',document.head.outerHTML,'<body>\n',openingGuide,$('shell').outerHTML,'\n',$('data').outerHTML,
+   '\n<script type="application/json" id="state">'+data+'</scr'+'ipt>\n'];
+  // Separate binary assets keep the full map out of UTF-16 strings and JS source.
+  const allBlobs=all('script[type="application/octet-stream"]');
+  for(let i=0;i<allBlobs.length;i+=200){
+   const group=allBlobs.slice(i,i+200).map(el=>el.outerHTML+'\n');
+   parts.push(new Blob(group));progress('打包离线图块 '+Math.round((i+group.length)*100/allBlobs.length)+'%');await tick();
+  }
+  await packForTravel(parts);
+  parts.push($('logic').outerHTML,'\n</body></html>');
+  const name=rid>=0?'-行程'+pad2(rid+1)+(leg>=0?'-第'+(leg+1)+'站':''):selected>=0?'-'+P[selected].t:'-阅读进度';
+  sendFile(new Blob(parts,{type:'text/html;charset=utf-8'}),'阿兹特克的永生者-'+D.version+(D.mesh?'-矢量':'')+name+'.html');
+ });
+}
+function pngCredits(w,h){
+ const columns=w>=h?2:1;
+ const fs=clamp(Math.floor(Math.min(w/columns/102,h/(columns===2?80:126))),10,40);
+ const online=['online','satellite'].includes(L.base);
+ const lines=[
+  'IPDP CDMX · Lago de Texcoco 1519、GeoNames、ESA WorldCover 改绘 · CC BY 4.0 · creativecommons.org/licenses/by/4.0/ · NOAA ETOPO 2022 · GLOBathy v1 CC0',
+  '海岸与湖泊改绘 · Wessel & Smith, GSHHG 2.3.6 / WDBII (LGPL-3.0-or-later)　其他水系 · Natural Earth · USGS NHD · BC Freshwater Atlas',
+  bcCredit+(online?'  ·  在线图层与署名 mapterhorn.com/attribution/':''),
+  'Raster Circumpolar Arctic Vegetation Map v1 · Raynolds & Walker (2019) · doi.org/10.17632/c4xj5rv6kv.1 · 改绘，限非商业使用 · CC BY-NC 3.0 · creativecommons.org/licenses/by-nc/3.0/',
+  '北美河网改绘 · HydroSHEDS v2.0 RIV · WWF, McGill, DLR, Confluvio · Lehner et al. (2022) · doi.org/10.1029/2022EO220167 · hydrosheds.org · CC BY 4.0',
+  '亚洲河网改绘 · SWOT River Database (SWORD) v17c · Gearon et al. (2026) · doi.org/10.5281/zenodo.23870877 · Altenau et al. (2021) · CC BY 4.0',
+  glcnmoCredit,forestCredit,copCredit(30),copCredit(90)
+ ];
+ const rows=Math.ceil(lines.length/columns);
+ return {fs,lines,rows,columns,height:Math.ceil(fs*(4.04+1.28*rows))};
+}
+function printCredits(c,v,footer=pngCredits(c.canvas.width,c.canvas.height)){
+ const w=c.canvas.width,h=c.canvas.height;
+ const {fs,lines,rows,columns,height}=footer;
+ c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.fillStyle='#fffffff0';c.fillRect(0,h-height,w,height);
+ c.textBaseline='middle';c.textAlign='left';c.fillStyle='#19324b';c.font='600 '+fs*1.54+'px '+fontFamily;
+ const str='阿兹特克的永生者　'+(routes[rid]?.title||P[selected]?.t||'历史地形图')+'   ·   '+(modern()?'现代对照':'阅读地图')+'   '+D.version;
+ c.fillText(str,fs,h-height+fs*1.33,w*.7);
+ const [size,m]=getScale(v,Math.min(110,v.w*.14));
+ const x=w-fs*2,y=h-height+fs*1.9;
+ c.strokeStyle='#21415e';c.lineWidth=Math.max(2,fs*.1);c.beginPath();c.moveTo(x-size*v.r,y-fs*.56);c.lineTo(x-size*v.r,y);c.lineTo(x,y);c.lineTo(x,y-fs*.56);c.stroke();
+ c.font='500 '+fs*1.14+'px '+fontFamily;c.textAlign='right';c.fillText(m,x-fs*.2,y-fs*.8);
+ c.textAlign='left';c.font='600 '+fs*1.1+'px '+fontFamily;
+ c.fillText('原著 · 挥剑斩云梦　非官方读者地图 · '+atlasRepo+'　仅供阅读，请勿用于导航。',fs,h-height+fs*2.99,w-2*fs);
+ c.fillStyle='#385366';c.font=fs+'px '+fontFamily;
+ const width=w/columns;
+ lines.forEach((t,k)=>c.fillText(t,fs+Math.floor(k/rows)*width,h-height+fs*(4.43+1.28*(k%rows)),width-2*fs));
+}
+function downloadPNG(longside){
+ return exportTask(async()=>{
+  progress('按输出尺寸读取地形和矢量…');await tick();
+  exportLock=true;
+  const r=longside/Math.max(W,H),v=screenCamera(cam,W,H,r);
+  const out=document.createElement('canvas');sizeCanvas(out,W,H,r);
+  const ctx=out.getContext('2d',{alpha:false}),footer=pngCredits(out.width,out.height);
+  v.footerHeight=footer.height/r+2;
+  let job=wantMap(v),started=performance.now();
+  while((running.size||queue.length)&&performance.now()-started<36000){
+   progress('正在绘制高清地图 · 待读取 '+(running.size+queue.length)+' 个图块');
+   await new Promise(ok=>setTimeout(ok,60));
+  }
+  if(queue.length||running.size||webEdition&&[...failures].some(k=>!k.startsWith('net:')))throw Error('Map data still incomplete');
+  job=wantMap(v);lastData=job;
+  renderMap(ctx,v,job);drawInk(ctx,v);printCredits(ctx,v,footer);
+  progress('正在编码 PNG…');
+  const png=await new Promise(ok=>out.toBlob(ok,'image/png'));
+  if(!png)throw Error('PNG encoding failed');
+  out.width=out.height=1;
+  sendFile(png,'阿兹特克的永生者-'+D.version+'-'+longside+'.png');
+  buffer=null;
+ });
+}
+
+// Reader links use one-based ordinals. A URL fragment never sends a search
+// query, previous history, or local save data to the web host.
+const readerURL='https://ekko82.github.io/aztec-immortal-map/';
+function readerLink(){
+ const q=new URLSearchParams();
+ if(rid>=0){
+  q.set('route',rid+1);
+  if(leg>=0)q.set('stop',leg+1);
+  if(overview)q.set('overview','1');
+ }
+ if(selected>=0)q.set('place',selected+1);
+ q.set('view',[fix(cam.x,5),fix(latOf(cam.y),5),fix(cam.z,3)].join(','));
+ if(minimized)q.set('small','1');
+ return readerURL+'#'+q.toString().replaceAll('%2C',',');
+}
+async function copyReaderLink(){
+ const value=readerLink();
+ try{
+  await navigator.clipboard.writeText(value);
+  toast('已复制地图链接，读者可直接打开');
+ }catch{
+  const link=$('manualLink');
+  if(link){
+   link.hidden=false;link.value=value;link.focus();link.select();
+   toast('请长按或右键复制链接');
+  }
+ }
+}
+function openReaderLink(){
+ if(!webEdition||!location.hash)return false;
+ const params=new URLSearchParams(location.hash.slice(1));
+ const area=params.get('area');
+ if(Object.prototype.hasOwnProperty.call(areas,area)){
+  pause();rid=leg=selected=-1;minimized=overview=false;
+  closePanel();region(area,true);invalidate();return true;
+ }
+ const ordinal=(name,list)=>{
+  const s=params.get(name);
+  if(!list||!/^[1-9]\d{0,4}$/.test(s)||+s>list.length)return -1;
+  return +s-1;
+ };
+ const r=ordinal('route',routes),i=ordinal('stop',routes[r]?.pts),spot=ordinal('place',P);
+ const view=(params.get('view')||'').split(',').map(Number);
+ const manual=view.length===3&&view.every(Number.isFinite)&&Math.abs(view[0])<=180&&Math.abs(view[1])<=85.052&&view[2]>=.72&&view[2]<=15.5;
+ if(r<0&&spot<0&&!manual)return false;
+ pause();stopMotion();finishMeasure(false);endDepth(false);clearSearch();trailViews.length=0;
+ rid=r;leg=i;minimized=params.get('small')==='1';overview=r>=0&&(i<0||params.get('overview')==='1');
+ selected=spot>=0?spot:i>=0&&!overview?routes[r].pts[i]:-1;
+ closePanel();
+ if(manual)cam=limit({x:view[0],y:merc(view[1]),z:view[2]});
+ if(selected>=0){
+  const [x,y]=xy(screenCamera(),P[selected].co),f=safeFrame();
+  if(!manual||x<f.left||x>f.left+f.w||y<f.top||y>f.top+f.h)focus(selected,true);
+ }else if(r>=0&&!manual)fitRoute(routes[r],true);
+ invalidate();return true;
+}

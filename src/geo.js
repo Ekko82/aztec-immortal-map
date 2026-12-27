@@ -1,0 +1,571 @@
+// Assets are individually addressable inert elements. No request is required for local data.
+function bytes(key){
+ const raw=$(key).textContent;
+ if(Uint8Array.fromBase64)return Uint8Array.fromBase64(raw);
+ const bin=atob(raw), arr=new Uint8Array(bin.length);
+ for(let i=0;i<arr.length;i++)arr[i]=bin.charCodeAt(i);
+ return arr;
+}
+// Round only the inside of a bend. Keep every confluence and the endpoints
+// of each shoreline tile cut exact. Fill, outline and hit testing share a path.
+function bankCurve(row,coords,closed,limit){
+ const size=coords.length-1,ring=closed&&size>2;
+ const p=row.p,e=row.edge;
+ function cut(a,b){
+  return e&&((a[0]===b[0]&&a[2])||(a[1]===b[1]&&a[3]));
+ }
+ let a=coords[0],b=coords[1];
+ const start=ring?[(a[0]+b[0])/2,(a[1]+b[1])/2]:a;
+ p.moveTo(start[0],start[1]);e?.moveTo(start[0],start[1]);
+ const step=(x,y,skip)=>{
+  p.lineTo(x,y);
+  if(e){if(skip)e.moveTo(x,y);else e.lineTo(x,y)}
+ };
+ for(let i=1;i<=size;i++){
+  a=coords[i-1];b=coords[i];
+  const q=coords[i+1]||(ring?coords[1]:null);
+  const gap=cut(a,b);
+  if(!q||gap||cut(b,q)){step(b[0],b[1],gap);continue}
+  const dx=a[0]-b[0],dy=a[1]-b[1],ux=q[0]-b[0],uy=q[1]-b[1];
+  const inD=Math.sqrt(dx*dx+dy*dy),outD=Math.sqrt(ux*ux+uy*uy);
+  // Shorten both handles equally at a narrow headland. Straight reaches
+  // remain straight and cannot overshoot the original triangle.
+  const d=Math.min(.42*inD,.42*outD,limit);
+  if(!d||Math.abs(dx*uy-ux*dy)<inD*outD*.035){step(b[0],b[1],false);continue}
+  step(b[0]+dx*d/inD,b[1]+dy*d/inD,false);
+  const x=b[0]+ux*d/outD,y=b[1]+uy*d/outD;
+  p.quadraticCurveTo(b[0],b[1],x,y);e?.quadraticCurveTo(b[0],b[1],x,y);
+ }
+ if(ring){step(start[0],start[1],cut(coords[0],coords[1]));p.closePath()}
+ else if(closed)p.closePath();
+}
+function decodePaths(b,kind){
+ let ptr=0, count=0;
+ const factor=D.scales?.[kind]||1e5;
+ const rows={}, coast=kind==='coast', world=kind==='world', area=coast||world||kind==='water';
+ const read=()=>{let n=0,shift=0;for(;;){const t=b[ptr++];n|=(t&127)<<shift;if(t<128)return n;shift+=7}};
+ const signed=()=>{const n=read();return (n>>>1)^-(n&1)};
+ // Whole land cells and water bodies retain their interior rings.
+ while(ptr<b.length){
+  const tag=read(), len=read();
+  const row=rows[tag]??={p:new Path2D(),edge:coast||world?new Path2D():null,marks:[]};
+  let x=0,y=0,split=false;
+  const limit=coast?.00135:kind==='river'?.00040:kind==='water'&&tag!==3?.00021:0;
+  const curve=limit>0&&len>2?[]:null;
+  for(let i=0;i<len;i++){
+   const prevX=x;
+   x+=signed();y+=signed();const a=x/factor,u=-merc(y/factor);
+   if(curve)curve.push([a,u,x%(5*factor)===0,y%(5*factor)===0]);
+   else if(!i)row.p.moveTo(a,u);
+   else row.p.lineTo(a,u);
+   // GSHHG closes each half of a land mass at ±180°. Keep that cut in
+   // the fill mask, but lift the outline pen along the artificial edge.
+   if(world){
+    const cut=i&&x===prevX&&Math.abs(x)===180*factor;
+    if(cut)split=true;
+    if(!i||cut)row.edge.moveTo(a,u);
+    else row.edge.lineTo(a,u);
+   }
+   if(kind==='contour'&&tag%500===0&&len>15&&i%66===9)row.marks.push([a,u,tag]);
+  }
+  if(curve)bankCurve(row,curve,area,limit);
+  else if(area)row.p.closePath();
+  if(world&&!split)row.edge.closePath();
+  count+=len;
+ }
+ return {rows,count};
+}
+const globalPaths={};
+for(const name of ['world','water','rworld'])globalPaths[name]=decodePaths(D.mesh?expand(name+'_0_0'):bytes(name+'_0_0'),name);
+const vectorKeys=Object.fromEntries(Object.entries(D.vector).map(([name,arr])=>[name,new Set(arr)]));
+const tiles=D.tiles.map(([w,s,e,n,d,pad,key])=>({w,s:merc(s),e,n:merc(n),d,pad,key}));
+const rawGrids=new Map(D.dem.map(([x,y,d])=>[x+','+y,d]));
+const cache=new Map(), failures=new Set(), running=new Map();
+let needed=new Map(), queue=[], totalPixels=0, totalPoints=0, version=0, refreshID=0, onlineFailed=false;
+const memoryCap=()=>D.mesh?(compact()?4000000:7500000):compact()?24500000:42500000;
+const maxPoints=()=>D.mesh?(compact()?290000:530000):1550000;
+function cacheTrim(){
+ const max=memoryCap();
+ if(totalPixels<=max&&totalPoints<=maxPoints())return;
+ for(const [key,item] of cache){
+  if(needed.has(key))continue;
+  if(item.img&&totalPixels>max){
+   totalPixels-=item.img.width*item.img.height;item.img.close?.();cache.delete(key);
+  }else if(item.rows&&totalPoints>maxPoints()){
+   totalPoints-=item.count;cache.delete(key);
+  }
+  if(totalPixels<max&&totalPoints<maxPoints())break;
+ }
+}
+function wakeMap(){
+ version++;
+ if(refreshID&&!queue.length&&!running.size){clearTimeout(refreshID);refreshID=0}
+ if(!refreshID)refreshID=setTimeout(()=>{refreshID=0;invalidate(1)},queue.length>6?(compact()?96:68):12);
+}
+function asset(key,priority=10,url=null){
+ if(failures.has(key))return null;
+ needed.set(key,{key,priority,url});
+ const found=cache.get(key);
+ if(found){cache.delete(key);cache.set(key,found)}
+ return found;
+}
+async function decodeAsset({key,url},signal){
+ if(D.mesh&&!url){
+  const block=webEdition?await loadBlock(key):null;
+  if(key.startsWith('ocean_'))return unpackMesh(oceanBlocks.get(key),0,false,block);
+  if(key.startsWith('basin_'))return unpackMesh(basinBlocks.get(key),0,false,block);
+  if(key.startsWith('mesh_'))return unpackMesh(blocks.get(key.slice(5)),0,false,block);
+  if(key.startsWith('cut'))return unpackMesh(blocks.get(key.slice(7)),Number(key.slice(3,6)),false,block);
+  return decodePaths(expand(key,block),key.split('_')[0]);
+ }
+ if(url||key[0]==='t'){
+  let source;
+  if(url){
+   const res=await fetch(url,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal});
+   if(!res.ok)throw Error('HTTP '+res.status);source=await res.blob();
+  }else source=new Blob([bytes(key)],{type:'image/webp'});
+  let img=await createImageBitmap(source);
+  if(key.startsWith('net:online/'))img=await shadeDEM(img,key);
+  if(signal.aborted){img.close?.();return null}
+  return {img};
+ }
+ const stream=new Blob([bytes(key)]).stream().pipeThrough(new DecompressionStream('gzip'));
+ const buf=await new Response(stream).arrayBuffer();
+ return decodePaths(new Uint8Array(buf),key.split('_')[0]);
+}
+let workStart=0,workTimer=0;
+function pump(){
+ if(D.mesh&&queue.length){
+  if(workTimer)return;
+  const now=performance.now();
+  if(!workStart||now-workStart>45)workStart=now;
+  if(now-workStart>11){
+   workTimer=setTimeout(()=>{workTimer=0;workStart=0;pump()},2);
+   return;
+  }
+ }
+ while(running.size<6&&queue.length){
+  // Fill the network slots with distinct groups before waiting on the
+  // same response several times. Decoding still observes the frame budget.
+  let pick=0;
+  if(webEdition&&pendingGroups.size){
+   const at=queue.findIndex(q=>!pendingGroups.has(locations.get(originalKey(q.key))?.[0]));
+   if(at>0)pick=at;
+  }
+  const q=queue.splice(pick,1)[0],key=q.key;
+  if(running.has(key)||cache.has(key)||failures.has(key))continue;
+  const controller=new AbortController(),timeout=q.url?setTimeout(()=>controller.abort('timeout'),12000):0;
+  running.set(key,controller);
+  decodeAsset(q,controller.signal).then(item=>{
+   if(!item)return;
+   if(item.img)totalPixels+=item.img.width*item.img.height;else totalPoints+=item.count;
+   cache.set(key,item);
+  }).catch(err=>{
+   if(controller.signal.aborted&&controller.signal.reason!=='timeout')return;
+   failures.add(key);
+   if(q.url){
+    if(!onlineFailed)toast('在线图块不可用，缺图处继续显示基础地形。',4200);
+    onlineFailed=true;
+   }else if(webEdition){
+    const name=locations.get(originalKey(key))?.[0];
+    if(name&&!groupCache.has(name))for(const [k] of groupIndex[name])failures.add(k);
+    groupError();
+   }else {console.error('地图数据解码失败',key,err);toast('本机未能解码部分数据，请用新版 Edge 或 Chrome 打开。')}
+  }).finally(()=>{
+   clearTimeout(timeout);running.delete(key);
+   if(needed.has(key))wakeMap();
+   if(!running.size&&!queue.length){cacheTrim();atlas.classList.remove('loading')}
+   pump();
+  });
+  if(D.mesh&&!q.url&&(!webEdition||groupBlock(key)))break;
+ }
+}
+function submit(){
+ for(const [k,c] of running)if(k.startsWith('net:')&&!needed.has(k))c.abort();
+ queue=Array.from(needed.values()).filter(t=>!cache.has(t.key)&&!running.has(t.key)).sort((a,b)=>a.priority-b.priority);
+ if(webEdition)atlas.classList.toggle('loading',!!(queue.length||running.size));
+ cacheTrim();pump();
+}
+function readyMap(){return !depthRequests.size&&!frameID&&!refreshID&&!running.size&&!queue.length&&!anim&&!dirty&&!panActive}
+function sourceAt(lon,lat){
+ if(D.mesh)return meshSource(lon,lat);
+ const x=wrap(lon), y=merc(lat), d=rawGrids.get(Math.floor(x)+','+Math.floor(lat));
+ if(d===3600)return 'GLO-30 · 纬向约 31 米';
+ if(d===1200)return 'GLO-90 · 纬向约 93 米';
+ const t=tiles.findLast(a=>x>=a.w&&x<=a.e&&y>=a.s&&y<=a.n);
+ return t?({12:'全球概览 · 约 9.3 公里',60:'全球地形 · 约 1.85 公里',120:'区域概览 · 约 930 米',240:'区域地形 · 约 460 米'}[t.d]||'覆盖边缘'):'无陆地地形';
+}
+function copies(v,w,e,slack=0){
+ const first=Math.ceil((v.l-slack-e)/360),last=Math.floor((v.e+slack-w)/360);
+ const list=[];for(let i=first;i<=last;i++)list.push(360*i);
+ return list;
+}
+const riverWindows=Object.entries(D.riverExtents).map(([key,[w,s,e,n]])=>({key,w,e,s:merc(s),n:merc(n),level:Number(key.split('_')[2])||0}));
+function riverGroups(v){
+ // A reach is filed by its head. Its mouth can lie in another cell.
+ const result=[],pad=5/v.k;
+ for(const b of riverWindows){
+  if(v.z+.16<b.level||b.n<v.s-pad||b.s>v.n+pad)continue;
+  for(const offset of copies(v,b.w,b.e,pad)){
+   const item=asset('river_'+b.key,-16);
+   result.push([item?.rows,offset]);
+  }
+ }
+ return result;
+}
+function groups(v,name,pad=0,step=0){
+ const result=[], keys=vectorKeys[name],tile=name==='contour'?1:5;
+ const south=latOf(v.s),north=latOf(v.n);
+ for(let y=tile*Math.floor((south-pad)/tile);y<=north+pad;y+=tile){
+  for(let u=tile*Math.floor((v.l-pad)/tile);u<=v.e+pad;u+=tile){
+   const x=wrap(u),k=x+'_'+y;
+   const key=step?k+'_'+(step===100&&keys.has(k+'_100')?100:250):k;
+   if(!keys.has(key))continue;
+   const item=asset(name+'_'+key,name==='coast'?-60:name==='river'?-16:15);
+   result.push([item?.rows,u-x]);
+  }
+ }
+ return result;
+}
+function rasterList(v){
+ const list=[],z=v.z;
+ const effective=z+clamp(Math.log2(v.r)*.82,0,1.35);
+ // Retain one parent under transparent outer edges. Do not decode a country's
+ // entire native pyramid at world zoom, even on very large monitors.
+ const levels={12:-99,60:3.44,120:4.65,240:6.05,400:7.03,1200:8.88,3600:10.02};
+ const byLevel={};
+ for(const t of tiles){
+  if(t.n<=v.s||t.s>=v.n||effective<levels[t.d])continue;
+  for(const off of copies(v,t.w,t.e)){
+   (byLevel[t.d]??=[]).push([t,off]);
+  }
+ }
+ let cost=0;
+ for(const [d,rows] of Object.entries(byLevel)){
+  const size=d==12?130000:d<=240?270000:d==400?164000:365000;
+  // This cap controls peak residency. A clipped level always falls back as a whole.
+  if(cost+rows.length*size>memoryCap()*1.13&&d>12)continue;
+  cost+=rows.length*size;
+  const opacity=d==12?1:clamp(.42+(effective-levels[d])*1.55,.42,1);
+  for(const [t,off] of rows){
+   const dx=((t.w+t.e)*.5+off-v.x)*v.k/v.w,dy=((t.n+t.s)*.5-v.y)*v.k/v.h;
+   const priority=Math.log2(t.d)-12+Math.hypot(dx,dy)*9;
+   const img=asset(t.key,priority)?.img;
+   if(img)list.push([t,off,img,opacity]);
+  }
+ }
+ return list;
+}
+function netList(v){
+ const satellite=L.base==='satellite';
+ const zoom=clamp(Math.round(v.z+Math.log2(v.r)-.84),1,satellite?16:12);
+ const count=2**zoom, step=360/count, list=[];
+ if(!navigator.onLine||quick||panActive)return list;
+ const low=Math.max(0,Math.floor((180-v.n)/step)),high=Math.min(count-1,Math.floor((180-v.s)/step));
+ for(let j=low;j<=high;j++)for(let i=Math.floor((180+v.l)/step);i<=(180+v.e)/step;i++){
+  const path=zoom+'/'+mod(i,count)+'/'+j+'.webp';
+  const key='net:'+L.base+'/'+path;
+  const url='https://tiles.mapterhorn.com/'+(satellite?'imagery/':'')+path;
+  const dx=(i+.5)*step-180-v.x,dy=180-(j+.5)*step-v.y;
+  const img=asset(key,2+Math.hypot(dx,dy)/step,url)?.img;
+  if(img)list.push([{w:i*step-180,s:180-(j+1)*step,n:180-j*step,e:(i+1)*step-180,pad:0},0,img,1]);
+ }
+ return list;
+}
+function wantMap(v){
+ needed=new Map();
+ const worlds=copies(v,-180,180).map(offset=>[globalPaths.world.rows,offset]);
+ const shores=v.z>=5.27?groups(v,'coast'):null;
+ const land=shores&&shores.every(([p])=>p)?shores:worlds;
+ const rivers=!L.streams?[]:v.z<5.98?worlds.map(([,o])=>[globalPaths.rworld.rows,o]):riverGroups(v);
+ const lines=!D.mesh&&L.contours&&v.z>=8.65?groups(v,'contour',0,v.z>10.56?100:250):[];
+ const borders=modern()?asset('borders_0_0',0)?.rows:null;
+ const terrain=L.base!=='plain'||D.mesh&&L.contours?(D.mesh?meshList(v,lines):rasterList(v)):[];
+ const online=L.base==='satellite'||L.base==='online'?netList(v):[];
+ const ocean=depthEnabled()?oceanList(v):null,basins=depthEnabled()?basinList(v):null;
+ submit();
+ return {worlds,land,rivers,lines,borders,terrain,online,ocean,basins};
+}
+// Bleed-free drawing uses identical rounded boundaries at every shared tile edge.
+function imageTiles(c,v,tiles){
+ const px=d=>Math.round(d*v.k*v.r)/v.r;
+ c.imageSmoothingEnabled=true;c.imageSmoothingQuality='low';
+ for(const [b,off,img,alpha] of tiles){
+  const left=px(b.w+off-v.l),right=px(b.e+off-v.l),top=px(v.n-b.n),bottom=px(v.n-b.s),p=b.pad;
+  c.globalAlpha=alpha;
+  if(D.mesh&&p&&v.k*v.r>b.d){
+   // Draw through the shared one-sample border. Clip at the same physical
+   // pixel on both sides so no driver can clamp its filter to a single tile.
+   const sx=(right-left)/(img.width-2),sy=(bottom-top)/(img.height-2);
+   c.save();c.beginPath();c.rect(left,top,right-left,bottom-top);c.clip();
+   c.drawImage(img,left-sx,top-sy,right-left+2*sx,bottom-top+2*sy);
+   c.restore();
+  }else c.drawImage(img,p,p,img.width-2*p,img.height-2*p,left,top,right-left,bottom-top);
+ }
+ c.globalAlpha=1;
+}
+function worldTransform(c,v,off=0){
+ const k=v.r*v.k;c.setTransform(k,0,0,k,(off-v.l)*k,v.n*k);
+}
+function resetTransform(c,v){c.setTransform(v.r,0,0,v.r,0,0)}
+function polyPath(v,pts,close=false){
+ const p=new Path2D();let ref=v.x;
+ for(let i=0;i<pts.length;i++){
+  const a=pts[i];ref=near(a[0],ref);
+  const x=(ref-v.l)*v.k,y=(v.n-merc(a[1]))*v.k;
+  if(!i)p.moveTo(x,y);else p.lineTo(x,y);
+ }
+ if(close)p.closePath();return p;
+}
+function drawContext(c,v){
+ if(v.z<4)return;
+ for(const key of Object.keys(zones)){
+  if(!L[key])continue;
+  const [,color,path]=zones[key],p=polyPath(v,path,true);
+  c.fillStyle=color+'30';c.fill(p);c.strokeStyle=color+'a8';c.lineWidth=1.4;
+  c.setLineDash([5,4]);c.stroke(p);c.setLineDash([]);
+ }
+ if(L.roads&&v.z>=6.5){
+  c.setLineDash([6,3]);c.strokeStyle='#956944cd';c.lineWidth=1.8;
+  for(const p of D.guides?.roads||D.roads)c.stroke(polyPath(v,p));
+  c.setLineDash([]);
+ }
+}
+function drawRivers(c,v,groups){
+ for(const [rows,offset] of groups)if(rows){
+  worldTransform(c,v,offset);
+  for(const key in rows){
+   const weight=riverWidth(v.z,key);if(!weight)continue;
+   const level=key%100,flow=depthEnabled()?Math.floor(key/200)%10:0,p=rows[key].p;
+   if(key>=2000&&v.z>=10)c.setLineDash([7/v.k,6/v.k]);
+   if(flow&&weight>2.2){
+    c.strokeStyle='#b2e7f4';c.lineWidth=(weight+.85)/v.k;c.stroke(p);
+    c.strokeStyle='#75c6ee';c.lineWidth=weight/v.k;c.stroke(p);
+   }
+   c.lineWidth=(flow&&weight>2.2?Math.max(1.35,weight*.6):weight)/v.k;
+   c.strokeStyle=flow?riverTints[flow]:level>=10?'#378ec2ce':level>=8?'#409cd2dc':'#51a4de';
+   c.stroke(p);
+   if(key>=2000&&v.z>=10)c.setLineDash([]);
+  }
+ }
+ resetTransform(c,v);
+}
+// The schematized streams end on the same historic bank that clips the lake
+// fill. Never substitute the cross-basin modern drainage for an ancient outlet.
+const inflows=D.valley.map(({area,level,path})=>{
+ const p=new Path2D(),points=path.map(([x,y])=>[x,-merc(y)]);
+ let length=0;
+ for(let i=0;i<points.length;i++){
+  const [x,y]=points[i];
+  if(i){
+   length+=Math.hypot(x-points[i-1][0],y-points[i-1][1]);p.lineTo(x,y);
+  }else p.moveTo(x,y);
+  points[i].push(length);
+ }
+ return {p,points,length,area,level};
+});
+function basinVisible(v){
+ return L.streams&&ancient()&&v.z>=7.35&&inView(v,...xy(v,[-99.05,19.5]),v.k*.54);
+}
+function drawInflows(c,v){
+ if(!basinVisible(v))return;
+ const offset=near(-99.05,v.x)+99.05;
+ for(const {level,points,length,p} of inflows){
+  if(level>v.z)continue;
+  const w=clamp(1.15+.33*(v.z-8)-(level>9?.38:0),.95,3.25);
+  worldTransform(c,v,offset);
+  c.strokeStyle='#e7fbffbf';c.lineWidth=(w+1.45)/v.k;c.stroke(p);
+  c.strokeStyle=level>9?'#4a9fcc':'#368dc2';c.lineWidth=w/v.k;c.stroke(p);
+  if(v.z<8.1||length*v.k<35)continue;
+  resetTransform(c,v);
+  // Take the tangent just upstream of the mouth. The chevron indicates
+  // direction, with no assertion about the speed or permanence of the flow.
+  const at=length-Math.min(23/v.k,length*.33);
+  const i=points.findIndex(q=>q[2]>=at),a=points[i-1],b=points[i];
+  const t=(at-a[2])/(b[2]-a[2]);
+  const x=(lerp(a[0],b[0],t)+offset-v.l)*v.k,y=(v.n+lerp(a[1],b[1],t))*v.k;
+  if(!inView(v,x,y,5))continue;
+  c.save();c.translate(x,y);c.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));
+  c.beginPath();c.moveTo(-2.6,-3.3);c.lineTo(1.9,0);c.lineTo(-2.6,3.3);
+  c.strokeStyle='white';c.lineWidth=3.85;c.stroke();c.strokeStyle='#19729e';c.lineWidth=1.95;c.stroke();
+  c.restore();
+ }
+ resetTransform(c,v);
+}
+function drawDikes(c,v){
+ if(!L.dikes||!ancient()||v.z<9||!inView(v,...xy(v,P[36].co),v.k*.24))return;
+ const w=clamp(1.75+(v.z-9)*.77,1.6,7);
+ for(const [i,[name,ps]] of D.dikes.entries()){
+  const p=polyPath(v,ps),last=i===3;
+  // Keep the flood barrier continuous, with no implied gate positions.
+  c.strokeStyle=last?'#386c82':'#ac8a5e';c.lineWidth=w+(last?2.2:1.75);c.stroke(p);
+  c.strokeStyle=last?'#d9f1ed':'#fff5cc';c.lineWidth=w;c.stroke(p);
+  if(!last){
+   c.setLineDash([2.5,3.7]);c.strokeStyle='#ae7844';c.lineWidth=.95;c.stroke(p);c.setLineDash([]);
+  }
+ }
+}
+function renderMap(c,v,job){
+ resetTransform(c,v);c.globalAlpha=1;
+ const {land,worlds,rivers,lines,borders,terrain,online}=job;
+ const sea=L.base==='plain'?'#a6dcfc':'#a5d6f7';
+ c.fillStyle=job.ocean?'#caeff5':sea;c.fillRect(0,0,v.w,v.h);
+ if(job.ocean)imageTiles(c,v,job.ocean);
+ c.lineJoin=c.lineCap='round';
+ const mask=new Path2D();
+ for(const [rows,off] of land)if(rows?.[0]){
+  const x=(off-v.l)*v.k,y=v.n*v.k;
+  mask.addPath(rows[0].p,new DOMMatrix([v.k,0,0,v.k,x,y]));
+ }
+ c.save();c.clip(mask,'evenodd');
+ c.fillStyle=L.base==='plain'?'#f7f6ee':'#ecf1dd';c.fillRect(0,0,v.w,v.h);
+ if(L.base!=='plain')imageTiles(c,v,terrain);
+ if(L.base==='online')imageTiles(c,v,online);
+ for(const [rows,off,holes,block] of lines)if(rows){
+  worldTransform(c,v,off);
+  if(holes?.length){
+   c.save();
+   const clip=new Path2D();
+   clip.rect(block.w,-block.n,block.size,block.n-block.s);
+   for(const t of holes)clip.rect(t.w,-t.n,t.size,t.n-t.s);
+   c.clip(clip,'evenodd');
+  }
+  for(const tag in rows){
+   const major=tag%500===0;
+   c.strokeStyle=major?'#68492a80':'#694a2847';c.lineWidth=(major?1.05:.66)/v.k;
+   c.stroke(rows[tag].p);
+  }
+  if(holes?.length)c.restore();
+ }
+ resetTransform(c,v);
+ drawRivers(c,v,rivers);drawInflows(c,v);
+ if(L.base!=='satellite')drawContext(c,v);
+ if(L.waters)for(const [,off] of worlds){
+  worldTransform(c,v,off);
+  for(const key of waterModes()){
+   const r=globalPaths.water.rows[key];if(!r)continue;
+   c.fillStyle=job.basins?'#bdebf9':key===3?'#9cd4f5':'#9ed3f7';c.fill(r.p,'evenodd');
+   const lakes=job.basins?.[key];
+   if(lakes?.length){
+    c.save();c.clip(r.p,'evenodd');resetTransform(c,v);
+    imageTiles(c,v,lakes.filter(t=>t[1]===off));c.restore();
+   }
+   c.lineWidth=.88/v.k;c.strokeStyle=key===3?'#559acf':'#69abcf';c.stroke(r.p);
+  }
+ }
+ c.restore();resetTransform(c,v);
+ for(const [rows,off] of land)if(rows?.[0]){
+  worldTransform(c,v,off);
+  c.lineWidth=.78/v.k;c.strokeStyle='#70accc';
+  c.stroke(rows[0].edge||rows[0].p);
+ }
+ resetTransform(c,v);
+ if(L.base==='satellite'){
+  imageTiles(c,v,online);drawContext(c,v);
+ }
+ if(borders)for(const [,off] of worlds){
+  worldTransform(c,v,off);
+  for(const tag in borders){
+   if(tag==2&&v.z<5.35)continue;
+   c.setLineDash([5.5/v.k,3/v.k]);c.lineWidth=(tag==1?1.65:1.1)/v.k;
+   c.strokeStyle=L.base==='satellite'?'#fff9':tag==1?'#82618ccc':'#837d96a3';c.stroke(borders[tag].p);
+  }
+  c.setLineDash([]);
+ }
+ resetTransform(c,v);drawDikes(c,v);
+}
+
+// Terrarium is elevation encoded in RGB. Shade it locally before compositing.
+async function shadeDEM(img,key){
+ const [z,x,y]=key.split('/').slice(-3).map(parseFloat);
+ const size=img.width, c=document.createElement('canvas');
+ c.width=c.height=size;
+ const ctx=c.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(img,0,0);img.close();
+ const data=ctx.getImageData(0,0,size,size),b=data.data,h=new Float32Array(size*size);
+ for(let i=0,j=0;i<h.length;i++,j+=4)h[i]=b[j]*256+b[j+1]+b[j+2]/256-32768;
+ const cells=2**z, unit=40030230/(cells*size);
+ const palette=[[0,225,238,206],[650,206,230,188],[1500,215,233,198],[2300,239,234,199],[3200,224,209,180],[4600,253,249,240]];
+ for(let row=0;row<size;row++){
+  const lat=latOf(180-360*(y+(row+.5)/size)/cells);
+  const gain=clamp(1/unit**.81,.001,.66)/Math.cos(lat*rad);
+  for(let col=0;col<size;col++){
+   const i=row*size+col,j=i*4;
+   const dx=(h[i+(col<size-1?1:0)]-h[i-(col?1:0)])*gain;
+   const dy=(h[i+(row<size-1?size:0)]-h[i-(row?size:0)])*gain;
+   const shade=clamp(100*((.75+.51*dx+.42*dy)/Math.sqrt(1+dx*dx+dy*dy)-.75),-88,36);
+   let t=1;while(t<palette.length-1&&h[i]>palette[t][0])t++;
+   const a=palette[t-1],e=palette[t],w=clamp((h[i]-a[0])/(e[0]-a[0]),0,1);
+   for(let k=0;k<3;k++)b[j+k]=lerp(a[k+1],e[k+1],w)+shade;
+  }
+ }
+ ctx.putImageData(data,0,0);
+ return createImageBitmap(c);
+}
+const back=document.createElement('canvas'), canvasBack=back.getContext('2d',{alpha:false});
+let buffer=null, lastData=null, exportLock=false;
+function paintBackground(v){
+ if(exportLock)return;
+ const active=quick||panActive;
+ const key=JSON.stringify(L);
+ const scale=buffer?2**(v.z-buffer.z):0;
+ const dx=buffer?(v.w-buffer.w*scale)/2+(near(buffer.x,v.x)-v.x)*v.k:0;
+ const dy=buffer?(v.h-buffer.h*scale)/2+(v.y-buffer.y)*v.k:0;
+ const reusable=buffer&&buffer.key===key&&v.r===buffer.r&&scale<1.82&&
+  dx<=0&&dy<=0&&dx+buffer.w*scale>=v.w&&dy+buffer.h*scale>=v.h;
+ resetTransform(bg,v);
+ if(reusable&&(active||(!buffer.active&&buffer.version===version&&Math.abs(scale-1)<.000001))){
+  bg.drawImage(back,dx,dy,buffer.w*scale,buffer.h*scale);
+  return;
+ }
+ const pad=compact()?68:114;
+ const bv=screenCamera(v,v.w+pad*2,v.h+pad*2,v.r);
+ sizeCanvas(back,bv.w,bv.h,bv.r);
+ const job=wantMap(bv);
+ renderMap(canvasBack,bv,job);
+ buffer={...bv,key,active,version};lastData=job;
+ bg.drawImage(back,-pad,-pad,bv.w,bv.h);
+ if(L.contours&&!(dirty&2))invalidate(2);
+ drawPreviews();
+}
+function reliefMarks(v){
+ if(!L.contours||v.z<9.38||!lastData)return [];
+ const list=[];
+ for(const [rows,off,holes] of lastData.lines){
+  if(!rows)continue;
+  for(const tag in rows)for(const [x,y,m] of rows[tag].marks){
+   const a=(x+off-v.l)*v.k,b=(y+v.n)*v.k;
+   if(inView(v,a,b)&&!holes?.some(t=>x>=t.w&&x<t.e&&-y>=t.s&&-y<t.n))list.push([a,b,m]);
+  }
+ }
+ return list;
+}
+function drawPreviews(){
+ // The layer button samples this atlas' own terrain and vector map.
+ for(const target of [$('sample'),...all('.base canvas',drawer)]){
+  const ctx=target.getContext('2d'),w=target.width,h=target.height;
+  const base=target.dataset.preview;
+  if(!base||base===L.base){
+   const size=Math.min(map.width,map.height)*.51;
+   ctx.drawImage(map,(map.width-size)/2,(map.height-size)/2,size,size,0,0,w,h);
+   continue;
+  }
+  const sea=base==='satellite'?'#234e61':'#97d1f5';
+  ctx.fillStyle=sea;ctx.fillRect(0,0,w,h);
+  ctx.save();
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(.88*w,0);ctx.bezierCurveTo(.65*w,h*.5,.91*w,h*.6,.43*w,h*.65);
+  ctx.lineTo(w*.32,h);ctx.lineTo(0,h);ctx.closePath();ctx.clip();
+  ctx.fillStyle=base==='plain'?'#f4f2e9':base==='satellite'?'#618250':'#d8e8bb';ctx.fillRect(0,0,w,h);
+  if(base==='plain'){
+   ctx.lineWidth=8;ctx.strokeStyle='#d4d9c5';ctx.beginPath();ctx.moveTo(0,h*.93);ctx.lineTo(.54*w,h*.2);ctx.lineTo(w,h*.58);ctx.stroke();
+   ctx.lineWidth=4;ctx.strokeStyle='white';ctx.stroke();
+  }else{
+   const first=Array.from(cache.entries()).find(([k,v])=>D.mesh?k.startsWith('mesh_')&&v.img?.width>=128:k[0]==='t'&&v.img?.width>396);
+   if(first){
+    ctx.filter=base==='satellite'?'saturate(1.7) brightness(.57)':'none';
+    ctx.drawImage(first[1].img,0,0,w,h);
+   }
+  }
+  ctx.restore();
+ }
+}

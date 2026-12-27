@@ -1,0 +1,64 @@
+<div id="atlas" aria-label="阿兹特克的永生者 · 历史地图">
+  <canvas id="map" aria-hidden="true"></canvas>
+  <canvas id="ink" tabindex="0" aria-label="交互地图，方向键移动，加减号缩放。也可通过搜索和剧情路线访问所有地点。"></canvas>
+  <div id="depthMark" hidden aria-hidden="true"></div>
+  <header class="top">
+    <div class="search surface">
+      <button class="icon" data-open="menu" title="地图菜单" data-icon="menu"></button>
+      <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="搜地点、路线或章节" aria-label="搜索地点、别名、路线或章节">
+      <kbd class="searchKey" aria-hidden="true">/</kbd>
+      <button id="erase" class="icon" hidden data-icon="close" title="清空"></button>
+      <button id="find" class="icon blue" data-icon="search" title="搜索"></button>
+    </div>
+    <div class="chips">
+      <button class="action chip" data-open="routes" data-icon="route">剧情路线</button>
+      <button class="surface chip" data-area="kingdom" data-icon="temple">湖中王国</button>
+      <button class="surface chip" data-area="capital" data-icon="pin">湖中都城</button>
+      <button class="surface chip" data-area="delta" data-icon="anchor">河口县</button>
+      <button class="surface chip" data-area="maya" data-icon="pyramid">玛雅地区</button>
+      <button class="surface chip" data-open="regions" data-icon="globe">地区<span data-icon="chevron"></span></button>
+    </div>
+    <button id="share" class="surface chip" data-open="share" data-icon="download" title="保存与导出"><span>保存与导出</span></button>
+  </header>
+  <div id="tools">
+    <div class="surface toolSet">
+      <button class="icon" id="full" data-icon="full" title="全屏"></button>
+      <button class="icon" id="ruler" data-icon="ruler" title="测量距离"></button>
+      <button class="icon" id="quiet" data-icon="eye" title="专注看图 (M)" aria-label="专注看图" aria-pressed="false"></button>
+    </div>
+    <button class="surface icon" id="locate" data-icon="target" title="回到当前站、地点或初始视野"></button>
+    <div class="surface zoom">
+      <button class="icon" id="plus" data-icon="plus" title="放大"></button>
+      <button class="icon" id="minus" data-icon="minus" title="缩小"></button>
+    </div>
+  </div>
+  <button class="surface chip" id="leaveQuiet" data-icon="shrink" hidden>显示工具</button>
+  <button class="surface" id="layers" data-open="layers" title="切换图层">
+    <canvas width="172" height="152" id="sample"></canvas>
+    <span data-icon="layers">图层</span>
+  </button>
+  <button id="signature" data-open="about" title="章节说明和数据来源"><span data-icon="book"></span><b>阿兹特克的永生者</b><span id="edition"></span></button>
+  <div id="foot">
+    <button id="coord" title="复制经纬度"></button>
+    <button id="attribution" data-open="about"></button>
+    <a id="onlineCredit" href="https://mapterhorn.com/attribution/" rel="noopener noreferrer" target="_blank" hidden>© Mapterhorn</a>
+    <span id="bar"><span id="scaleText"></span></span>
+  </div>
+  <div class="surface" id="travel" hidden></div>
+  <aside class="surface" id="drawer" aria-label="地图详情" hidden></aside>
+  <div class="surface" id="meter" hidden>
+    <span data-icon="ruler" class="blue"></span>
+    <span id="distance" aria-live="polite"></span>
+    <button class="icon" id="undo" data-icon="undo" title="撤销上一点"></button>
+    <button class="icon" id="resetMeasure" data-icon="delete" title="重新测量"></button>
+    <button class="icon" id="endMeasure" data-icon="close" title="退出测距"></button>
+  </div>
+  <div class="surface" id="depthBox" hidden>
+    <span data-icon="waves" class="blue"></span>
+    <div aria-live="polite"><b id="depthName"></b><small id="depthNote"></small></div>
+    <button class="icon" data-do="endDepth" data-icon="close" title="退出水深查询"></button>
+  </div>
+  <button id="retryData" class="surface chip" hidden>重新加载底图</button>
+  <div id="tip" role="status" hidden></div>
+  <div id="toast" role="status" hidden></div>
+</div>
