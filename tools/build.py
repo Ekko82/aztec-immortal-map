@@ -145,7 +145,8 @@ def build():
           '<title>'+title+'</title><style>'+text(SRC/'style.css')+'</style></head><body>\n')
     splash=text(SRC/'preview.html').replace('{{counts}}',counts).replace('{{version}}',str(data['version']))
     common=head+splash+'\n<template id="shell">'+text(SRC/'shell.html')+'</template>\n'
-    common+='<script type="application/x-atlas-deflate" id="data">'+payload(data)+'</script>\n'
+    encoded=payload(data)
+    common+='<script type="application/x-atlas-deflate" id="data">'+encoded+'</script>\n'
     common+='<script type="application/json" id="state">null</script>\n'
     tail='<script id="logic">(()=>{\n"use strict";\n'+js+'\n})();</script>\n</body></html>'
     # Only the website needs a preloaded first viewport. A portable copy
@@ -156,9 +157,19 @@ def build():
     offline=ROOT/'dist/aztec-immortal-map.html'
     offline.parent.mkdir(exist_ok=True)
     with web.open('w',encoding='utf8',newline='\n') as wp,offline.open('w',encoding='utf8',newline='\n') as op:
-        wp.write(common);op.write(common)
         remote={group:parts for group,parts in index.items() if parts[0][0] not in EMBED}
-        wp.write('<script type="application/x-atlas-deflate" id="packs">'+payload(remote)+'</script>\n')
+        manifest=payload(remote)
+        # Stream the first chapter cards before the much larger base map.
+        # The portable HTML and its no-script file preview stay unchanged.
+        total=len(encoded)+len(manifest)+sum(4*((size+2)//3) for members in index.values()
+            for key,size in members if key in EMBED or key in initial)
+        pos,r=next((i,r) for i,r in enumerate(data['routes']) if r.get('series')=='黑狼东征玛雅')
+        stops=[[data['P'][n]['t'],*e] for n,e in zip(r['pts'],r['episodes'])]
+        entry=(text(SRC/'entry.html').replace('{{total}}',str(total)).replace('{{version}}',str(data['version']))
+               .replace('{{counts}}',counts).replace('{{number}}',str(pos+1))
+               .replace('{{episodes}}',compact(stops).replace('<','\\u003c')))
+        wp.write(common.replace(splash,splash+entry,1));op.write(common)
+        wp.write('<script type="application/x-atlas-deflate" id="packs">'+manifest+'</script>\n')
         for k,b in assets(index):
             line='<script type="application/octet-stream" id="'+k+'">'+b64encode(b).decode()+'</script>\n'
             op.write(line)

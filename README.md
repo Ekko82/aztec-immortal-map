@@ -29,7 +29,7 @@
 
 ### 手机与离线使用
 
-iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-immortal-map/)，无需下载、登录或安装。页面按视野加载图块。聊天应用或系统文件预览有时无法运行交互地图。
+iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-immortal-map/)，无需另存文件、登录或安装。网络慢时，首页会显示已读取的地图数据比例。可点「等待时先读黑狼东征」，提前选择站点，地图就绪后自动接上。其他地区的图块按视野加载。聊天应用或系统文件预览有时无法运行交互地图。
 
 电脑可下载 [aztec-immortal-map.html](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html)，双击后用近期版本的浏览器打开。完整 HTML 已内嵌底图、路线、图层和程序，无需服务器、密钥或网络。切换到卫星或在线高程图层时才会向外部影像服务请求图块。仓库中的 `index.html` 供网站使用，单独保存这个文件会缺少图块。
 

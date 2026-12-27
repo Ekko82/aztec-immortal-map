@@ -525,7 +525,98 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
    <p style="margin-bottom:0">使用 iPhone 时，可以直接用 Safari 打开<a href="https://ekko82.github.io/aztec-immortal-map/" style="color:#1966c8">网页版地图</a>，无需下载文件。</p>
   </div>
  </div>
+</div><style>
+body:has(#reader-start:not([hidden])) #start-page{display:none!important}
+#reader-start{position:fixed;inset:0;z-index:22;background:linear-gradient(145deg,#dff1e2,#e6f3ef 47%,#d6ecfb);overflow:auto;padding:max(16px,env(safe-area-inset-top)) 15px max(16px,var(--safe));display:flex}
+#reader-start section{width:min(100%,398px);margin:auto;background:white;box-shadow:0 12px 36px #24463820;border:1px solid #deebe7;border-radius:23px;padding:24px}
+#reader-start header,#reader-start footer,#reader-start label{display:flex;align-items:center;gap:8px}
+#reader-start header{color:#137562;font-size:13px;font-weight:600}
+#reader-start h1{font-size:23px;line-height:1.4;letter-spacing:.01em;margin:12px 0 3px}
+#reader-start small{font-size:13px;color:#52687b;line-height:1.55}
+#reader-start label{margin:20px 0 8px;justify-content:space-between;font-size:13px;color:#3d5870}
+#reader-start output{color:var(--blue);font-weight:650;font-variant-numeric:tabular-nums}
+#reader-start progress{display:block;appearance:none;border:0;border-radius:6px;overflow:hidden;width:100%;height:6px;background:#e6edf3;accent-color:var(--blue);color:var(--blue)}
+#reader-start progress::-webkit-progress-bar{background:#e6edf3}
+#reader-start progress::-webkit-progress-value{background:var(--blue);border-radius:5px}
+#reader-start article{border-top:1px solid #e5ebef;margin-top:20px;padding-top:17px}
+#reader-start button{border-radius:22px;padding:0 15px;min-height:41px;font-size:14px;color:#135aba;background:#edf5ff;font-weight:600}
+#reader-start button:disabled{color:#8496a8;background:#f3f5f7}
+#reader-start button[data-begin]{margin-top:22px;width:100%;display:flex;gap:8px}
+#reader-start select{padding:9px 11px;color:#1c3957;background:#fff;border:1px solid #d5e1ef;border-radius:12px;width:100%;font:inherit;font-weight:600;font-size:16px;appearance:auto}
+#reader-start h2{font-size:15px;margin:0 0 10px}
+#reader-start .step-ch{display:block;color:#155bb6;font-weight:600;margin-top:10px;font-size:12px}
+#reader-start p{font-size:14px;line-height:1.7;margin:6px 0 14px;color:#263d54}
+#reader-start footer{justify-content:space-between}
+#reader-start footer small{font-variant-numeric:tabular-nums}
+#reader-start .resume{display:block;margin-top:14px;text-align:center;font-size:12px;color:#447164}
+@media(max-width:350px),(max-height:490px){#reader-start section{padding:16px}#reader-start h1{font-size:20px}#reader-start article{margin-top:13px;padding-top:12px}#reader-start label{margin-top:12px}}
+</style>
+<div id="reader-start" hidden>
+ <section aria-labelledby="startTitle">
+  <header><svg width="25" height="25" viewBox="0 0 32 32" aria-hidden="true"><path d="m2 8 9-4 10 4 9-4v20l-9 4-10-4-9 4z" fill="#cdeacb"/><path d="m11 4 10 4v20l-10-4z" fill="#9fcdf7"/><path fill="#cd3d35" d="M17 4a6 6 0 0 0-6 6c0 4 6 10 6 10s6-6 6-10a6 6 0 0 0-6-6"/><circle cx="17" cy="10" r="2.5" fill="white"/></svg>第 1790 章 · 互动地图</header>
+  <h1 id="startTitle">阿兹特克的永生者</h1>
+  <small>419 处地点　29 条路线　290 站</small>
+  <label for="entry-meter"><span>正在读取地图数据</span><output></output></label>
+  <progress id="entry-meter" max="3076300" value="0"></progress>
+  <button data-begin>等待时先读黑狼东征　›</button>
+  <article hidden>
+   <h2>黑狼东征 · 尤卡坦半岛</h2>
+   <select aria-label="选择黑狼东征站点"></select>
+   <small class="step-ch"></small>
+   <p></p>
+   <footer><button data-back>上一站</button><small></small><button data-next>下一站</button></footer>
+   <small class="resume">地图就绪后自动定位到这一站</small>
+  </article>
+ </section>
 </div>
+<script>
+(()=>{
+ const root=document.getElementById('reader-start'),original=document.getElementById('start-page');
+ const el=s=>root.querySelector(s),meter=el('progress'),current=new URLSearchParams(location.hash.slice(1));
+ const trips=[["大草原城","1132","西岸的普顿部族与王国结盟。黑狼向北追击尾羽武士时，队伍里已经有了普顿的仆从军。","西岸结盟"],["锦蛇城","1132、1439–1440","沿岸向北是锦蛇城。书中回望西岸时，城池已经毁坏。锦蛇氏族的头人后来仍以盟友身份参加了盐村的集会。","西岸战局"],["木棉城","1174–1177、1182","黑狼接连击败卡努尔的军队，一度打到木棉城下。伯塔德后来在城里召集各部，借玛雅潘王室复国的名义争取盟友。","兵临木棉城"],["盐村","1132、1182","卡努尔让出沿海通道，割让盐村等村落。黑狼在这里驻军，沿半岛西北角转向北岸。","西岸驻军"],["尾村","1184","军团在尾村扎营。黑狼派出十支队伍扫荡周围村落，把尾羽贵族赶向南面的石刻城和蒂霍城。","北岸扎营"],["石刻城","1202","石刻城失守后，黑狼处死尾羽氏族的祭司和贵族，强迫一千名投降的玛雅武士改宗。军团又从降兵中编练新营。","石刻城招降"],["尾村","1202–1203","古巴船队的消息传到石刻城。黑狼用两天赶回尾村，会见燕岛贵族燕湖，商议用内应袭取东岸港口。","回营议兵"],["莫托城","1203、1275","黑狼向东围住鹿虫氏族的莫托城，放走求援使者，等援军进入伏击圈。围城持续两个月，莫托城最终失守。","北岸围城"],["火盐村","1177、1275","奇金酋邦担心卡普尔吞并盐场，族长红鸟火盐主动求援。首批一千名王国士兵进驻火盐村，黑狼暂时绕开了切尔酋邦。","北岸分驻"],["埃卡布港","1358、1439","东岸三路同时出击。黑狼突袭埃卡布港，击败伊希氏族。王国直接控制港口和沙湖镇，通往古巴的海路由此打通。","东岸夺港"],["燕岛","1358、1439","另一路配合燕湖在岛上夺权。燕岛氏族归附后，王国借他们控制了燕岛和对岸的波利城。","燕岛政变"],["图鲁姆城邦","1358、1439–1440","第三路因内应泄密而失手，图鲁姆和谢尔哈仍在抵抗。黑狼一路招降、收编玛雅战士，兵力增至近两万，各地驻防却分走了半数核心兵力。","东岸受阻"]],route=29;
+ let step=current.get('route')===String(route)?Number(current.get('stop'))-1:0;
+ if(!Number.isInteger(step)||step<0||step>=trips.length)step=0;
+ // Only an explicit reading action may replace a shared place or itinerary.
+ const select=el('select'),start=el('[data-begin]'),back=el('[data-back]'),next=el('[data-next]');
+ trips.forEach(([name,,,title],i)=>select.add(new Option((i+1)+'　'+name+' · '+title,String(i))));
+ function show(i){
+  step=i;start.hidden=true;el('article').hidden=false;
+  select.value=String(i);back.disabled=i===0;next.disabled=i===trips.length-1;
+  el('.step-ch').textContent='第 '+trips[i][1]+' 章';
+  el('p').textContent=trips[i][2];el('footer small').textContent=(i+1)+' / '+trips.length;
+  const layers=current.get('route')===String(route)&&current.has('layers')?current.get('layers'):'clans';
+  history.replaceState(null,'','#route='+route+'&stop='+(i+1)+'&layers='+encodeURIComponent(layers));
+ }
+ if(location.hash&&current.get('route')!==String(route)&&current.get('area')!=='yucatan')start.hidden=true;
+ start.onclick=e=>{show(step);if(!e.detail)select.focus({preventScroll:true})};
+ back.onclick=()=>show(step-1);next.onclick=()=>show(step+1);select.onchange=()=>show(+select.value);
+ // Count only the encoded map blocks the HTML parser has actually received.
+ // Their length excludes markup, scripts, further map tiles and wire compression.
+ let scheduled=0;
+ function read(){
+  scheduled=0;
+  let n=0;
+  for(const s of document.scripts){
+   if(s.type==='application/octet-stream'||s.type.startsWith('application/x-atlas-')){
+    for(const child of s.childNodes)n+=child.length||0;
+   }
+  }
+  meter.value=n;
+  el('output').textContent=n?Math.floor(100*meter.position)+'%':'连接成功';
+  if(n>=meter.max)el('label span').textContent='正在绘制地图';
+ }
+ const watch=new MutationObserver(changes=>{
+  if(!original.isConnected){
+   watch.disconnect();clearTimeout(scheduled);root.remove();return;
+  }
+  // WebKit may defer animation frames until the document finishes streaming.
+  if(!scheduled&&changes.some(m=>!root.contains(m.target)))scheduled=setTimeout(read,60);
+ });
+ watch.observe(document.body,{subtree:true,childList:true,characterData:true});
+ root.hidden=false;read();
+})();
+</script>
+
 <template id="shell"><div id="atlas" aria-label="阿兹特克的永生者 · 历史地图">
   <canvas id="map" aria-hidden="true"></canvas>
   <canvas id="ink" tabindex="0" aria-label="交互地图，方向键移动，加减号缩放。也可通过搜索和剧情路线访问所有地点。"></canvas>
