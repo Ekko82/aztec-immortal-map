@@ -74,7 +74,7 @@ def routecheck(br,width,height,mobile=False):
             }""")
             check(ui[0]<=1 and ui[1]==str(id) and ui[2]==q['info'] and ui[3] and ui[4]==str(j),index,j,'travel UI',ui[0],ui[1])
             records.append([index,j,id,q['t'],round(t['view']['z'],3),len(names),len(t['stations']),max(t['lod'],default=0),t['pixels'],t['points']])
-        if index%5==0 or index==26:log(mobile_id,index+1,'routes',len(records),'stops',len(issues),'notes')
+        if index%5==0 or index+1==len(D['routes']):log(mobile_id,index+1,'routes',len(records),'stops',len(issues),'notes')
     js_press(p,'#travel [data-do=endRoute]')
     p.context.close()
     report=dict(device=mobile_id,screen=[width,height],points=len(records),routes=len(metrics),issues=issues,events=events,

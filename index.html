@@ -638,7 +638,17 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
 #reader-start article{border-top:1px solid #e5ebef;margin-top:20px;padding-top:17px}
 #reader-start button{border-radius:22px;padding:0 15px;min-height:41px;font-size:14px;color:#135aba;background:#edf5ff;font-weight:600}
 #reader-start button:disabled{color:#8496a8;background:#f3f5f7}
-#reader-start button[data-begin]{margin-top:19px;width:100%;padding:10px 14px;white-space:pre-line;line-height:1.55}
+#reader-start button[data-begin]{margin-top:10px;width:100%;padding:10px 14px;white-space:pre-line;line-height:1.55}
+#reader-start [data-lookup]{margin-top:18px}
+#reader-start input{width:100%;font:inherit;font-size:16px;border-radius:24px;border:1px solid #c9d9e6;padding:11px 15px;color:#163451;background:#fff}
+#reader-start input:focus{outline:2px solid #206ada;outline-offset:-2px}
+#reader-start input::placeholder{color:#5b7184;opacity:1}
+#reader-start [data-count]{display:block;margin:9px 3px 2px}
+#reader-start [data-results]{max-height:min(220px,30vh);overflow:auto;overscroll-behavior:contain}
+#reader-start [data-results] button{width:100%;display:block;text-align:left;background:transparent;border-radius:9px;padding:8px 5px;line-height:1.55}
+#reader-start [data-results] button+button{border-top:1px solid #e6edf3}
+#reader-start [data-results] button:hover,#reader-start [data-results] button:focus-visible{background:#edf5ff}
+#reader-start [data-results] small{display:block;font-size:12px;font-weight:400}
 #reader-start select{display:block;margin:7px 0;padding:9px 10px;color:#1c3957;background:#fff;border:1px solid #d5e1ef;border-radius:12px;width:100%;font:inherit;font-weight:600;font-size:16px;appearance:auto;text-overflow:ellipsis}
 #reader-start h2{font-size:15px;margin:0;display:flex;align-items:center;justify-content:space-between}
 #reader-start button[data-cancel]{background:none;min-height:34px;font-size:13px;padding:0 4px;font-weight:500}
@@ -656,6 +666,11 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
   <small>419 处地点　29 条路线　290 站</small>
   <label for="entry-meter"><span>正在读取地名、路线与水系</span><output></output></label>
   <progress id="entry-meter" max="1374616" value="0"></progress>
+  <div data-lookup>
+   <input type="search" autocomplete="off" enterkeyhint="search" maxlength="64" placeholder="按章号或站名预读，如 835、尾村" aria-label="按章号或站名预读">
+   <small data-count role="status" hidden></small>
+   <div data-results></div>
+  </div>
   <button data-begin hidden></button>
   <article hidden>
    <h2>逐站预读<button data-cancel>取消预读</button></h2>
@@ -674,13 +689,30 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
  // The same record supplies the finished map, including its offline export.
  const trips=JSON.parse(document.getElementById('shell').content.querySelector('#journeys').textContent);
  const pick=el('[data-trip]'),select=el('[data-stop]'),start=el('[data-begin]'),back=el('[data-back]'),next=el('[data-next]');
+ const lookup=el('[data-lookup]'),query=el('input'),count=el('[data-count]'),matches=el('[data-results]');
+ function chapterNumber(str){
+ let s=str.normalize('NFKC').replace(/\s/g,'').replace(/^(第|#)/,'').replace(/[章回]$/,'');
+ if(/^\d{1,2},\d{3}$/.test(s))s=s.replace(',','');
+ if(/^\d{1,5}$/.test(s))return +s;
+ if(!/^[零〇一二两三四五六七八九十百千]+$/.test(s))return -1;
+ let n=0,v=0;
+ for(const t of s.replaceAll('两','二').replaceAll('〇','零')){
+  const rank={'千':1000,'百':100,'十':10}[t];
+  if(rank){n+=(v||1)*rank;v=0}else v=v*10+'零一二三四五六七八九'.indexOf(t);
+ }
+ return n+v;
+}
  const ordinal=s=>/^[1-9]\d{0,4}$/.test(s)?Number(s)-1:-1;
- let source,first,positions,layers,step;
+ let source,first,positions,layers,step,offer;
  function reset(){
   source=location.hash;
   const q=new URLSearchParams(source.slice(1)),area=q.get('area'),chapter=q.get('chapter');
+  lookup.hidden=false;query.value='';count.hidden=true;matches.replaceChildren();
+  first=-1;offer=false;
   start.hidden=true;el('article').hidden=true;
   positions=trips.map(()=>-1);layers=q.get('layers');
+  pick.replaceChildren();
+  trips.forEach(([name],i)=>pick.add(new Option(name,String(i))));
   if(!source||area==='yucatan'){
    first=wolf;start.textContent='等待时先读黑狼东征　›';
   }else if(chapter){
@@ -692,6 +724,7 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
     return stops.findIndex(hit);
    });
    first=positions.findIndex(i=>i>=0);if(first<0)return;
+   positions.forEach((at,i)=>{if(at>=0)pick.options[i].text+=' · 本章'});
    start.textContent=trips[first][0]+'\n预读第 '+chapter+' 章 · '+trips[first][1][positions[first]][0]+'　›';
   }else{
    first=ordinal(q.get('route'));
@@ -701,9 +734,7 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
    positions[first]=i;
    start.textContent=trips[first][0]+'\n'+(stop?'预读第 '+(i+1)+' 站 · '+stop[0]:'从第一站预读')+'　›';
   }
-  start.hidden=false;
-  pick.replaceChildren();
-  trips.forEach(([name],i)=>pick.add(new Option(name+(chapter&&positions[i]>=0?' · 本章':''),String(i))));
+  offer=true;start.hidden=false;
  }
  // No shared fragment is changed until the reader chooses to start.
  function show(i){
@@ -715,22 +746,65 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
   const flags=r===first&&layers!=null?layers:r===wolf?'clans':'';
   history.replaceState(null,'','#route='+(r+1)+'&stop='+(i+1)+(flags?'&layers='+encodeURIComponent(flags):''));
  }
- function choose(r){
+ function choose(r,at=Math.max(0,positions[r])){
   pick.value=String(r);select.replaceChildren();
   const [,stops,turn]=trips[r];
   stops.forEach(([name,,,label],i)=>{
    const visit=label||(turn==null?'':i<turn?'去程':i===turn?'折返':'返航');
    select.add(new Option((i+1)+'　'+name+(visit?' · '+visit:''),String(i)));
   });
-  show(Math.max(0,positions[r]));
+  show(at);
  }
+ function begin(r,at){
+  if(at!==undefined){
+   positions.fill(-1);positions[r]=at;
+   trips.forEach(([name],i)=>pick.options[i].text=name);
+  }
+  lookup.hidden=start.hidden=true;el('article').hidden=false;choose(r,at);
+ }
+ // This early index contains only the 290 visits already needed for reading.
+ // Use text nodes so an unfinished query is never interpreted as markup.
+ function findVisits(){
+  const text=query.value.trim().normalize('NFKC'),n=chapterNumber(text);
+  matches.replaceChildren();count.hidden=!text;start.hidden=!!text||!offer;
+  if(!text)return;
+  const hits=[];
+  trips.forEach(([title,stops,turn],r)=>stops.forEach(([name,ch,,label],i)=>{
+   let rank;
+   if(n>=0){
+    const spans=(ch.match(/\d+(?:[-–]\d+)?/g)||[]).map(t=>t.split(/[-–]/).map(Number));
+    if(!spans.some(([a,b=a])=>a<=n&&n<=b))return;
+    rank=n===835&&turn!=null&&i===turn+1?0:spans.some(([a,b=a])=>a===n&&b===n)?1:2;
+   }else{
+    if(!name.includes(text))return;
+    rank=name===text?0:1;
+   }
+   const visit=label||(turn==null?'':i<turn?'去程':i===turn?'折返':'返航');
+   hits.push({r,i,rank,title,name,ch,visit});
+  }));
+  count.textContent=hits.length?'可预读 '+hits.length+' 站 · 选站后地图会自动定位':'未匹配到站次，地图加载后将继续搜索。';
+  for(const {r,i,title,name,ch,visit} of hits.sort((a,b)=>a.rank-b.rank)){
+   const button=document.createElement('button'),info=document.createElement('small');
+   button.dataset.visit=r+','+i;
+   button.textContent=name+' · 第 '+(i+1)+' 站'+(visit?' · '+visit:'');
+   info.textContent=title+' · 第 '+ch+' 章';button.append(info);
+   button.onclick=()=>begin(r,i);matches.append(button);
+  }
+  matches.scrollTop=0;
+ }
+ query.oninput=findVisits;
+ query.onkeydown=e=>{
+  if(e.key==='Enter'&&!e.isComposing&&matches.firstChild){
+   e.preventDefault();matches.firstChild.click();select.focus({preventScroll:true});
+  }
+ };
  start.onclick=e=>{
-  start.hidden=true;el('article').hidden=false;choose(first);
+  begin(first);
   if(!e.detail)select.focus({preventScroll:true});
  };
  el('[data-cancel]').onclick=()=>{
   history.replaceState(null,'',source||location.pathname+location.search);
-  reset();start.focus({preventScroll:true});
+  reset();(offer?start:query).focus({preventScroll:true});
  };
  pick.onchange=()=>choose(+pick.value);
  back.onclick=()=>show(step-1);next.onclick=()=>show(step+1);select.onchange=()=>show(+select.value);
@@ -754,7 +828,16 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
  const watch=new MutationObserver(changes=>{
   if(!original.isConnected){
    window.removeEventListener('hashchange',reset);
-   watch.disconnect();clearTimeout(scheduled);root.remove();return;
+   watch.disconnect();clearTimeout(scheduled);
+   // Keep in-progress input when the main map overtakes the preview.
+   const text=!lookup.hidden&&query.value.trim(),focus=document.activeElement===query;
+   root.remove();
+   if(text||focus){
+    const input=document.getElementById('search');
+    input.value=text||'';input.dispatchEvent(new Event('input'));
+    if(focus)input.focus({preventScroll:true});
+   }
+   return;
   }
   // WebKit may defer animation frames until the document finishes streaming.
   if(!scheduled&&changes.some(m=>!root.contains(m.target)))scheduled=setTimeout(read,60);

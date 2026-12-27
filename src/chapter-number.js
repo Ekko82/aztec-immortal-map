@@ -1,0 +1,12 @@
+function chapterNumber(str){
+ let s=str.normalize('NFKC').replace(/\s/g,'').replace(/^(第|#)/,'').replace(/[章回]$/,'');
+ if(/^\d{1,2},\d{3}$/.test(s))s=s.replace(',','');
+ if(/^\d{1,5}$/.test(s))return +s;
+ if(!/^[零〇一二两三四五六七八九十百千]+$/.test(s))return -1;
+ let n=0,v=0;
+ for(const t of s.replaceAll('两','二').replaceAll('〇','零')){
+  const rank={'千':1000,'百':100,'十':10}[t];
+  if(rank){n+=(v||1)*rank;v=0}else v=v*10+'零一二三四五六七八九'.indexOf(t);
+ }
+ return n+v;
+}

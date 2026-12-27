@@ -191,6 +191,8 @@ def build():
     js+='/* tiny-inflate 1.0.3\n'+text(vendor/'tiny-inflate.LICENSE')+'*/\n'
     js+='const atlasInflate=(()=>{\n'+text(vendor/'tiny-inflate.js').replace('module.exports = tinf_uncompress;','return tinf_uncompress;')+'\n})();\n'
     js+='\n'.join(text(SRC/(name+'.js')) for name in ['core','packs','mesh','depth','geo','labels','icons','credits','reader','ui','landmarks','territories','share','interaction'])
+    chapter_number=text(SRC/'chapter-number.js').rstrip()
+    js=js.replace('// @chapter-number',chapter_number)
     assert '</script' not in js.lower()
     counts=f"{len(data['P'])} 处地点　{len(data['routes'])} 条路线　{sum(len(r['pts']) for r in data['routes'])} 站"
     title='阿兹特克的永生者 · 交互式历史地图'
@@ -230,7 +232,8 @@ def build():
         total=len(encoded)+len(manifest)+sum(4*((size+2)//3) for members in index.values()
             for key,size in members if key in EMBED)
         pos,r=next((i,r) for i,r in enumerate(data['routes']) if r.get('series')=='黑狼东征玛雅')
-        entry=(text(SRC/'entry.html').replace('{{total}}',str(total)).replace('{{version}}',str(data['version']))
+        entry=(text(SRC/'entry.html').replace('// @chapter-number',chapter_number)
+               .replace('{{total}}',str(total)).replace('{{version}}',str(data['version']))
                .replace('{{counts}}',counts).replace('{{number}}',str(pos+1)))
         wp.write(common.replace('</template>\n','</template>\n'+entry,1));op.write(common)
         wp.write('<script type="application/x-atlas-deflate" id="packs">'+manifest+'</script>\n')

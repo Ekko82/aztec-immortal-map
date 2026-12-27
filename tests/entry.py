@@ -57,6 +57,60 @@ def check_picker(p,press):
     fragment('')
     press('[data-begin]')
 
+def handoff(br,url,phone):
+    p=br.new_page(viewport=dict(width=320,height=568) if phone else dict(width=1280,height=786),
+                  is_mobile=phone,has_touch=phone,reduced_motion='reduce')
+    p.add_init_script('window.__atlasProbe=f=>window.readAtlas=f')
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    Partial.advance.clear();Partial.release.set();Partial.terrain.set()
+    try:
+        p.goto(url+'#area=liao',wait_until='commit')
+        p.wait_for_function("document.getElementById('entry-meter')?.position>0",polling=100)
+        q=p.locator('#reader-start input')
+        q.fill('维雨')
+        assert '未匹配' in p.locator('#reader-start [data-count]').inner_text()
+        assert p.evaluate('location.hash')=='#area=liao'
+        assert not p.evaluate('!!window.readAtlas')
+        Partial.advance.set()
+        s=ready(p)
+        assert s['pane']=='search' and p.locator('#search').input_value()=='维雨'
+        assert p.locator('#drawer [data-district="feather"]').count()
+        assert abs(s['view']['x']-123.782)<1 and s['states']['route']==-1
+        assert p.evaluate("location.hash==='#area=liao' && document.activeElement.id==='search'")
+        assert not errors,errors
+        print('phone' if phone else 'desktop','unfinished search continued, original region retained')
+    finally:
+        Partial.advance.set();p.context.close()
+
+def early_lookup(p,press,tag,original):
+    root=p.locator('#reader-start')
+    query=root.locator('input')
+    hits=root.locator('[data-results] button')
+    for term in ['第八百三十五章','835','８３５']:
+        query.fill(term)
+        assert hits.count()==8 and hits.first.get_attribute('data-visit')=='27,23'
+        assert '返航' in hits.first.inner_text()
+        assert p.evaluate('location.hash')==original
+    p.screenshot(path=QA/f'entry-{tag}-lookup.png',scale='css',timeout=6000)
+    query.press('Enter')
+    assert p.evaluate('location.hash').startswith('#route=28&stop=24')
+    press('[data-cancel]')
+    assert p.evaluate('location.hash')==original
+    query.fill('尾村')
+    assert hits.evaluate_all('els=>els.map(x=>x.dataset.visit)')==['27,14','28,4','28,6']
+    assert '1184' in hits.nth(1).inner_text() and '1202' in hits.nth(2).inner_text()
+    assert root.locator('section').evaluate('e=>e.scrollWidth<=e.clientWidth')
+    press('[data-results] [data-visit="28,6"]')
+    assert p.evaluate('location.hash').startswith('#route=29&stop=7&layers=clans')
+    assert '1202' in root.locator('.step-ch').inner_text()
+    press('[data-cancel]')
+    assert p.evaluate('location.hash')==original
+    query.fill('1203')
+    assert root.locator('[data-visit="28,6"]').count()==1
+    query.fill('')
+    assert root.locator('[data-begin]').is_visible()
+
 def untouched(br,url):
     # Offering a chapter preview must not trade the reader's link for a route.
     p=br.new_page(reduced_motion='reduce')
@@ -106,7 +160,11 @@ def early(br,url,phone,east=False):
             label=p.locator('#reader-start [data-begin]').inner_text()
             assert ('第 26 站 · 埃卡布港' if east else '第 5 站 · 尾村') in label,label
         if not east:p.screenshot(path=QA/f'entry-{tag}.png',scale='css',timeout=6000)
-        press('[data-begin]')
+        if not east:early_lookup(p,press,tag,link)
+        if east:
+            p.locator('#reader-start input').fill('835')
+            press('[data-results] [data-visit="27,25"]')
+        else:press('[data-begin]')
         s=p.locator('#reader-start [data-stop]')
         assert p.locator('#reader-start [data-trip]').input_value()==str(route)
         assert s.input_value()==('25' if east else '4' if phone else '0')
@@ -179,6 +237,7 @@ if __name__=='__main__':
             br=pw.webkit.launch(headless=True) if phone else pw.chromium.launch(channel=os.environ.get('CHANNEL') or None,headless=True)
             try:
                 early(br,url,phone)
+                handoff(br,url,phone)
                 if phone:early(br,url,phone,east=True)
                 else:untouched(br,url)
             finally:br.close()
