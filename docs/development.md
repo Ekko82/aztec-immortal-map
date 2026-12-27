@@ -26,6 +26,7 @@ python -m http.server 8000 --bind 127.0.0.1
 - `data/territories.json` 保存三组示意范围、标签锚点、地点索引和来源。网址中的 `#district=feather` 用稳定的区域 ID。用 `#area=yucatan&layers=clans,polities` 显示两组图层，或用 `#route=29&stop=5&layers=clans` 恢复到尾村。图层值为 `clans`、`polities`、`peoples`。路线中的 `readingLinks` 指同时发生的战场间无方向的读图连线。
 - `data/navigation.json` 与 `data/guides.json` 保存堤道、陆路、航段及路线控制点。`tools/paths.py` 校验站序及引用。海面、山路和转运点为剧情示意线，不能直接当作船舶或行军轨迹。
   - 编辑海路时，在 `data/guides.json` 的对应路线中同步校对 `path` 折线、`marine` 的海段索引和 `access` 的接岸短线。短线由水面端点连到地点图钉。海路与溯河段共享的端点需要一起检查。用与打包相同的五位小数坐标对照原岸线和平滑后的显示岸线，避免取整后重新切入陆地。
+  - `retraces` 只处理同一条航线上两次方向相反的重合段。下标从零起，`first` 和 `back` 是两段路径，`turn` 指从哪一站起使用后一次的箭头。`points` 限定上一段末尾与下一段开头共有多少个点，省略表示整段重走。保存和缩放仍使用完整行程。
   - `tools/paths.py` 的常规检查不重绘这些海段，也不逐点判定水陆。修改后应放大看进出港弯道、往返共用站和接岸线。
 - `data/mobile/` 是图层索引，`data/pack-index.json` 记录资源名和长度，`data/packs/` 存放压缩图层。每包的文件名带内容摘要，便于浏览器复用未变动部分。用 `python tools/build.py --unpack-to work/tiles` 可取出独立分块。湖岸和海岸的编辑方法见 [GSHHG 说明](gshhg.md)。
 - 地形、海深和湖盆已经过制图处理。发行库提供三角网、解码器、渲染器和图层打包器。常规构建无需下载全球 DEM。完整的上游栅格档案及最初制备它们的环境未随仓库分发。
@@ -198,6 +199,7 @@ python tests/continuity.py
 python tests/guides.py
 python tests/rotation.py
 python tests/voyage.py
+python tests/retraces.py
 python tests/viewports.py
 python tests/scenes.py
 python tests/motion.py
@@ -221,6 +223,7 @@ python tests/motion.py
 
 数据来自无缓存本机服务器的响应体总大小，按十进制 MB 四舍五入。网页入口约 1.90 MB，单文件约 68.21 MB。单文件内嵌 10,055 个数据分块，对应网站的 345 个文件组，其中有在入口内直接读取的部分。13 种竖屏尺寸的默认打开范围仍对应原先 92 个首屏分块。
 
+- 1.3.3 在 Edge 与 WebKit 里分别检查东探五组重走的路段。`tests/retraces.py` 对每组取两个站次，观察同一近景中央箭头的朝向。第 31 站指向内陆，第 34 站指向海上。另查苍鹭河口和阿留申群岛近景，改用屏幕坐标绘制海岸描边，修正 WebKit 在急弯处产生的深色楔形。
 - 1.3.2 的 `tests/continuity.py` 在 Edge 中逐一比对预读页和完整地图的 480 个有行程记录的章号。优先取单章，再取覆盖该章的区间，第 835 章优先返航。两处首选站次不一致的章号从 24 个降为 0。这个数字衡量两种入口的选择是否一致，未逐章考订史实。
 - 同一测试在 Edge 和 WebKit 模拟触屏验证别名、同一地点的不同到访、独立收藏、返回原图、拖动后分享、黄淮切换年代与接续行程。还检查关闭临时现代对照后底图重绘，以及两处南极小岛的陆地读数。
 - 在 Edge 中逐项搜索 423 处地点，巡查遮挡和落点。旧编号保持不变。桌面和手机尺寸各遍历 29 条路线、290 个站次。同视野开关高亮时，普通地名集合一致。浮动行程卡可以收起，卡片下面仍绘有地名。

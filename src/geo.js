@@ -466,10 +466,12 @@ function renderMap(c,v,job){
   }
   resetTransform(c,v);
  }
- const mask=new Path2D();
+ const mask=new Path2D(),shore=new Path2D();
  for(const [rows,off] of land)if(rows?.[0]){
   const x=(off-v.l)*v.k,y=v.n*v.k;
-  mask.addPath(rows[0].p,new DOMMatrix([v.k,0,0,v.k,x,y]));
+  const matrix=new DOMMatrix([v.k,0,0,v.k,x,y]);
+  mask.addPath(rows[0].p,matrix);
+  shore.addPath(rows[0].edge||rows[0].p,matrix);
  }
  c.save();c.clip(mask,'evenodd');
  c.fillStyle=L.base==='plain'?'#f7f6ee':'#ecf1dd';c.fillRect(0,0,v.w,v.h);
@@ -517,12 +519,9 @@ function renderMap(c,v,job){
   }
  }
  c.restore();resetTransform(c,v);
- for(const [rows,off] of land)if(rows?.[0]){
-  worldTransform(c,v,off);
-  c.lineWidth=.78/v.k;c.strokeStyle='#70accc';
-  c.stroke(rows[0].edge||rows[0].p);
- }
- resetTransform(c,v);
+ // Stroke in screen space. At large scales WebKit can fill the
+ // interiors of bends when stroking a subpixel world-space outline.
+ c.lineWidth=.78;c.strokeStyle='#70accc';c.stroke(shore);
  if(L.base==='satellite'){
   imageTiles(c,v,online);
   c.save();c.clip(mask,'evenodd');

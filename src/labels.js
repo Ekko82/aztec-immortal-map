@@ -340,9 +340,16 @@ function routeOverlay(c,v,layout){
  if(links?.length)trail(c,v,links,true);
  const paths=legsFor(r,false);
  if(r.turn!=null){
+  // Opposite arrows on a retraced waterway can overlap or cancel.
+  // Trim only the duplicate copy in this frame. Keep the nonshared
+  // approaches, full itinerary and hit targets for both visits.
+  for(const {first,back,turn,points} of D.guides.routes[rid].retraces||[]){
+   if(leg>=turn)paths[first]=points?paths[first].slice(0,1-points):[];
+   else paths[back]=points?paths[back].slice(points-1):[];
+  }
   const draw=back=>{
    for(const broken of [false,true]){
-    const group=paths.filter((_,i)=>(i>=r.returnPath)===back&&r.dashed.includes(i)===broken);
+    const group=paths.filter((p,i)=>p.length>1&&(i>=r.returnPath)===back&&r.dashed.includes(i)===broken);
     if(group.length)trail(c,v,group,false,broken,back);
    }
   };

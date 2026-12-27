@@ -52,6 +52,17 @@ def check(story, nav, guides):
         for k, a, b in g['marine']:
             if not (0 <= k < len(parts) and 0 <= a < b <= len(parts[k])):
                 raise ValueError(f'Route {i}: invalid marine section')
+        # Show one arrow direction on a shared channel. The two legs must
+        # match exactly before suppressing any duplicated drawing.
+        for overlap in g.get('retraces', ()):
+            first, back, turn = (overlap[key] for key in ('first', 'back', 'turn'))
+            if not (0 <= first < back < len(parts) and 0 <= turn < len(r['pts'])):
+                raise ValueError(f'Route {i}: invalid retrace')
+            n = overlap.get('points', len(parts[first]))
+            a, b = parts[first], parts[back]
+            if not (2 <= n <= min(len(a), len(b))) or a[-n:] != b[:n][::-1] or (
+                    'points' not in overlap and len(a) != len(b)):
+                raise ValueError(f'Route {i}: diverging paths in retrace {first}/{back}')
         # A connector may link a riverbank or coastal approach to its place marker.
         access = {tuple(b): a for a, b in g['access']}
         track = iter(line)
@@ -177,8 +188,17 @@ def rebuild(story, nav, guides, na, sword):
     p[19] = [[-97.778, 22.255]] + section(panuco, panuco.length, at(panuco, 133)) + [133]
     for a, b in [(17, 14), (20, 19), (22, 5)]:
         p[a] = p[b][::-1]
-    for i in (1, 3, 5, 14, 17, 19, 20, 22):
-        routes[27]['path'][i] = [pin(points, k) if isinstance(k, int) else k for k in p[i]]
+    route = routes[27]
+    for i in (1, 3, 5, 19, 20, 22):
+        route['path'][i] = [pin(points, k) if isinstance(k, int) else k for k in p[i]]
+    # Keep stop 401 in the itinerary. Its label lies on a spit, so the
+    # two sea legs join the river at its first mapped network vertex.
+    river = p[14][1:]
+    route['path'][14], route['path'][17] = river, river[::-1]
+    route['path'][13][-1] = route['path'][18][0] = river[0]
+    marker = pin(points, 401)
+    route['access'] = [link for link in route['access'] if link[1] != marker]
+    route['access'].append([river[0], marker])
 
 
 def main():
