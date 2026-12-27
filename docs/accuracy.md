@@ -120,4 +120,16 @@
 
 图钉标的是读者推定的河口一带。航线和短虚线仅示意故事中的行进关系，无法据此确定获救村庄、古港码头或当时的水陆界线。
 
+### 水獭城与坦彭河口
+
+[水獭城](https://ekko82.github.io/aztec-immortal-map/#place=134)取今帕努科城为方位参照。坦彭河下游在低平的冲积平原上多次回弯，可对照[帕努科市风险图集](https://rmgir.proyectomesoamerica.org/PDFMunicipales/2011/vr_30123_AR_PANUCO.pdf#page=27)和 [INEGI 地理概览](https://www.inegi.org.mx/contenidos/app/mexicocifras/datos_geograficos/30/30123.pdf#page=3)。从城旁沿 HydroSHEDS v2 北美 RIV 顺流追踪，通向河口的 30 段首尾相接。图上支流随缩放分级，湖面会盖住穿湖的中心线。细线表示现代汇流路径，其中一些可能只有雨季有水。
+
+旧版城西北的湖面接近圆形，面积约 143 平方公里，误把马兰湖低地画成了一整片水面。将旧轮廓覆盖到 [ESA WorldCover 2021 v200](https://doi.org/10.5281/zenodo.7254221)，里面只有约 3.8% 的像元归为常年水体。当地有[干涸后重新蓄水的记录](https://oem.com.mx/elsoldesanluis/local/ebano-lluvias-revivieron-la-laguna-marland-seca-desde-2019-video-13388593)。新版只在[现代对照](https://ekko82.github.io/aztec-immortal-map/#landmark=laguna-marland)显示 2021 年分类中较大的十片明水。它们合计约 3.06 平方公里，不能据此推算古代或今天的水位。
+
+另重画了奇拉、普韦布洛维耶霍两片潟湖，补绘塔梅西河湖群。合计处理 17 片水面，保留 248 个内孔。用原图 10 米级分类提取轮廓，再做连通分析、取舍和简化。这个间距只适用于水面分类。水獭城附近的地形网格间距仍约 200 米，湖色按岸距变化，未取得实测水深。塔梅西河下游有[近现代筑堤调水](https://ponce.sdsu.edu/pmi_slrt_2004.pdf#page=11)的影响，天然潟湖在历史图上提供地理参照，岸线未复原到 15 世纪。
+
+[东探第 35 站](https://ekko82.github.io/aztec-immortal-map/#route=28&stop=35)往返共用一段河道。原入口直连线在显示岸线以内切过约 650 米的南岸。新线从两岸之间的水面进入，衔接河网。细河线在潮口水面边缘收住，避免来回越岸。城端留在河道上，另用约 980 米的短虚线连到城内标记。均为故事读图线。
+
+[王旗东巡第 2、3 站](https://ekko82.github.io/aztec-immortal-map/#route=25&stop=3)按两幅作者图调整。前三段约 106 公里，绕过阿尔瓦拉多潟湖的南岸。分别对打包岸线、显示时的圆滑岸线及湖面做相交检查，陆路没有穿越海面或潟湖。过河位置仅供辨认行进方向。
+
 现代常年水面与雨季洪泛范围不同。岩溶地区可能有地下水路。断续的短支流、天然内流终点和没有足够证据接往海岸的河口仍会保留原状。海岸接合只在局部有证据时处理，连接检查不等于所有河流都流向海洋。现代地表分类也可能保留规则的农田或林地形状。古湖岸、长堤、行军转运和航行曲线均为读图参考。

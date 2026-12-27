@@ -80,7 +80,7 @@ atlas.addEventListener('click',e=>{
  else if(d.bookmark)toggleBookmark(d.bookmark);
  else if(d.year)switchWaterEra(d.year);
  else if(d.waters)basinJump(d.waters);
- else if(d.figure)showFigure(d.figure);
+ else if(d.figure)showFigure(d.figure,false,false,d.part);
  else if(d.fitfig)locateFigure();
  else if(d.road!=null)showRoad(+d.road);
  else if(d.viewtheme)figureTheme(d.viewtheme);

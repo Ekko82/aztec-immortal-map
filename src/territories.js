@@ -12,7 +12,7 @@ const sideKey={
 const themeList=Object.keys(themes);
 // An author's page compares one period at a time. Leaving the page
 // restores the reader's own layer choices, including combinations.
-const themeOn=k=>figure?.compare?figure.compare===k:L[k];
+const themeOn=k=>figure?.compare&&!figure.regional?figure.compare===k:L[k];
 const enabledThemes=()=>themeList.filter(themeOn);
 const fieldColors=['#ac6a2e','#397785','#96587c','#5a6faa','#718334','#b7554d','#278968','#9666a9'];
 const languageColors=['#955486','#7555a1','#24786c','#886123','#5567a8','#ab5b37','#437d90'];

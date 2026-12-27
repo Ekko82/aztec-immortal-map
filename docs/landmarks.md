@@ -1,10 +1,23 @@
 # 山川与岛屿
 
-在地图菜单打开「山川与岛屿」，也可以搜索中文、当地拼法或别名。每张卡都列出依据。图层开关可以同时隐去这些参照名，423 处小说地点仍由各自的图层控制。
+在地图菜单打开「山川与岛屿」，也可以搜索中文、当地拼法或别名。每张卡都列出依据。图层开关可以同时隐去这些参照名，477 处小说地点与区域仍由各自的图层控制。
 
-**112 条地理参照**中，原有的 71 条涵盖中美洲的 20 个河名、不列颠哥伦比亚省的 16 个地名、铜河与西雅图附近的 22 处地貌、科尔多瓦一带的 8 座湖和五大湖区的 5 条水域说明。另补 41 处地名，详见[新增地理参照](#新增地理参照)。标注并不表示船队或军队曾经到访。译名便于中文读者辨认，位置以卡片所引的资料为准。完整字段和逐项链接见 [地名数据](../data/landmarks.json)。
+**118 条地理参照**中，原有的 71 条涵盖中美洲的 20 个河名、不列颠哥伦比亚省的 16 个地名、铜河与西雅图附近的 22 处地貌、科尔多瓦一带的 8 座湖和五大湖区的 5 条水域说明。后来另补 [41 处地名](#新增地理参照)和下列 6 处潟湖与湿地。标注并不表示船队或军队曾经到访。译名便于中文读者辨认，位置以卡片所引的资料为准。完整字段和逐项链接见 [地名数据](../data/landmarks.json)。
 
 [佩滕的河网](https://ekko82.github.io/aztec-immortal-map/#area=peten) · [神贝鱼港以北](https://ekko82.github.io/aztec-immortal-map/#area=hardy) · [铜河三角洲](https://ekko82.github.io/aztec-immortal-map/#area=glaciers) · [沿马德雷别哈河看下游](https://ekko82.github.io/aztec-immortal-map/#landmark=rio-madre-vieja&downstream=1)
+
+## 水獭城附近的湖泊和湿地
+
+从[水獭城](https://ekko82.github.io/aztec-immortal-map/#place=134)的地点卡可以逐一查看。按「返回水獭城」可回到原来的视野。各处名称和位置的依据也在卡片中。详见[水面和河口核验](accuracy.md#水獭城与坦彭河口)。
+
+| 上游至海口 | 阅读提示 |
+|---|---|
+| [马兰湖湿地](https://ekko82.github.io/aztec-immortal-map/#landmark=laguna-marland) | 城西北，临时进入现代对照，显示 2021 年残存水面。 |
+| [奇拉潟湖](https://ekko82.github.io/aztec-immortal-map/#landmark=laguna-chila) | 城东北，水量有季节变化。 |
+| [托尔图加潟湖](https://ekko82.github.io/aztec-immortal-map/#landmark=laguna-la-tortuga) | 塔梅西河湿地，位于奇拉以北。 |
+| [昌帕扬潟湖](https://ekko82.github.io/aztec-immortal-map/#landmark=laguna-champayan) | 塔梅西河北岸，近阿尔塔米拉。 |
+| [柴雷尔潟湖](https://ekko82.github.io/aztec-immortal-map/#landmark=laguna-el-chairel) | 坦皮科城西，水面受现代工程影响。 |
+| [普韦布洛维耶霍潟湖](https://ekko82.github.io/aztec-immortal-map/#landmark=laguna-pueblo-viejo) | 河口南岸，东北侧有水道连向帕努科河。 |
 
 ## 中美洲河名校核
 

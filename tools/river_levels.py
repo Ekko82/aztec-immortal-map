@@ -24,6 +24,12 @@ def divide(src,dest,window):
         if k=='-95_15':
             records=(p for t,l in records for p in distinguish(t,l))
         for tag,points in records:
+            # At Tampico the detailed coast already draws the open inlet.
+            # Stop at its first bank crossing, before the low-resolution RIV
+            # outlet crosses the banks again. The world map has no such inlet.
+            if tag==1004 and points[0]==(-978457,222068) and points[-1]==(-977877,222606):
+                stop=points.index((-978063,222549))
+                points=points[:stop+1]+[(-978062,222550)]
             if tag>=2000:tabasco+=1
             zoom=tag%100
             start,step=(3,5) if zoom<8 else (8,2) if zoom<10 else (10,1)

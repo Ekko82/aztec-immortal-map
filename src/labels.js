@@ -3,7 +3,7 @@
 const fontFamily='"Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif';
 const kindInfo={
  k:['王都','temple','red','#a03234'],p:['港口','anchor','teal','#0a706f'],d:['县域与卫所','square','ocean','#314976'],
- f:['要塞与战场','fort','gold','#764c2a'],s:['部落与村镇','hut','','#374c48'],m:['玛雅城镇','pyramid','violet','#6a4b86'],
+ a:['族群与区域','map','violet','#67507b'],f:['要塞与战场','fort','gold','#764c2a'],s:['部落与村镇','hut','','#374c48'],m:['玛雅城镇','pyramid','violet','#6a4b86'],
  c:['城市与聚落','city','','#283945'],b:['支线地点','pin','','#3c4e63'],h:['地形与地标','mountain','gold','#5f5946'],
  w:['河湖','waves','ocean','#17669c'],i:['岛屿','island','teal','#216460'],e:['海湾','waves','ocean','#146da7']
 };
@@ -66,7 +66,7 @@ function layoutLabels(c,v){
  grid.add([v.w-(small?285:470),v.h-23,v.w,v.h]);
  if(!quiet&&!v.footerHeight&&nearHuang(v))grid.add([0,small&&v.h>440?105:60,small?271:320,v.h<=440?112:small?157:125]);
  const featured=figure&&L.names?new Set(figure.points):null;
- const tight=tightClans(v);
+ const tight=compactGuide(v);
  if(figure&&pane==='figure'&&!v.footerHeight&&!quiet){
   const r=drawer.getBoundingClientRect();
   grid.add([r.left-4,r.top-4,r.right+4,r.bottom+4]);
@@ -117,7 +117,10 @@ function layoutLabels(c,v){
  // Reserve the circles of *all* sites on this reading page before
  // placing its first name. Otherwise a long name can obscure a neighbour.
  if(featured)for(const {i,x,y,city} of ranked){
-  if(featured.has(i))grid.add(box(x,y-(city?10:0),tight?16:23,city?44:tight?16:22));
+  if(featured.has(i)){
+   const w=tight&&figure.sections&&v.k<50?11:tight?16:23;
+   grid.add(box(x,y-(city?10:0),w,city?44:w));
+  }
  }
  let roadLabels=false;
  for(const it of ranked){
@@ -126,12 +129,12 @@ function layoutLabels(c,v){
    countyLabels(v,place,label,around);roadLabels=true;
   }
   const focus=featured?.has(i);
-  const r=city?11:sea?0:p.summit?5.5:major?5.1:k==='f'?4.9:k==='i'?4.25:3.65;
+  const r=tight&&focus&&figure.sections&&v.k<50?2.45:city?11:sea?0:p.summit?5.5:major?5.1:k==='f'?4.9:k==='i'?4.25:3.65;
   const sy=y-(city?13:0);
   let drawn=null,marker=null;
   const sz=tight&&focus?(major?13:12):city?(small?16:17.5):sea?(k==='e'?15:13):major?14.5:(v.z>=9.15?13.75:13);
   const color=p.summit?'#554337':kindInfo[k][3];
-  const title=label(p.label||p.t,p.summit?sz+.5:sz,city||major||p.summit||k==='e'?'650':'500',color,{id:i,water:sea});
+  const title=label((focus&&figure.names?.[i])||p.label||p.t,p.summit?sz+.5:sz,city||major||p.summit||k==='e'?'650':'500',color,{id:i,water:sea});
   if(!sea){
    const size=p.summit?(v.z<5.1?10.8:12):2*r+(crowded?8:4);
    const space=box(x,sy,city?24:size,city?29:size);
@@ -149,10 +152,12 @@ function layoutLabels(c,v){
    if(!focus)drawn=place(title,around(x,y,3,'osnef'),8,6);
   }
   if(focus){
-   const order=i===421?'fnsebdac':city?'nfesabcd':'efnsabcd';
+   const order=figure.sections?(i===421?'fnsebdac':y<v.h/2?'nsabefcd':'sncdefab'):i===421?'fnsebdac':city?'nfesabcd':'efnsabcd';
    const positions=(w,h)=>[13,27,47,68,89,112].flatMap((gap,n)=>
     around(x,sy,gap+(city?5:0),order)(w,h).map(q=>[...q,n]));
-   if(tight&&clanOffsets[i]){
+   const shore=figure.id==='cuba'&&figure.compare==='base'&&v.k<89;
+   if(shore)drawn=place(title,islandCaption(v,i,x,sy),4,3);
+   if(tight&&figure.id==='clans'&&clanOffsets[i]){
     const [dx,dy]=clanOffset(v,i);
     drawn=place(title,()=>[[x+dx,sy+dy]],5,4);
    }
@@ -162,7 +167,11 @@ function layoutLabels(c,v){
    if(tight&&!drawn)drawn=place(title,staggeredNames(x,sy),4,3);
    if(drawn){
     const [l,t,r,b]=drawn.rect,px=clamp(x,l,r),py=clamp(sy,t,b);
-    if(Math.hypot(px-x,py-sy)>(tight?12:21))drawn.leader=[x,y,px,py];
+    if(shore){
+     const dx=drawn.a-x,dy=drawn.b-sy;
+     const span=1-Math.min((r-l)/(2*Math.abs(dx)),(b-t)/(2*Math.abs(dy)));
+     if(Math.hypot(dx,dy)*span>10)drawn.leader=[x,y,x+dx*span,sy+dy*span];
+    }else if(Math.hypot(px-x,py-sy)>(tight?12:21))drawn.leader=[x,y,px,py];
    }
    if(badges.some(b=>Math.hypot(x-b.x,y-b.y)<10))marker=null;
   }
@@ -241,6 +250,9 @@ function marker(c,it){
   c.shadowColor='#61252359';c.shadowOffsetY=1.5;c.shadowBlur=3;
   c.fill(pinShape);c.shadowColor='transparent';c.stroke(pinShape);
   c.fillStyle='white';c.fill(temple);
+ }else if(k==='a'){
+  circ(c,0,0,r+1,'#855e9b','#fff',1.8);
+  circ(c,0,0,r*.38,'#fff');
  }else if(k==='d'){
   c.beginPath();c.roundRect(-r,-r,2*r,2*r,2);c.fillStyle='#405d8b';c.fill();
   c.strokeStyle='#fff';c.lineWidth=1.8;c.stroke();

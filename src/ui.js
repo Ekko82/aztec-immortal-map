@@ -196,6 +196,8 @@ function results(){
   if(!indexedChapters.includes(n))return out+'<div class="empty">本章暂无可靠记录。<br>点上方章号可跳到前后有记录的章节。</div>';
  }
  if(basin)out+=basin;
+ const guideFirst=maps&&islandQueries.has(q);
+ if(guideFirst)out+=maps;
  if(!basin&&!maps&&!fields.length&&!cs.length&&!items.length&&!as.length&&!rs.length&&!names.length)return out+'<div class="empty">'+(n>=0?'尚无本章的明确地点记录。<br>可尝试相邻章节或地名。':'没有匹配项。试试别名或较短的关键词。')+'</div>';
  if(exact)out+=refs;
  const fieldResults=rowGroup('政区与族群',fields.map(fieldRow).join(''));
@@ -211,7 +213,7 @@ function results(){
  out+=(priority?'':routeMatches)+rowGroup('地区',as.map(areaRow).join(''));
  if(!fieldsFirst)out+=fieldResults;
  if(!exact)out+=refs;
- if(n<0)out+=maps+cs.map(clueBox).join('');
+ if(n<0)out+=(guideFirst?'':maps)+cs.map(clueBox).join('');
  return out;
 }
 function menuHTML(){
@@ -244,7 +246,7 @@ function routeList(){
 }
 let kindFilter='all';
 function catalog(){
- const list=P.filter(p=>kindFilter==='all'||kindFilter==='new'&&p.index>=357||kindFilter===p.kind).sort((a,b)=>a.z-b.z);
+ const list=P.filter(p=>kindFilter==='all'||kindFilter==='new'&&p.index>=423||kindFilter===p.kind).sort((a,b)=>a.z-b.z);
  return head('地点索引',list.length+' 处 · 点击定位并查看相关章节')+
   '<div class="filters">'+Object.entries({all:['全部'],new:['本版新增'],...kindInfo}).map(([k,v])=>chip(v[0],'data-kind="'+k+'"',k===kindFilter)).join('')+'</div>'+
   '<div class="list">'+list.map(p=>spotRow(p)).join('')+'</div>';
@@ -378,11 +380,11 @@ function summitNote(p){
 }
 function spotHTML(id,small=false){
  const p=P[id], [kind]=kindInfo[p.kind];
- const approx=/推|水域/.test(p.basis), record=/历史地标|地理参照|当代参照/.test(p.basis);
+ const approx=/推|水域|图示/.test(p.basis), record=/历史地标|地理参照|当代参照/.test(p.basis);
  const rcount=routes.filter(r=>r.pts.includes(id)).length;
  const clues=D.clues.filter(q=>q[4].includes(id));
  const episode=small&&routes[rid]?.episodes?.[leg];
- const chapter=p.n?'第 '+chapterLinks(p.n)+' 章':'暂无逐章记录';
+ const chapter=p.n?'第 '+chapterLinks(p.n)+' 章':p.basis==='作者图示'?'见作者地图，暂未核实章节':'暂无逐章记录';
  const additional=p.aliases||p.geoid||clues.length;
  return '<article class="spot'+(!p.n&&!rcount?' contextPoint':'')+'" data-place="'+id+'">'+
   (episode?'<div class="episode"><b>'+icon('book')+' <span>'+esc(visitTitle(routes[rid],leg))+' · '+esc(p.t)+' · '+(episode[0]?'第 '+chapterLinks(episode[0])+' 章':'行程参照')+'</span></b>'+esc(episode[1])+'</div>':'')+

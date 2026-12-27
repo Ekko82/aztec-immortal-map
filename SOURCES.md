@@ -10,6 +10,12 @@
 - **黄河、淮河与漕运**　依据[《明史》卷八十三](https://zh.wikisource.org/zh-hans/明史/卷83)、[卷八十五](https://zh.wikisource.org/zh-hans/明史/卷85)、[卷八十七](https://zh.wikisource.org/zh-hans/明史/卷87)以及地方水利资料、海岸变化研究推绘。历史层选画部分支流，未使用现代三角洲外缘反推明代岸线。[逐段史料和画法](docs/huanghuai.md)
 - **北美地形题名**　[科罗拉多高原](https://www.nps.gov/articles/the-colorado-plateau.htm)、[落基山脉东缘](https://ngmdb.usgs.gov/docs/pamphlets/2407_t.pdf#page=4)、[大平原](https://pubs.usgs.gov/pp/1794/b/pp1794b.pdf)和[墨西哥湾沿岸平原](https://store.usgs.gov/assets/MOD/StoreFiles/Ecoregion/207232_la_front.pdf#page=1)用于辨认区域。题字位置不能代表边界。
 
+### 读者版 1.4 增补资料
+
+- 古巴本岛部名、周边岛屿和墨西哥高地城镇按[作者图集](https://www.bilibili.com/opus/740823477262483473)的图签与小说章节互校。现地核对沿用 GeoNames 的地名数据和所属许可，参考[古巴东部矿带研究](https://revistagi.geofisica.unam.mx/index.php/RGI/article/download/258/247/242#page=4)。争议位置与异名见[读图说明](docs/author.md)。
+- 水獭城附近的湖岸使用 [ESA WorldCover 10 m 2021 v200](https://doi.org/10.5281/zenodo.7254221) 的 N21W099，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 提取水面、筛选、简化和设色。原署名见下文。帕努科河沿用下列 HydroSHEDS v2 北美 RIV，近海接点与航迹按本图岸线调整。
+- 湖名和水陆核对参考 [INEGI 帕努科概览](https://www.inegi.org.mx/contenidos/app/mexicocifras/datos_geograficos/30/30123.pdf#page=3)、[墨西哥水产部门资料](https://www.imipas.gob.mx/portal/documentos/normateca/acuerdo-manejo-lisa-y-lebrancha.pdf#page=11)、[墨西哥岛屿名录](https://sig.conanp.gob.mx/storage/iin/Acuerdo_14_III_2022/catal_insular_terri_mexicano.pdf#page=140)及[塔梅西河湖群研究](https://ponce.sdsu.edu/pmi_slrt_2004.pdf#page=11)。[水面范围与局限](docs/accuracy.md#水獭城与坦彭河口)列出季节影响。
+
 ## 分享前请留意
 
 - 可用「非官方读者地图 · [github.com/Ekko82/aztec-immortal-map](https://github.com/Ekko82/aztec-immortal-map)」标明出处。分享图片请保留页脚，分发地图时请一并保留相关署名、许可及可编辑资料的获取方式。

@@ -185,20 +185,41 @@ def rebuild(story, nav, guides, na, sword):
     p[5] = section(tecolutla, dock, at(tecolutla, 399)) + [399]
     stop = offset(soto, at(soto, 136), soto.length, 136, .108)
     p[14] = [401] + section(soto, at(soto, 401), stop)
-    p[19] = [[-97.778, 22.255]] + section(panuco, panuco.length, at(panuco, 133)) + [133]
+    # Route 28 approaches Tampico through the visible inlet, then follows
+    # RIV upstream. These controls follow both banks of the map's coast
+    # layer, not an assertion of a historic course or a shipping channel.
+    tampico = [
+        [-97.77800, 22.25500], [-97.77894, 22.25546], [-97.77964, 22.25642],
+        [-97.78027, 22.25800], [-97.78085, 22.25932], [-97.78170, 22.26044],
+        [-97.78274, 22.26098], [-97.78377, 22.26112], [-97.78520, 22.26114],
+        [-97.78757, 22.26116], [-97.78835, 22.26083], [-97.78970, 22.26035],
+        [-97.79150, 22.26012], [-97.79272, 22.25985], [-97.79395, 22.25956],
+        [-97.79542, 22.25899], [-97.79680, 22.25852], [-97.79819, 22.25792],
+        [-97.80014, 22.25708], [-97.80173, 22.25615], [-97.80258, 22.25598],
+        [-97.80341, 22.25539], [-97.80432, 22.25526], [-97.80513, 22.25532],
+        [-97.80554, 22.25518], [-97.80580, 22.25504], [-97.80590, 22.25498],
+        [-97.80614, 22.25498], [-97.80630, 22.25490],
+    ]
+    channel = section(panuco, panuco.length, at(panuco, 133))
+    p[19] = tampico + channel[channel.index([-97.81292, 22.25181]):] + [133]
     for a, b in [(17, 14), (20, 19), (22, 5)]:
         p[a] = p[b][::-1]
     route = routes[27]
-    for i in (1, 3, 5, 19, 20, 22):
+    for i in (1, 3, 5, 22):
         route['path'][i] = [pin(points, k) if isinstance(k, int) else k for k in p[i]]
     # Keep stop 401 in the itinerary. Its label lies on a spit, so the
     # two sea legs join the river at its first mapped network vertex.
     river = p[14][1:]
     route['path'][14], route['path'][17] = river, river[::-1]
     route['path'][13][-1] = route['path'][18][0] = river[0]
-    marker = pin(points, 401)
-    route['access'] = [link for link in route['access'] if link[1] != marker]
-    route['access'].append([river[0], marker])
+    # Keep Pánuco's inland town pin as the visit. Stop the river leg at
+    # the nearest point on RIV and show the short approach separately.
+    river19 = p[19][:-1]
+    route['path'][19], route['path'][20] = river19, river19[::-1]
+    for place, bank in ((401, river[0]), (133, river19[-1])):
+        marker = pin(points, place)
+        route['access'] = [link for link in route['access'] if link[1] != marker]
+        route['access'].append([bank, marker])
 
 
 def main():

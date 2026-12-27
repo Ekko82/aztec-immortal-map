@@ -20,7 +20,7 @@ function aboutHTML(){
  '<p>红色水滴标出两座都城，方形标出县和卫所。湖名旁的 ¹ 表示书中的水域，同一时期的实际水面可能难以考证。</p>'+
  '<p>「历史地标」有史料或考古依据。「小说对应」按书中描述比对今地。「位置推定」和「区域推定」只标大致方位。势力色块表示活动范围，陆路与航线按地形推绘，虚线表示拟议路线、转运、接驳或尚有疑问的路段。</p>'+
  '<p>章号按正文标题整理，部分章节未能定位。第 1782 至 '+D.version+' 章只依据公开章名标注背景。今地名、行政界线与卫星影像可在「图层」中对照。地图仅供阅读，不能用于实地导航。</p>'+
- '<h2>与作者地图对读</h2><p>参考挥剑斩云梦 2022 年 12 月 18 日的'+ext(referenceURL,'作者地图整理帖')+'。菜单里的 17 幅导览按原帖顺序排列，金圈标出本幅涉及的地点。规划县道与进军箭头表示书中的联系和大致方向，未按示意图比例推算经纬度。'+ext(repo+'/blob/main/docs/author.md','各幅图的定位依据')+'。</p>'+
+ '<h2>与作者地图对读</h2><p>参考挥剑斩云梦 2022 年 12 月 18 日的'+ext(referenceURL,'作者地图整理帖')+'。菜单里有 17 幅读图导览，金圈标出本幅涉及的地点。古巴图可分区查看，部名依照作者图，未认定古代村址。规划县道与进军箭头表示书中的联系和大致方向，区域标记依据图中相对位置、正文和现代地理参照定位。'+ext(repo+'/blob/main/docs/author.md','各幅图的定位依据')+'。</p>'+
  '<h2>大明黄淮</h2><p>搜索「黄河」打开水系对照。1492–94 年北决、1495 年分流会淮、现代山东入海可以在同一视野切换。虚线示意河流和漕运方向，浅青色带提示海陆变迁，未复原某一年的潮线。'+ext(repo+'/blob/main/docs/huanghuai.md','史料与画法')+'。</p>'+
  '<h2>北航山名与地表</h2><p>山形图标旁标的是小说名。点开山峰可查现代山名、章节和命名线索。船队在海上望见的山峰不计入停靠港。天神渔峰与天神猎峰参考'+ext('https://natural-resources.canada.ca/maps-tools-publications/tools-applications/canadian-geographical-names-database','加拿大地名库')+'，天神祖峰参考'+ext('https://www.usgs.gov/us-board-on-geographic-names/what-geographic-names-information-system-gnis','美国地名信息系统')+'。火山位置参考'+ext('https://avo.alaska.edu/explore/locations','阿拉斯加火山观测站')+'，神高山只定位到阿特卡岛北部山群。</p>'+
  '<div class="northLegend">'+[['#f2f8fd','冰雪与冰川'],['#cbc7bf','裸岩与砾石'],['#d2cfad','苔原与草本'],['#9cbe9c','林地']].map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'</div>'+
@@ -54,6 +54,7 @@ function aboutHTML(){
  '<p>近景由 '+ext('https://doi.org/10.5270/ESA-c5d3d65','Copernicus DEM GLO-30 与 GLO-90')+' 生成，远景参考 '+ext('https://doi.org/10.25921/fd45-gt74','NOAA ETOPO 2022')+' 60 角秒数据。高程点组成三角网，用来绘制山影与等高线。标示的间距指当地南北方向最密的顶点间距，平缓地带会更稀疏，图上峰顶高程可能低于实测值。</p>'+
  '<p>本版增加金湾城、四蛇城局部约 54 米的近景，青年岛约 109 米。黄淮地区多为约 217 或 434 米，张秋、清口等局部和北美五大湖四处相连水道最细约 109 米。阿拉斯加北部、楚科奇、黑龙江与辽东东缘新增约 2.17 公里的区域地形，北美中西部部分地区约 4.34 公里。'+ext(repo+'/blob/main/docs/accuracy.md','各地最细间距')+'。</p>'+
  '<p>'+esc(copCredit(30))+'</p><p>'+esc(copCredit(90))+'</p>'+
+ '<p>水獭城附近的湖岸参考 2021 年卫星水面分类，包含季节变化和现代水利工程的影响。马兰湖残存水面只在现代对照中显示。帕努科河口的船迹表示进入河道的大致方向。</p>'+
  '<p>部分林地、冰雪、裸地和水面从 '+ext('https://esa-worldcover.org/en/data-access','ESA WorldCover 2021 v200')+' 提取、简化和重新设色，'+ext('https://doi.org/10.5281/zenodo.7254221','Zanaga et al. (2022)')+'，'+cc+'。'+forestCredit+'</p>'+
  '<p>区域植被也参考 '+ext('https://github.com/globalmaps/gm_lc_v3','GLCNMO 2013')+'。'+glcnmoCredit+'</p>'+
  '<p>环北极植被和冰川参考 Martha Raynolds 与 Donald Walker（2019）的 '+ext('https://doi.org/10.17632/c4xj5rv6kv.1','Raster Circumpolar Arctic Vegetation Map, v1')+'。原网格 1 公里，经类别合并、重投影和重新设色。该资料按 '+ext('https://creativecommons.org/licenses/by-nc/3.0/','CC BY-NC 3.0')+' 授权，<b>限非商业使用</b>。</p>'+

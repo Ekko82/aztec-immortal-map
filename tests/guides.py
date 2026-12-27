@@ -42,6 +42,53 @@ def visible(p,fig):
     assert p.locator('#drawer').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
     return s
 
+def island_guides(ctx,p,w,h):
+    # Names in the author's July map and subsequent story sites are distinct.
+    f=figures[-1]
+    assert f['id']=='cuba'
+    island=[i for name,ids in f['sections'][:3] for i in ids]
+    assert len(island)==len(set(island))==26
+    assert island+[151]==f['points'] and not {158,272}.intersection(island)
+    assert {places[i]['t'] for i in island} >= {'棕湾部','棕丘部','巴亚莫部','瓜塔部','林脊部','湖鸟部','原鸟部'}
+    assert f['names']['151']=='尤卡木部' and not places[next(i for i in island if places[i]['t']=='巴亚莫部')]['n']
+    assert enter(p,'古巴')['states']['figure']=='cuba'
+    for v in f['compareViews']:
+        key=v[0]
+        ids=v[3] if len(v)>3 else f['points']
+        tap(p,'#drawer [data-viewtheme="'+key+'"]')
+        s=visible(p,{**f,'points':ids})
+        assert s['states']['compare']==key
+        assert set(map(int,p.locator('#drawer [data-spot]').evaluate_all('bs=>bs.map(b=>b.dataset.spot)')))==set(ids)
+        if key=='islands':
+            link=copy_link(p)
+            assert 'figure=cuba' in link and 'compare=islands' in link
+            tap(p,'#drawer [data-do=close]')
+            q=open_map(ctx,link,w,h)
+            assert visible(q,{**f,'points':ids})['states']['compare']==key
+            q.close()
+        if key=='mines':
+            i=next(i for i in ids if places[i]['t']=='红镍土矿')
+            assert tap(p,f'#drawer [data-spot="{i}"]')['selection']=='红镍土矿'
+            back=tap(p,'#travel [data-do=previousPlace]')
+            assert back['states']['compare']==key
+            visible(p,{**f,'points':ids})
+    jump(p,'#route=28&stop=18')
+    tap(p,'#travel [data-figure=landfall]')
+    s=tap(p,'#drawer [data-viewtheme=crossing]')
+    assert s['states']['compare']=='crossing'
+    visible(p,{**figures[-2],'points':figures[-2]['compareViews'][1][3]})
+    assert progress(tap(p,'#drawer [data-do=resume]'))==(27,17,151)
+    jump(p,'#place=134')
+    s=tap(p,'#travel [data-landmark=laguna-marland]')
+    assert s['modern'] and not s['states']['layers']['modern']
+    s=tap(p,'#drawer [data-do=geoBack]')
+    assert s['selection']=='水獭城' and not s['modern']
+    jump(p,'#figure=lowlands')
+    a=tap(p,'#drawer [data-viewtheme=peoples]')
+    assert a['districts'] and not a['states']['layers']['peoples']
+    s=tap(p,'#drawer [data-viewtheme=base]')
+    assert not s['districts'] and a['view']==s['view']
+
 def guides(ctx,w,h):
     p=open_map(ctx,WEB,w,h)
     assert enter(p,'作者地图')['pane']=='figures'
@@ -124,6 +171,7 @@ def guides(ctx,w,h):
     assert '草树城' in p.locator('#drawer').inner_text()
     jump(p,'#chapter=1794')
     assert '李文彬' in p.locator('#drawer').inner_text()
+    island_guides(ctx,p,w,h)
     p.close()
     return shared
 
@@ -206,6 +254,8 @@ def run():
                     for layer in ['base','clans','polities']:
                         jump(p,'#figure=clans&compare='+layer)
                         visible(p,figures[-3])
+                    jump(p,'#figure=cuba')
+                    visible(p,figures[-1])
                     p.close()
                     print(engine,'cross-screen sharing, rotation and compact guide passed')
                 basin(ctx,w,h)

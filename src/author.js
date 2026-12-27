@@ -1,35 +1,40 @@
 // These are authored reading guides keyed to existing geography. The
 // published illustrations are linked, never bundled or used as map tiles.
 const referenceURL='https://www.bilibili.com/opus/740823477262483473';
-const figures=new Map(D.figures.map((f,i)=>[f.id,{...f,i}]));
+const figures=new Map(D.figures.map((f,i)=>[f.id,{...f,i,regional:!!f.compareViews?.some(t=>t[3])}]));
 let figure=null;
-const figureLink=(f,c='')=>'data-figure="'+f.id+'"'+c;
-const figureRow=f=>row(figureLink(f),'map',f.title,f.when+' · '+P[f.points[0]].t+'等 '+f.points.length+' 处','gold');
+const figureLink=(f,part='base')=>'data-figure="'+f.id+'"'+(part==='base'?'':' data-part="'+part+'"');
+const figureNames=(f,i)=>f.names?.[i]||P[i].t;
+const figurePart=(f,id)=>f.points.includes(id)||f.related?.includes(id)?'base':f.compareViews?.find(t=>t[3]?.includes(id))?.[0];
+const figureRow=(f,part='base')=>row(figureLink(f,part),'map',f.title,f.when+' · '+(f.sections?'本岛 26 部与周边诸岛':P[f.points[0]].t+'等 '+f.points.length+' 处'),'gold');
 const atlasShelf=()=>row('data-open="figures"','book','对照作者地图','从王都修路到初登古巴 · '+figures.size+' 幅导览','gold');
+const islandQueries=new Set(['古巴','古巴三十部','古巴地图','古巴部落','古巴诸部','古巴全岛','蛇岛地图','古巴三十部与蛇岛','部落分布','环岛']);
 function figureMatches(q){
  if(!q)return '';
  if(['作者','作者图','作者地图','地图整理','挥剑斩云梦','对照作者地图','图集'].includes(q))return rowGroup('图集',atlasShelf());
- const matches=[...figures.values()].filter(f=>normalize(f.title+' '+f.keys).includes(q));
- return matches.length?rowGroup('作者地图对照',matches.map(figureRow).join('')):'';
+ const site=P.find(p=>normalize(p.t)===q||normalize(p.label)===q);
+ const matches=[...figures.values()].filter(f=>normalize(f.title+' '+f.keys).includes(q)||site&&figurePart(f,site.index));
+ if(islandQueries.has(q))matches.sort((a,b)=>Number(b.id==='cuba')-Number(a.id==='cuba'));
+ return matches.length?rowGroup('作者地图对照',matches.map(f=>figureRow(f,site&&figurePart(f,site.index))).join('')):'';
 }
 function figureDirectory(){
  const list=[...figures.values()];
  return head('对照作者地图','挥剑斩云梦 · 2022 年 12 月 18 日图集')+
-  '<p class="fieldIntro">按原帖的 17 幅图分区阅读。地图独立绘制，金色圆圈标示本页地点，图中约位已在地点卡说明。'+
+  '<p class="fieldIntro">按地点与情节对读原帖中的 17 幅图。地图独立绘制，金色圆圈标示本页地点，图中约位已在地点卡说明。'+
   ext(referenceURL,'查看作者原帖')+'</p>'+
-  [...new Set(list.map(f=>f.group))].map(g=>rowGroup(g,list.filter(f=>f.group===g).map(figureRow).join(''))).join('');
+  [...new Set(list.map(f=>f.group))].map(g=>rowGroup(g,list.filter(f=>f.group===g).map(f=>figureRow(f)).join(''))).join('');
 }
 function pointFigures(id){
- const refs=[...figures.values()].filter(f=>f.points.includes(id));
+ const refs=[...figures.values()].filter(f=>figurePart(f,id));
  if(!refs.length)return '';
  return '<section class="localGeo"><h3>对照作者地图</h3><div class="wrap">'+
-  refs.map(f=>chip(f.title,figureLink(f))).join('')+'</div></section>';
+  refs.map(f=>chip(f.title,figureLink(f,figurePart(f,id)))).join('')+'</div></section>';
 }
 function figureAffiliation(f,id){
  return f.affiliations[id][f.compareViews.findIndex(v=>v[0]===f.compare)];
 }
 function figureSubtitle(f){
- const current=f.compare&&f.compare!=='base'?f.compareViews.find(t=>t[0]===f.compare)[1]:f.when;
+ const current=f.compare&&f.compare!=='base'?(f.regional?f.when+' · ':'')+f.compareViews.find(t=>t[0]===f.compare)[1]:f.when;
  return current+' · 作者地图对照';
 }
 function figureArticle(){
@@ -37,18 +42,22 @@ function figureArticle(){
  const step=(n,icon,title)=>ico(icon,title,figureLink(D.figures[(f.i+count+n)%count]));
  const item=id=>f.affiliations?
   '<button data-spot="'+id+'"><b>'+esc(figureAffiliation(f,id))+'</b> '+esc(P[id].t)+'</button>':
-  chip(P[id].t,'data-spot="'+id+'"');
- const compare=f.compareViews?'<div class="figureCompare" role="group" aria-label="同一视野对照">'+
-  f.compareViews.map(([key,text])=>'<button data-viewtheme="'+key+'" aria-pressed="'+(key===f.compare)+'">'+text+'</button>').join('')+
-  '</div><div class="compareNote" aria-live="polite">'+esc(f.compareViews.find(t=>t[0]===f.compare)[2])+'</div>':'';
+  chip(figureNames(f,id),'data-spot="'+id+'"');
+ const tabs=f.compareViews?'<div class="figureCompare" role="group" aria-label="'+(f.regional?'分区查看':'同一视野对照')+'">'+
+  f.compareViews.map(([key,text])=>'<button data-viewtheme="'+key+'" aria-pressed="'+(key===f.compare)+'">'+esc(text)+'</button>').join('')+'</div>':'';
+ const compare=f.compareViews?'<div class="compareNote" aria-live="polite">'+esc(f.compareViews.find(t=>t[0]===f.compare)[2])+'</div>':'';
+ const list=ids=>'<div class="'+(f.affiliations?'figurePairs':'wrap figPlaces')+'">'+ids.map(item).join('')+'</div>';
+ const groups=f.sections&&f.compare==='base'?f.sections.map(([name,ids])=>'<section class="figureBand"><h3>'+esc(name)+'</h3>'+list(ids)+'</section>').join(''):list(f.points);
  const route=f.route&&routes[f.route-1];
  const road=f.id==='roads',colors=road?'<i class="figLegend road"></i>规划县道':f.id==='gold-bay'?'<i class="figLegend war"></i>黑狼　<i class="figLegend help"></i>援军':f.id==='portage'?'<i class="figLegend road"></i>越岭转运':'';
  return '<div class="guideHeader">'+head(f.title,figureSubtitle(f))+
   '<div class="figDetail"><div class="figNav"><button data-open="figures">'+icon('grid')+'图集　'+pad2(f.i+1)+' / '+count+'</button>'+
-  '<button data-fitfig="1">'+icon('target')+'全览</button>'+step(-1,'left','上一幅')+step(1,'right','下一幅')+'</div></div></div>'+
-  '<article class="fieldDetail figDetail"><p>'+esc(f.note)+'</p>'+compare+'<div class="figKey"><i></i>'+(f.affiliations?'地名与对应势力或地区':'本图地点　')+colors+'</div>'+
+  '<button data-fitfig="1">'+icon('target')+'全览</button>'+step(-1,'left','上一幅')+step(1,'right','下一幅')+'</div>'+(f.regional?tabs:'')+'</div></div>'+
+  '<article class="fieldDetail figDetail">'+(f.regional?compare:'<p>'+esc(f.note)+'</p>'+tabs+compare)+
+  '<div class="figKey"><i></i>'+(f.regional?'金圈标出大致方位 · '+f.points.length+' 处':f.affiliations?'地名与对应势力或地区':'本图地点　')+colors+'</div>'+
   (road?'<div class="roadList">'+D.countyRoads.map((r,j)=>'<button data-road="'+j+'"><span><b>'+esc(r.name)+'</b><small>'+r.stops.map(i=>esc(P[i].t)).join(' → ')+'</small></span><span>'+r.li+' 里</span>'+icon('right')+'</button>').join('')+'</div>':'')+
-  '<div class="'+(f.affiliations?'figurePairs':'wrap figPlaces')+'">'+f.points.map(item).join('')+'</div>'+
+  groups+
+  (f.related?'<div class="guideRelated"><h3>周边参照</h3>'+list(f.related)+'</div>':'')+
   '<div class="wrap fieldActions">'+
   (route?'<button class="smallAction action" data-route="'+(f.route-1)+'"'+(f.stop?' data-start="'+(f.stop-1)+'"':'')+'>'+icon('route')+(f.stop?esc(route.title.split(' · ').at(-1))+' · 第 '+f.stop+' 站':'查看'+esc(route.title))+'</button>':'')+
   (f.chapter?'<button class="smallAction soft" data-chapter="'+f.chapter+'">'+icon('book')+'第 '+f.chapter+' 章</button>':'')+
@@ -66,7 +75,7 @@ function locateFigure(instant=false){
   drawer.querySelector('.roadNote')?.remove();
   drawer.scrollTop=0;
  }
- fitLine(bounds,instant);
+ fitLine(bounds,instant,f.sections&&f.compare==='base'&&sheet()?18:undefined);
 }
 function showFigure(id,instant=false,stay=false,compare='base',road=-1){
  const f=figures.get(id);if(!f)return;
@@ -74,7 +83,13 @@ function showFigure(id,instant=false,stay=false,compare='base',road=-1){
  if(!stay)trailViews.length=0;
  selected=-1;minimized=rid>=0;
  figure={...f};
- if(f.compareViews)figure.compare=f.compareViews.some(t=>t[0]===compare)?compare:'base';
+ if(f.compareViews){
+  const view=f.compareViews.find(t=>t[0]===compare)||f.compareViews[0];
+  figure.compare=view[0];
+  // A geographical subsection has its own sites and fits those coordinates.
+  // Other comparisons (Yucatán) intentionally keep the same camera.
+  if(view[3]){figure.points=view[3];delete figure.frame}
+ }
  if(id==='roads'&&Number.isInteger(road)&&D.countyRoads[road])figure.road=road;
  panel('figure');
  if(!stay){
@@ -103,6 +118,11 @@ function roadNote(index){
 function figureTheme(key){
  const view=figure?.compareViews?.find(t=>t[0]===key);
  if(!view)return;
+ if(figure.regional){
+  showFigure(figure.id,false,false,key);
+  drawer.querySelector('[data-viewtheme][aria-pressed=true]')?.focus({preventScroll:true});
+  return;
+ }
  figure.compare=key;
  drawer.querySelector('.guideHeader .panelTop small').textContent=figureSubtitle(figure);
  for(const el of drawer.querySelectorAll('[data-viewtheme]'))el.setAttribute('aria-pressed',String(el.dataset.viewtheme===key));
@@ -112,7 +132,9 @@ function figureTheme(key){
  invalidate();
 }
 function countyLabels(v,place,label,around){
- if((!L.county&&figure?.id!=='roads')||v.z<7.45)return;
+ // The author view also shows the outlying lake district. Keep the
+ // four mileages visible when the complete page fits on a phone.
+ if(figure?.id==='roads'?v.z<6.5:!L.county||v.z<7.45)return;
  for(const [i,r] of D.countyRoads.entries()){
   const t=label(r.li+' 里',11.8,'650','#874919',{road:i});
   const path=r.path.map(p=>xy(v,p));
@@ -124,9 +146,10 @@ function countyLabels(v,place,label,around){
   const slots=path.map(([x,y],j)=>[x,y,Math.abs(dist[j]-mid)]).filter(([x,y])=>inView(v,x,y,-4)).sort((a,b)=>a[2]-b[2]);
   const p=place(t,function*(w,h){
    for(const [x,y] of slots)yield [x,y];
-   for(const gap of [4,14,24]){
+   for(const gap of (figure?.id==='roads'?[4,14,24,38,54,72]:[4,14,24])){
     for(const [x,y] of slots)yield* around(x,y,gap,'nsfeabcd')(w,h);
    }
+   if(figure?.id==='roads'&&slots.length)yield* staggeredNames(...slots[0])();
   },12,9);
   if(p&&figure?.id==='roads'){
    const nearest=slots.reduce((a,b)=>Math.hypot(b[0]-p.a,b[1]-p.b)<Math.hypot(a[0]-p.a,a[1]-p.b)?b:a);
@@ -160,12 +183,59 @@ const clanOffsets={
  58:[26,30],415:[48,18],296:[16,-32],56:[31,1],54:[15,80],
  144:[3,36],145:[43,74]
 };
-const tightClans=v=>figure?.id==='clans'&&v.k<101;
+// Put the two coasts on separate sides of the island. Entries are preferred
+// screen offsets for three densities, in CSS pixels. Only the words move.
+// On rotation or a partial view the collision grid can still veto a slot.
+const cubaOffsets={
+ 441:[-30,-3,-30,-3,0,21], 440:[-17,-15,-24,-14,-33,0], 423:[-25,19,-18,19,0,43],
+ 424:[-12,42,-6,42,33,0], 425:[-18,-32,-18,-15,-33,0], 297:[-7,-45,0,-37,-41,-2],
+ 426:[-5,44,4,18,11,20], 439:[8,-22,2,-19,0,-21], 438:[2,-51,15,-23,0,-21],
+ 427:[-24,61,-33,17,0,42], 428:[-7,22,-7,33,-8,25], 152:[-9,42,0,40,-5,22],
+ 429:[6,26,7,24,11,25], 430:[11,-33,7,-17,0,-21], 437:[-6,-37,0,-18,0,-21],
+ 153:[13,-67,3,-55,-4,-21], 431:[-28,36,-17,15,-33,0], 271:[12,-18,4,-18,0,-32],
+ 432:[-29,48,-24,14,0,21], 435:[-5,35,-2,31,1,21], 436:[32,-45,-3,-18,-33,0],
+ 154:[8,49,0,40,0,22], 433:[13,28,3,19,12,19], 434:[22,14,30,0,33,0],
+ 156:[35,-9,0,-18,3,-21], 157:[41,-29,13,-47,-1,-33], 151:[-12,47,0,46,39,0]
+};
+// On very small displays spread the captions outwards from the same
+// geographical centre. Keep space between the two tiers of short names.
+const pocketCuba={
+ 441:[-137,-20],440:[-128,-51],423:[-132,5],424:[-115,28],
+ 425:[-84,-75],297:[-50,-98],426:[-66,14],439:[-36,-63],438:[4,-91],
+ 427:[-55,43],428:[-23,19],152:[-18,64],429:[9,39],430:[46,-88],
+ 437:[23,-59],153:[72,-65],431:[9,93],271:[76,-43],
+ 432:[41,65],435:[72,95],436:[99,-52],154:[93,64],
+ 433:[131,48],434:[141,28],156:[137,6],157:[108,-18],151:[-92,70]
+};
+function islandCaption(v,i,x,y){
+ const pair=cubaOffsets[i],j=v.k<33?0:v.k<47?2:4;
+ if(!pair)return ()=>[];
+ let a=x+pair[j],b=y+pair[j+1];
+ if(v.k<31&&pocketCuba[i]){
+  const [cx,cy]=xy(v,[-79.44,21.612]),[dx,dy]=pocketCuba[i];
+  const scale=Math.max(1,v.k/22.83);
+  a=cx+dx*scale;b=cy+dy*Math.min(1.16,scale);
+ }
+ return function*(w,h){
+  const l=w/2+5,u=v.w-l;
+  a=clamp(a,l,u);
+  yield [a,b];
+  // If the fallback font is wider, keep the search near the preferred
+  // caption before trying positions on the other side of the island.
+  for(let d=2;d<=18;d+=2){
+   for(let s=-d;s<=d;s+=2){
+    yield [a+s,b-d];yield [a+s,b+d];
+    if(Math.abs(s)<d){yield [a-d,b+s];yield [a+d,b+s]}
+   }
+  }
+ };
+}
+const compactGuide=v=>figure&&(figure.points.length>=13&&(v.k<105||v.w<960)||figure.sections&&v.k<96);
 let spareOffsets;
 function staggeredNames(x,y){
  if(!spareOffsets){
   spareOffsets=[];
-  for(let dy=-90;dy<=90;dy+=5)for(let dx=-108;dx<=108;dx+=6)
+  for(let dy=-128;dy<=128;dy+=4)for(let dx=-144;dx<=144;dx+=6)
    spareOffsets.push([dx,dy,dx*dx+dy*dy]);
   spareOffsets.sort((a,b)=>a[2]-b[2]);
  }
@@ -211,13 +281,13 @@ function drawReferenceInk(c,v,layout){
   direction(47,422,'#b94a3e',.13);direction(422,344,'#b94a3e',-.14);
   direction(347,345,'#7e56a4',.08);direction(348,346,'#7e56a4',-.12);
  }
- if(figure.id==='portage')direction(111,398,'#b96b28',.14);
+ if(figure.id==='portage')direction(figure.portageFrom,398,'#b96b28',.14);
  for(const t of layout.labels)if(t.leader){
   const [x,y,u,w]=t.leader;
   c.beginPath();c.moveTo(x,y);c.lineTo(u,w);
   c.strokeStyle='#fff';c.lineWidth=3.4;c.stroke();c.strokeStyle='#9c6a26';c.lineWidth=1.22;c.stroke();
  }
- const marked=[],radius=tightClans(v)?6.65:9.1;
+ const marked=[],radius=compactGuide(v)?(figure.sections&&v.k<50?4.45:6.65):9.1;
  for(const i of figure.points){
   const [x,y]=xy(v,P[i].co);
   if(marked.some(([u,w])=>Math.hypot(x-u,y-w)<radius*1.4))continue;

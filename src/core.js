@@ -160,7 +160,7 @@ function safeFrame(){
  const left=panel&&!sheet()?panel.offsetWidth+panel.offsetLeft+18:16;
  const top=H<=440||shortGuide()?70:compact()?116:84;
  const bottom=panel&&sheet()?panel.offsetHeight+(panel===travel?77:40):42;
- const right=shortGuide()?16:compact()?45:68;
+ const right=shortGuide()||pane==='figure'&&sheet()?16:compact()?45:68;
  const w=Math.max(75,W-left-right),h=Math.max(65,H-top-bottom);
  return {left,top,right,bottom,w,h,cx:left+w/2,cy:top+h/2};
 }
@@ -277,10 +277,10 @@ function fitRoute(r,instant=false){
  const coords=[...legsFor(r,L.spur).flat(),...r.pts.map(resolvePoint)];
  fitLine(coords,instant);
 }
-function fitLine(coords,instant=false){
+function fitLine(coords,instant=false,padding){
  const ax=coords[0][0], xs=coords.map(p=>near(p[0],ax)),ys=coords.map(p=>merc(p[1]));
  const l=Math.min(...xs),e=Math.max(...xs),s=Math.min(...ys),n=Math.max(...ys);
- const f=safeFrame(), pad=compact()?25:50;
+ const f=safeFrame(), pad=padding??(compact()?25:50);
  const k=Math.min(Math.max(50,f.w-2*pad)/Math.max(.003,e-l),Math.max(42,f.h-2*pad)/Math.max(.003,n-s));
  fly(aimed((l+e)/2,(s+n)/2,Math.min(12,Math.log2(k*360/256)),f),instant);
 }

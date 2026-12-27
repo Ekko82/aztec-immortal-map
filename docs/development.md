@@ -148,6 +148,26 @@ python tools/lake_shapes.py work/alaska
 
 将 `work/alaska/data/mobile` 的水面与湖盆分块叠加到 `work/tiles`，相应的层索引和 `great-lakes*.json` 按上述生成顺序更新到项目的 `data` 下。`tools/lake_shapes.py` 使用到湖岸的距离构造相对色阶，不输出测深米数。用 `python tools/build.py --pack-from work/tiles` 重新打包，核对 `tests/water.py`、`tests/landmarks.py` 和 `tests/scenes.py`。
 
+## 重建帕努科河下游湖面
+
+使用 NumPy、SciPy、Rasterio 和 Shapely 2。使用本地 [N21W099 分类栅格](https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N21W099_Map.tif) 时，将文件放入 work 目录，运行以下命令。
+
+~~~sh
+python tools/build.py --unpack-to work/tiles
+python tools/panuco_lakes.py work/ESA_WorldCover_10m_2021_v200_N21W099_Map.tif work/panuco
+~~~
+
+也可以用 requests、tifffile 和 imagecodecs 按范围读取所需的原始像元。下面两步与上面的第二条命令任选一组。
+
+~~~sh
+python tools/fetch_cover.py work/N21W099.npz
+python tools/panuco_lakes.py work/N21W099.npz work/panuco
+~~~
+
+检查 work/panuco/panuco-check.json。输出的 data/mobile/water 与 data/mobile/basin 中，分块放入 work/tiles 下面各自的同名目录，两个 index.json 放入项目 data/mobile 的同名目录。重新运行 tools/build.py 的 --pack-from work/tiles 模式。重建依靠原有水环编号，工具会核对版本和附加环。每个新盆地都保留所属图层，马兰湖仅在现代对照显示。修改盆地后要重新检查手机首屏分块。
+
+古巴与初登古巴两页各自的 compareViews 中，第四项若存在，列出这一分区的地点下标。切换时按这些点自动取景。族群和政区的比较不设第四项，保持固定视野。names 保存本幅特有的题名，related 仅列出用于对读的周边参照。图钉位置只在 story.json 中维护，文字避让的像素偏移另在 src/author.js 中调整。
+
 ## 从上游河网重制
 
 此步骤适合修改河道的维护者。先查阅[各项原始许可](../SOURCES.md)，另备足够空间存放原始数据库和工作文件。需要 Python 包 `numpy shapely scipy pyshp rasterio scikit-image requests pyogrio pyarrow`。读取北美 GDB 已用 pyogrio 0.13、Shapely 2 和 NumPy 2 验证。
@@ -206,6 +226,28 @@ python tests/motion.py
 ```
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，按上文先解包、再用 `--pack-from` 重新分组，最后运行 `python tests/web.py`。
+
+### 读者版 1.4.0 的验收记录
+
+网站入口 1,981,076 字节，离线文件 68,293,176 字节。全图有 10,060 个数据分块，按 345 组封装。13 种竖屏尺寸的默认视野共需 96 块。表中为每个网址在独立浏览器上下文中从本地构建读取的 HTML 和分块总大小，按十进制 MB 计算，未计网络压缩或缓存复用。
+
+| 打开的区域 | WebKit 390 × 844 | Edge 1440 × 876 |
+|---|---:|---:|
+| 默认地图 | 2.98 MB | 7.75 MB |
+| 辽东 | 3.32 MB | 4.39 MB |
+| 王国修路图 | 7.37 MB | 7.04 MB |
+| 尤卡坦 1494 战局 | 4.13 MB | 4.45 MB |
+| 古巴三十部 | 3.56 MB | 4.67 MB |
+| 初登古巴 | 3.12 MB | 3.23 MB |
+| 水獭城 | 3.32 MB | 3.73 MB |
+| 东探第 35 站 | 3.32 MB | 3.73 MB |
+| 弘治八年黄淮水系 | 2.96 MB | 4.16 MB |
+| 世界全图 | 6.13 MB | 6.24 MB |
+
+- Edge 检查 477 处地点的搜索、卡片、图钉、图块和水陆异常。桌面与手机尺寸各走 29 条路线、290 站次。逐站比较路线高亮前后的普通地名。另检查 118 张地理卡和 67 张政区与族群卡，覆盖重访、关闭图层及行程恢复。
+- 离线打开 17 幅导览和 13 个分区或对比视图，在 320 × 568、390 × 844、1320 × 824 逐一检查地点文字、点按位置和面板宽度。首层导览有 305 个金圈关联，重复地点分幅计算。另测古巴分区分享、王国四条道路的里程、1489 年和 1494 年的氏族对读、现代湿地的临时切换、章节搜索和返回当前站。以上均为浏览器测试，未在 iPhone 实机验收。
+- 导出宽 4096、6144 像素的 PNG 并解码。保存含进度的 HTML，断网重开后能继续下一站。河网重建与发布路径一致。第 25 条路线对照水面检查，东探在水獭城的折返共用河线。
+- 离线 Edge 测试中，默认拖动、滚轮缩放、近景拖动的帧间隔第 95 百分位分别为 8.3、12.5、4.3 毫秒。默认拖动和行程动画各出现一帧超过 50 毫秒。四段测试前后，渲染进程常驻约 311 到 435 MiB，JavaScript 已用堆约 13 到 17 MiB。数据仅反映本机环境。
 
 ### 读者版 1.3 系列的验收记录
 
