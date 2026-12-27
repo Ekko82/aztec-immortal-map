@@ -53,6 +53,8 @@ def test(engine,web,compact,quick=False):
         assert s['states']['route']==-1 and not s['stations']
         assert all(u.startswith((web,'data:','blob:')) for u in urls)
         assert s['tiles']>0
+        if compact:
+            assert not [u for u in urls if '/data/packs/' in u],urls
         page.screenshot(path=QA/(engine_name+'-start.png'),scale='css')
         s=goto('#area=valley')
         assert s['states']['route']==-1 and abs(s['view']['x']+99)<.5

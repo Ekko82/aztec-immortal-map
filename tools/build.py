@@ -143,6 +143,10 @@ def build():
     common+='<script type="application/x-atlas-deflate" id="data">'+payload(data)+'</script>\n'
     common+='<script type="application/json" id="state">null</script>\n'
     tail='<script id="logic">(()=>{\n"use strict";\n'+js+'\n})();</script>\n</body></html>'
+    # Only the website needs a preloaded first viewport. A portable copy
+    # already addresses every data block locally, without a website cache.
+    initial=set(jread(DATA/'initial-keys.json'))
+    local_tail=''.join(line for line in tail.splitlines(keepends=True) if not line.rstrip().endswith('// @site'))
     web=ROOT/'index.html'
     offline=ROOT/'dist/aztec-immortal-map.html'
     offline.parent.mkdir(exist_ok=True)
@@ -154,7 +158,9 @@ def build():
             line='<script type="application/octet-stream" id="'+k+'">'+b64encode(b).decode()+'</script>\n'
             op.write(line)
             if k in EMBED:wp.write(line)
-        wp.write(tail);op.write(tail)
+            elif k in initial:
+                wp.write('<script type="application/x-atlas-first" id="first_'+k+'">'+b64encode(b).decode()+'</script>\n')
+        wp.write(tail);op.write(local_tail)
     print(counts,len(keys),'blocks')
     for p in (web,offline):print(p.name,p.stat().st_size,'bytes')
 if __name__=='__main__':

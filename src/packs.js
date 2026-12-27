@@ -49,13 +49,18 @@ async function getGroup(name){
  pendingGroups.set(name,request);
  try{return await request}finally{pendingGroups.delete(name)}
 }
+// Only Pages includes a phone's entire starting viewport. These blocks // @site
+// remain in the full pack index for the user's portable download. // @site
+const firstView=new Map(all('script[type="application/x-atlas-first"]').map(el=>[el.id.slice(6),bytes(el.id)])); // @site
 function groupBlock(key){
+ if(firstView.has(originalKey(key)))return firstView.get(originalKey(key)); // @site
  const info=locations.get(originalKey(key));
  if(!info)return null;
  const [name,off,n]=info;
  return cachedGroup(name)?.subarray(off,off+n)||null;
 }
 async function loadBlock(key){
+ if(firstView.has(originalKey(key)))return firstView.get(originalKey(key)); // @site
  const info=locations.get(originalKey(key));
  if(!info)return null;
  const [name,off,n]=info;
