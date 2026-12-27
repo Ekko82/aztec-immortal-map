@@ -53,6 +53,17 @@ def test(p):
     land=readings(p,islands)
     assert all('陆地' in title for title,_ in land),land
     print('Four bays and six islands passed', [v[0] for v in bay_values],flush=True)
+    channels=[[-83.07919,42.306715],[-84.491985,46.463485],[-84.201015,46.353635],[-84.100265,46.34598]]
+    ch=readings(p,channels)
+    for (label,note),river in zip(ch,['底特律河']+['圣玛丽斯河']*3):
+        assert label.startswith(river) and 'USGS' in note and '米' not in label,(label,note)
+    preserved=readings(p,[[-84.619,45.866],[-83.161,42.144]])
+    assert all('陆地' in label for label,_ in preserved),preserved
+    strait=readings(p,[[-84.65465,45.83354],[-84.53351,45.83354]]+
+        [[x,y] for y in [45.81242,45.80538,45.79833] for x in [-84.78,-84.77,-84.761]])
+    assert all('NOAA' in note for _,note in strait),strait
+    assert '35 米' in strait[0][0] and '50 米' in strait[1][0],strait
+    print('Both connecting rivers, two islands and 11 points in the strait passed',flush=True)
     p.keyboard.press('d')
     p.mouse.click(*project(s,*points[0]))
     p.wait_for_function("document.getElementById('depthName').innerText.includes('苏必利尔湖')")

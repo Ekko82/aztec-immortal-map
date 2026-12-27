@@ -21,10 +21,42 @@ python -m http.server 8000 --bind 127.0.0.1
 
 - `src/` 保存界面、绘制、按需加载、交互与导出逻辑。网页和独立文件共用同一套代码。网页只加载当前地区需要的包，下载带进度的 HTML 时会取回整套资源。
 - `data/story.json` 保存地点、章号和站序。地点及路线数组下标也用于旧版本的阅读进度，请保留已有下标，在末尾添加新记录。
+- `episodes` 与各路线的 `pts` 逐项对应。同一地点的去程和回程可以有不同章号与摘要。构建时 `journeys` 先到达浏览器，地图与预读共用这一份文字。网站链接支持 `#chapter=835`。阅读进度从同一来源的旧版本迁入，书签另存于当前浏览器。书签不写入分享链接与导出的地图。
+- `data/landmarks.json` 用稳定的地貌 ID，独立于剧情序号。试用 `#landmark=eyak-lake` 和 `#route=29&stop=7&landmark=rio-madre-vieja&downstream=1`。进入现代专属卡片只临时开启对照。关卡片时保留读者原先的图层偏好。
 - `data/territories.json` 保存三组示意范围、标签锚点、地点索引和来源。网址中的 `#district=feather` 用稳定的区域 ID。用 `#area=yucatan&layers=clans,polities` 显示两组图层，或用 `#route=29&stop=5&layers=clans` 恢复到尾村。图层值为 `clans`、`polities`、`peoples`。路线中的 `readingLinks` 指同时发生的战场间无方向的读图连线。
 - `data/navigation.json` 与 `data/guides.json` 保存堤道、陆路、航段及路线控制点。`tools/paths.py` 校验站序及引用。海面、山路和转运点为剧情示意线，不能直接当作船舶或行军轨迹。
 - `data/mobile/` 是图层索引，`data/pack-index.json` 记录资源名和长度，`data/packs/` 存放压缩图层。每包的文件名带内容摘要，便于浏览器复用未变动部分。用 `python tools/build.py --unpack-to work/tiles` 可取出独立分块。湖岸和海岸的编辑方法见 [GSHHG 说明](gshhg.md)。
 - 地形、海深和湖盆已经过制图处理。发行库提供三角网、解码器、渲染器和图层打包器。常规构建无需下载全球 DEM。完整的上游栅格档案及最初制备它们的环境未随仓库分发。
+
+## 重制局部高程
+
+运行 `python tests/terrain.py` 可直接检查图包。它核对新增/重制分块的采样密度与源产品，并从压缩块解出共边，逐点比较高度、林木覆盖与地表类别。
+
+复现此次高程加工需要 NumPy、SciPy 与 Rasterio。原始 DEM 按 [清单](../data/terrain-detail.json) 中的 `inputs` 与 `coarseHalos` 准备。使用 [Copernicus DEM](https://registry.opendata.aws/copernicus-dem/) 的未重投影 GeoTIFF，以西南角和产品编号命名，例如 `N19W102-30.tif`。126°W 附近的 217 米层沿用 GLO-90 边缘数据，更近的层级采用 GLO-30。
+
+将 [WorldCover 2021 v200](https://esa-worldcover.org/en/data-access) Map 层以 3° 网格西南角命名后放入 `work/cover`，如 `N60W147.tif`。使用范围由 `Sources.cover` 指定。另准备 [GLCNMO 2013](https://github.com/globalmaps/gm_lc_v3) 西北、东北两个半球的原网格，分别作为 `--west` 和 `--east`。更换 WorldCover 版本时请选用空缓存目录。
+
+```sh
+python tools/build.py --unpack-to work/tiles
+python tools/terrain_detail.py --dem work/dem --cover work/cover --west work/nw.tif --east work/ne.tif --cache work/cover-cache --output work/tiles/mesh
+```
+
+工具只生成清单中的 416 块。它在输出目录写入局部 `index.json`，不要用它覆盖全图索引。更换地形输入后，在工作副本中按西南角经度、纬度和跨度三个字段替换相应记录。下列命令在项目根目录执行。
+
+```python
+import json
+from pathlib import Path
+
+index = Path("data/mobile/mesh/index.json")
+part = json.loads(Path("work/tiles/mesh/index.json").read_bytes())
+rows = json.loads(index.read_bytes())
+edits = {tuple(r[:3]): r for r in part}
+assert edits.keys() <= {tuple(r[:3]) for r in rows}
+rows = [edits.get(tuple(r[:3]), r) for r in rows]
+index.write_text(json.dumps(rows, separators=(",", ":")) + "\n", encoding="utf8")
+```
+
+随后运行 `python tools/build.py --pack-from work/tiles` 和 `python tests/terrain.py`。只想核对已发布输入的重建结果时，直接比较二进制分块即可。
 
 ## 重制五大湖水深
 
@@ -38,6 +70,36 @@ python tests/water.py
 ```
 
 `data/great-lakes.json` 保存网格与统计。打包器从中写出五个独立的 `survey` 图包。网页只在浏览相应区域或下载完整地图时加载它们。单文件版包含全部图包。更改网格后需重新打包。
+
+## 重制水域和下游追踪线
+
+普通维护可直接从当前图包重新生成追踪线。脚本校验河段编号和整数接点，保留原折线的分段信息。改过河线排序、海岸或地名点时需重新核对 [12 条路径](downstream.md)。
+
+```sh
+python tools/build.py --unpack-to work/tiles
+python tools/downstream.py work/tiles data/downstream.json
+python tools/rivers_check.py --base work/tiles
+python tools/build.py
+python tests/downstream.py
+```
+
+下列操作专供复现 1.1 到 1.2 的水面改绘。需要 NumPy、Shapely 2.1 以上、Rasterio、SciPy 和 Requests。先在 [v1.1.0](https://github.com/Ekko82/aztec-immortal-map/tree/v1.1.0) 的工作副本用当时的构建器解包，把所得的图层目录放到当前项目的 `work/v11-tiles`。以下三步使用同一输出位置，按顺序准备概览、圣劳伦斯河和湖际水道。
+
+```sh
+python tools/great_lakes_channels.py work/v11-tiles work/channels
+python tools/saint_lawrence.py work/v11-tiles work/channels work/lawrence-plus.json.gz
+python tools/great_lakes_shores.py work/v11-tiles work/channels work/nhd
+python tools/great_lakes.py work/great-lakes --data work/channels
+```
+
+`work/channels` 的目录结构与 `data` 相同。将其 `mobile` 下的二进制增量叠加到一份解包副本 `work/tiles`，保留未改变的图层。再以 NHD、GNIS 和 WorldCover 校核科尔多瓦湖面。
+
+```sh
+python tools/alaska_lakes.py work/cover/N60W147.tif work/alaska work/alaska-cache --tiles work/tiles
+python tools/lake_shapes.py work/alaska
+```
+
+将 `work/alaska/data/mobile` 的水面与湖盆分块叠加到 `work/tiles`，相应的层索引和 `great-lakes*.json` 按上述生成顺序更新到项目的 `data` 下。`tools/lake_shapes.py` 使用到湖岸的距离构造相对色阶，不输出测深米数。用 `python tools/build.py --pack-from work/tiles` 重新打包，核对 `tests/water.py`、`tests/landmarks.py` 和 `tests/scenes.py`。
 
 ## 从上游河网重制
 
@@ -79,6 +141,13 @@ python tests/places.py
 python tests/interaction.py
 python tests/territories.py
 python tests/water.py
+python tests/elevation.py
+python tests/terrain.py
+python tests/landmarks.py
+python tests/downstream.py
+python tests/bookmarks.py
+python tests/chapter_check.py
+python tests/reader_check.py
 python tests/voyage.py
 python tests/viewports.py
 python tests/scenes.py
@@ -86,6 +155,14 @@ python tests/motion.py
 ```
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，重新构建并运行 `python tests/web.py`。
+
+### 读者版 1.2 的验收记录
+
+- 离线地图在 Edge 中逐个搜索 419 个地点，检查可见性、布局和控制台。桌面与手机窗口各走完 29 条路线、290 次到站，逐条比较同一视野的地名。没有检测到因路线高亮消失的地名、遮住操作区的站号或解码错误。另测了 105 种布局组合。这些检查不能替代逐地史料考证。
+- Windows WebKit 的触屏模拟和桌面浏览器都打开了 71 张地貌卡、67 张政区或族群卡与 12 条下游追踪线。逐个打开 15 张地点卡中的 41 个地理链接并返回，另检查了汇口跳转、关闭临时现代对照、章号搜索、书签、返回尾村第 7 站、保存和分享。未在实体 iPhone 上运行。
+- 在本机测试站点打开默认首页，390 × 844、两倍像素比的 WebKit 只读取约 3.14 MB HTML，桌面 Chromium 请求 30 项、合计约 7.89 MB。按解码后的文件字节统计，网络压缩和缓存会改变实际传输量。流式测试在入口文档尚未传完时已能选站、搜索和拖动。另模拟图包停止响应，重试后缺失分块数为零。
+- 已将网页版另存完整 HTML，再断网打开，并实际导出、解码 4,096 及 6,144 像素宽的 PNG。419 点巡检末次常驻图像缓存约 28.5 MiB，仅代表图像缓存，不是浏览器进程总内存。
+- [地形和水面核查](accuracy.md)记录了分辨率、缺测范围与现代地理的局限。[章节整理](chapters.md)说明了哪些情节只有标题线索。
 
 ### 读者版 1.1 的验收记录
 

@@ -25,7 +25,7 @@ function setBase(name){
 }
 function perform(key){
  switch(key){
-  case 'close':input.blur();closePanel();break;
+  case 'close':input.blur();dismissPanel();break;
   case 'endRoute':endRoute();break;
   case 'next':advance(1);break;
   case 'prev':advance(-1);break;
@@ -40,6 +40,15 @@ function perform(key){
   case 'related':panel('related');break;
   case 'measure':startMeasure();break;
   case 'soundings':beginDepth();break;
+  case 'probePlace':if(selected>=0)beginDepth(P[selected].co);break;
+  case 'focusLandmark':focusLandmark();break;
+  case 'geoBack':if(landmarkOrigin)previousPlace(landmarkOrigin);break;
+  case 'traceRiver':traceRiver();break;
+  case 'reachStart':focusLandmark();break;
+  case 'reachEnd':if(reach){const [lon,lat]=reach.line.at(-1);fly(aimed(lon,merc(lat),11.8))}break;
+  case 'reachFit':if(reach)fitLine(reach.line);break;
+  case 'intoRiver':if(reach?.into)inspectLandmark(reach.into,false,false,true);break;
+  case 'lakeShape':if(landmark?.basin)beginDepth([landmark.lon,landmark.lat],landmark);break;
   case 'endDepth':endDepth();break;
   case 'noThemes':for(const k of themeList)L[k]=false;closePanel();invalidate();break;
   case 'fromHere':startMeasure(P[selected].co);break;
@@ -48,6 +57,7 @@ function perform(key){
   case 'save':try{localStorage.setItem(storageKey,JSON.stringify(cardState()));panel('share');toast('此浏览器已保存当前阅读进度')}catch{toast('当前浏览器不允许保存本地状态，可下载 HTML 副本。')}break;
   case 'restore':if(restore(readLocal()))toast('已恢复阅读进度');break;
   case 'copyLink':copyReaderLink();break;
+  case 'copyChapter':copyReaderLink(readerURL+'#chapter='+chapterNumber(input.value));break;
   case 'html':downloadHTML();break;
   case 'png':downloadPNG(D.mesh&&compact()?2048:4096);break;
   case 'bigpng':downloadPNG(D.mesh&&compact()?4096:6144);break;
@@ -57,11 +67,17 @@ atlas.addEventListener('click',e=>{
  const b=e.target.closest('button');
  if(!b||b.disabled)return;
  const d=b.dataset;
+ if(pane==='search'&&(d.route!=null||d.visit||d.spot!=null||d.district||d.chapter||d.do==='close')){
+  const n=chapterNumber(input.value);
+  if(n>0&&n<=D.version)recentChapter=n;
+ }
  if(d.open){
   if(d.open==='routes')family=-1;
   if(d.open==='catalog')kindFilter='all';
-  panel(d.open===pane?'':d.open);
+  if(d.open===pane)dismissPanel();else panel(d.open);
  }else if(d.do)perform(d.do);
+ else if(d.bookmark)toggleBookmark(d.bookmark);
+ else if(d.landmark)inspectLandmark(d.landmark);
  else if(d.switch)switchLayer(d.switch);
  else if(d.topic){districtTopic=d.topic;panel('territories',true)}
  else if(d.tour)fieldTour(d.tour);
@@ -74,11 +90,13 @@ atlas.addEventListener('click',e=>{
  }
  else if(d.base)setBase(d.base);
  else if(d.area)jump(d.area);
+ else if(d.chapter)openChapter(+d.chapter);
+ else if(d.visit)selectRoute(...d.visit.split(',').map(Number));
  else if(d.query){search(d.query);input.focus({preventScroll:true})}
  else if(d.kind){kindFilter=d.kind;panel('catalog')}
  else if(d.family){family=+d.family;panel('routes')}
  else if(d.leg!=null)moveToStation(+d.leg);
- else if(d.spot!=null)showSpot(+d.spot);
+ else if(d.spot!=null)showSpot(+d.spot,!!b.closest('.nearby,.fieldDetail,.bookmarks'));
  else if(d.route!=null)selectRoute(+d.route,d.start!=null?+d.start:pane==='related'?visitIndex(routes[+d.route],selected,-1):-1);
 });
 travel.addEventListener('change',e=>{if(e.target.id==='steps')moveToStation(+e.target.value)});
@@ -88,10 +106,10 @@ input.addEventListener('input',()=>search(input.value));
 input.addEventListener('keydown',e=>{
  if(e.isComposing)return;
  if(e.key==='Enter'){
-  const first=drawer.querySelector('[data-spot],[data-route],[data-area],[data-district]');
+  const first=drawer.querySelector('[data-spot],[data-route],[data-landmark],[data-area],[data-district]');
   if(first&&input.value.trim()){e.preventDefault();first.click()}
  }
- if(e.key==='ArrowDown'){e.preventDefault();drawer.querySelector('[data-spot],[data-route],[data-query],[data-area],[data-district]')?.focus()}
+ if(e.key==='ArrowDown'){e.preventDefault();drawer.querySelector('[data-spot],[data-route],[data-query],[data-landmark],[data-area],[data-district]')?.focus()}
 });
 $('find').onclick=()=>{if(pane!=='search')search(input.value);input.focus({preventScroll:true})};
 $('erase').onclick=()=>{search('');input.focus({preventScroll:true})};
@@ -102,6 +120,7 @@ $('endMeasure').onclick=()=>finishMeasure();
 $('plus').onclick=()=>zoomTo(1,safeFrame().cx,safeFrame().cy);
 $('minus').onclick=()=>zoomTo(-1,safeFrame().cx,safeFrame().cy);
 $('locate').onclick=()=>{
+ if(landmark&&pane==='landmark'){if(reach)fitLine(reach.line);else focusLandmark();return}
  endDepth();pause();closePanel();
  if(rid>=0)resume();else if(selected>=0)focus(selected);else region('mexico');
 };
@@ -130,7 +149,7 @@ document.addEventListener('keydown',e=>{
   readingMode(false);if(e.key==='Escape')return;
  }
  if(e.key==='Escape'){
-  if(pane){input.blur();closePanel()}else if(measure)finishMeasure();else if(soundings)endDepth();
+  if(pane){input.blur();dismissPanel()}else if(measure)finishMeasure();else if(soundings)endDepth();
   else if(playing){pause();renderCard()}else if(selected>=0&&(rid<0||routes[rid].pts[leg]!==selected))unselect();
   else if(rid>=0)endRoute();
   return;
@@ -145,7 +164,7 @@ document.addEventListener('keydown',e=>{
  }
 });
 // Pointer capture allows continuous drags starting on a label, and two-finger scaling.
-const pointers=new Map();
+const pointers=new Map(),tapWindow=300;
 let anchor=null,velocity=[0,0],lastMove=0,touchTime=0,touchXY=null,tapTimeout=0,hoverFrame=0,lastTouch=-1000;
 function centroid(){
  const p=[...pointers.values()],a=p[0],b=p[1]||a;
@@ -156,10 +175,14 @@ function startGesture(used=false){
  anchor={x,y,d,moved:used,z:v.z,wx:v.l+x/v.k,wy:v.n-y/v.k,lx:x,ly:y};
  velocity=[0,0];lastMove=performance.now();
 }
-function cancelTap(){clearTimeout(tapTimeout);tapTimeout=0}
+function cancelTap(){clearTimeout(tapTimeout);tapTimeout=0;touchXY=null}
+// A button or a mode change supersedes a tap waiting for a second finger press.
+atlas.addEventListener('pointerdown',e=>{if(e.target!==ink)cancelTap()},true);
+document.addEventListener('keydown',cancelTap,true);
+window.addEventListener('hashchange',cancelTap);
 function hover(x,y){
  pointerXY=[x,y];if(hoverFrame)return;
- hoverFrame=requestAnimationFrame(()=>{
+ hoverFrame=nextPaint(()=>{
   hoverFrame=0;
   if(!pointerXY||pointers.size)return;
   const [px,py]=pointerXY;
@@ -167,9 +190,12 @@ function hover(x,y){
   lastPos=geoAt(v,px,py);$('coord').textContent=coords(lastPos);
   ink.style.cursor=h?'pointer':'grab';
   $('tip').hidden=quiet||!h;
-  if(h&&hoverKey!==(h.territory||h.id)){
-   hoverKey=h.territory||h.id;
-   if(h.territory){
+  if(h&&hoverKey!==(h.territory||h.landmark||h.id)){
+   hoverKey=h.territory||h.landmark||h.id;
+   if(h.landmark){
+    const f=landmarks.get(h.landmark);
+    $('tip').textContent=f.name+'　'+f.en+' · 地理参照';
+   }else if(h.territory){
     const f=districtById.get(h.territory);
     $('tip').textContent=f.title+'　'+themes[f.layer][0]+' · 点击查看';
    }else{
@@ -184,6 +210,7 @@ function mapClick(x,y,touch=false){
  if(soundings){depthPoint=geoAt(screenCamera(),x,y);depthVersion=-1;updateSounding();return}
  if(measure){taps.push(geoAt(screenCamera(),x,y));meterInfo();return}
  const h=hitAt(x,y,touch);
+ if(h?.landmark){if(quiet)readingMode(false);inspectLandmark(h.landmark);return}
  if(h?.territory){if(quiet)readingMode(false);inspectField(h.territory,h.at,true);return}
  if(h){if(quiet)readingMode(false);if(h.leg>=0)moveToStation(h.leg);else showSpot(h.id);return}
  if(quiet)return;
@@ -196,8 +223,15 @@ ink.addEventListener('pointerdown',e=>{
  if(document.activeElement===input)input.blur();
  ink.focus({preventScroll:true});stopMotion();$('tip').hidden=true;
  ink.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(pointers.size>1)cancelTap();
+ const second=e.pointerType!=='mouse'&&touchXY&&performance.now()-touchTime<tapWindow&&
+  Math.hypot(e.clientX-touchXY[0],e.clientY-touchXY[1])<26;
+ if(pointers.size>1||second||e.pointerType==='mouse')cancelTap();
+ else if(touchXY){
+  // Two distant taps can be two successive measurements.
+  const [x,y]=touchXY;cancelTap();if(measure)mapClick(x,y,true);
+ }
  startGesture(pointers.size>1);
+ anchor.second=second;
 });
 ink.addEventListener('pointermove',e=>{
  if(!pointers.has(e.pointerId)){
@@ -225,26 +259,26 @@ function coast(){
  function step(t){
   const u=clamp((t-start)/310,0,1),move=(1-(1-u)**3)*95/k;
   cam=limit({x:old.x-dx*move,y:old.y+dy*move,z:old.z});
-  if(u<1)anim=requestAnimationFrame(step);else {quick=false;anim=0}
+  if(u<1)anim=nextPaint(step);else {quick=false;anim=0}
   invalidate();
  }
- anim=requestAnimationFrame(step);
+ anim=nextPaint(step);
 }
 function endGesture(e){
  if(!pointers.has(e.pointerId))return;
  pointers.delete(e.pointerId);
  if(pointers.size){startGesture(true);return}
- const moved=anchor.moved;
+ const {moved,second}=anchor;
  anchor=null;panActive=false;invalidate();
- if(e.type==='pointercancel')return;
+ if(e.type==='pointercancel'){cancelTap();return}
  if(moved){coast();return}
  const x=e.clientX,y=e.clientY;
  if(e.pointerType!=='mouse'){
   const now=performance.now();lastTouch=now;
-  if(touchXY&&now-touchTime<300&&Math.hypot(x-touchXY[0],y-touchXY[1])<26){
-   cancelTap();touchTime=0;zoomTo(1,x,y);
+  if(second){
+   zoomTo(1,x,y);
   }else{
-   touchTime=now;touchXY=[x,y];tapTimeout=setTimeout(()=>mapClick(x,y,true),250);
+   touchTime=now;touchXY=[x,y];tapTimeout=setTimeout(()=>{cancelTap();mapClick(x,y,true)},tapWindow);
   }
  }else if(measure)mapClick(x,y);
  else{cancelTap();tapTimeout=setTimeout(()=>mapClick(x,y),155)}
@@ -264,9 +298,10 @@ ink.addEventListener('wheel',e=>{
  const delta=clamp(-e.deltaY*mult*(e.ctrlKey?.015:.0029),-1.3,1.3);
  if(delta)zoomTo(delta,e.clientX,e.clientY);
 },{passive:false});
-window.addEventListener('resize',()=>{stopMotion();resize();markHeight()});
-new ResizeObserver(markHeight).observe(travel);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){pause();renderCard()}});
+window.addEventListener('resize',()=>{cancelTap();stopMotion();resize();markHeight()});
+const panelResize=new ResizeObserver(markHeight);
+panelResize.observe(travel);panelResize.observe(drawer);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelTap();if(playing){pause();renderCard()}}});
 window.addEventListener('pagehide',()=>{for(const [key,controller] of running)if(key.startsWith('net:'))controller.abort()});
 resize();
 if(!openReaderLink()&&!restore(JSON.parse($('state').textContent)))region('mexico',true);
@@ -282,7 +317,7 @@ if(typeof window.__atlasProbe==='function'){
  window.__atlasProbe((samples=[])=>({
   readings:samples.map(point=>readingAt(point,screenCamera())),
   districts:labels.filter(t=>t.territory).map(t=>[t.territory,t.a,t.b]),inspected:inspected?.id,
-  view:{...cam},width:W,height:H,frame:safeFrame(),ready:readyMap(),states:cardState(),playing,measure,pane,soundings,depthPoint,
+  view:{...cam},width:W,height:H,frame:safeFrame(),ready:readyMap(),states:cardState(),modern:modern(),playing,measure,pane,soundings,depthPoint,
   labels:labels.map(t=>[t.id??-1,t.str,t.a,t.b,t.rect,!!t.extra]),stations:stations.map(t=>({...t})),
   pixels:totalPixels,points:totalPoints,decoded:cache.size,failures:[...failures],
   progress:{pending:running.size,queued:queue.length},

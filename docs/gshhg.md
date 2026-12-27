@@ -18,6 +18,12 @@
 
 [处理脚本](../tools/lake_rings.py)以 [v1.0.0 的原水体包](https://github.com/Ekko82/aztec-immortal-map/blob/v1.0.0/data/packs/water-4ccfbeb1fb3bf9e4.bin)为输入。复现时先用 1.1 版构建器解包至 `work/tiles`，在工作副本里将原水体包复制为 `work/tiles/water/0_0.bin`，再运行 `python tools/lake_rings.py work/tiles` 与 `python tools/build.py --pack-from work/tiles`。当前发行版已含修订，不需要重复处理。
 
+### 2026-12-27 读者版 1.2 的局部改绘
+
+以 [1.1 版图包](https://github.com/Ekko82/aztec-immortal-map/tree/v1.1.0/data/packs)为起点。麦基诺海峡、圣玛丽斯河、底特律河的岸面结合 USGS NHD 归并，图中取消了六条内部拼接边，保留岛孔。圣劳伦斯河口附近修正了概览轮廓。科尔多瓦一带另追加八个湖面及其内部孔洞。详见[地理来源](../SOURCES.md)与[重建流程](development.md#重制水域和下游追踪线)。
+
+原有海岸和本次对其所做的改绘继续适用上文所列的许可。USGS 与 ESA 提供的独立数据各自保留原条款。坐标量化、圆角显示、布设河名或取河口交点均不会提高原始测绘精度。
+
 ## 从原始包辨认几何
 
 文件均位于包内的 `mpl_toolkits/basemap_data/` 目录。下标 `f` 表示全分辨率。

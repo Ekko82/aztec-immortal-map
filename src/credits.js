@@ -2,6 +2,8 @@ const copCredit=d=>'produced using Copernicus WorldDEM-'+d+' © DLR e.V. 2010-20
 const forestCredit='© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.';
 const glcnmoCredit='Global Land Cover by National Mapping Organizations: GLCNMO Version 3 © Geospatial Information Authority of Japan, Chiba University and Collaborating Organizations';
 const bcCredit='Contains information licensed under the Open Government Licence – British Columbia.';
+const canadaCredit='Contains information licensed under the Open Government Licence – Canada.';
+const usgsCredit='Map services and data available from U.S. Geological Survey, National Geospatial Program.';
 const atlasRepo='github.com/Ekko82/aztec-immortal-map';
 function aboutHTML(){
  const cc=ext('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0');
@@ -11,6 +13,8 @@ function aboutHTML(){
  '<div class="inset reading">'+
  '<p>这是书友为挥剑斩云梦的小说'+ext('https://www.webnovel.com/book/17872379708599604','《阿兹特克的永生者》')+'整理的非官方地图，含剧情线索。</p>'+
  '<p>在「查找地点」里输入地名、人物或章号，点开标记就能查看地点与故事的联系。也可以从「剧情路线」选一段行程，按蓝色数字逐站看。全图共 '+P.length+' 处地点、'+routes.length+' 条路线。</p>'+
+ '<p>在地点、站次或章节标题旁点书签图标，可从菜单「我的书签」返回。去程和返航的书签分别保存。书签留在当前浏览器，清除网站数据会同时清除书签。</p>'+
+ '<p>「山川与岛屿」另列 '+D.landmarks.length+' 处现代地貌，可按中文译名或当地名称查找。点地图上的名称可查看来源。排字位置用于辨认地物，无法据此断定古代地名或船队停靠点。</p>'+
  '<h2>怎样读图</h2><div class="legend">'+Object.values(kindInfo).map(([name,g,,color])=>
   '<span style="color:'+color+'">'+icon(g)+name+'</span>').join('')+'</div>'+
  '<p>红色水滴标出两座都城，方形标出县和卫所。湖名旁的 ¹ 表示书中的水域，同一时期的实际水面可能难以考证。</p>'+
@@ -24,13 +28,16 @@ function aboutHTML(){
  themeLegend('clans')+
  '<p>约 1500 年的历史政区用虚线圈出聚落核心。尤卡坦参照'+ext('https://www.revista.unam.mx/vol.13/num12/art119/art119.pdf#page=6','墨西哥国立自治大学所列的 17 个传统分区')+'。各地隶属关系可能交错，辖地未必连成一片。族群与语言用渐淡色带，参考'+ext('https://hmpi.historicas.unam.mx/fuentes/mapas/distribucion-prehispanica-las-lenguas-indigenas-de-mexico','墨西哥历史语言图')+'等资料。色带可以重叠，深浅不表示人口多少。</p>'+
  areaLinks([['yucatan','尤卡坦诸邦'],['heartlands','中美洲族群']])+
- '<h2>怎样看水深</h2><p>在地形图中选「查询水深」或按 D，再点水面。再按 D 或 Esc 退出。海洋和北美五大湖共用一套按米设色的图例。读数仅供比较，不能用来判断通航条件、涉水安全或历史水位。</p>'+
+ '<h2>怎样查海拔与水深</h2><p>在菜单选「查海拔与水深」或按 D，再点选地图。按 D 或 Esc 退出。海洋和北美五大湖共用一套按米设色的图例。读数仅供比较，不能用来判断通航条件、涉水安全或历史水位。</p>'+
+ '<p><b>陆地</b>　有近景地形的地方，按本图最细三角网估算现代地表海拔。低地取整到十米或数十米，精度随地势和网格疏密变化。林冠、积雪、建筑和历史水陆变化都会影响读数，不能当作山峰测量值或古代湖面高度。</p>'+
  '<p><b>海洋</b>　取 '+ext('https://doi.org/10.25921/fd45-gt74','NOAA ETOPO 2022')+' 现代海底负高程的绝对值。原始网格南北间距约 1.85 公里，制图后更稀疏。读数取当地最细一层并取整，近岸和陡坡误差较大。</p>'+
  '<p><b>北美五大湖</b>　'+ext('https://www.ncei.noaa.gov/products/great-lakes-bathymetry','NOAA NCEI · Great Lakes Bathymetry')+'，读取于 2026-12-27。低水位基准因湖而异。按约 800 米网格汇总，个别近岸水域缺测，苏必利尔湖为草案。网格均值会削弱局部深槽，湖泊卡中的全湖统计另据'+ext('https://19january2021snapshot.epa.gov/greatlakes/physical-features-great-lakes_.html','美国环保署')+'。</p>'+
  '<p>National Geophysical Data Center, NOAA · '+D.lakes.filter(l=>l.doi).map(l=>ext('https://doi.org/'+l.doi,l.name+(l.doi.endsWith('V5B85627')?' 1996':' 1999'))).join(' · ')+'。伊利湖原资料含圣克莱尔湖。</p>'+
  '<p><b>其他湖泊</b>　'+ext('https://doi.org/10.6084/m9.figshare.13404635.v1','GLOBathy v1 · CC0')+' 的湖盆模型结合岸距表示同一水面内的相对深浅。帕茨夸罗湖参考'+ext('https://doi.org/10.1080/07438149309354457','北深南浅的研究')+'。该湖与奎采奥湖的高水位情景还参考岸边地形。墨西哥谷地古湖群和没有湖盆模型的水域只按岸距示意，没有古代测深。</p>'+
  '<p><b>河流</b>　浅蓝色标出河道，线宽帮助分辨主支流。缺少可比较的河床测深，图上不推算米数。密西西比河下游存在局部深槽，墨西哥湾则从浅水陆架逐渐过渡到数千米深的海盆。</p>'+
- areaLinks([['mississippi','密西西比河口'],['greatlakes','北美五大湖']])+
+ '<p>密歇根湖和休伦湖在麦基诺海峡连通，'+ext('https://tidesandcurrents.noaa.gov/gldatums.html','两湖的低水位基准相同')+'。这里的空格仅补入密歇根湖测深图实际覆盖的部分。</p>'+
+ '<p>麦基诺海峡、圣玛丽斯河、底特律河的局部岸线与岛屿参照 USGS NHD。两条连接河的水位基准随河段变化，图中保留河名和浅蓝河面，不借用邻湖测深。圣劳伦斯河一段采用 '+ext('https://www.usgs.gov/national-hydrography/nhdplus-high-resolution','NHDPlus HR')+' 现代流路，'+ext('https://www.ijc.org/en/loslrb/lake-st-lawrence','水利工程')+'已改变当地水面。'+usgsCredit+'</p>'+
+ areaLinks([['mississippi','密西西比河口'],['greatlakes','北美五大湖'],['mackinac','麦基诺海峡']])+
  '<h2>历史湖岸与堤道</h2><p>'+ext('https://datos.cdmx.gob.mx/dataset/lago-de-texcoco-1519','IPDP CDMX · 墨西哥谷地 1519 年湖群')+'，'+cc+'。湖岸经重投影、简化和重组，水面中留出 24 个岛屿。1519 年的复原轮廓只能帮助想象小说时代的湖区，不能据此确定当年的岸线。天火两岛位置推定。'+ext('https://deas.inah.gob.mx/pdf/biblioteca/repositorio/repositorio%2821040%29-4563.pdf#page=277','三条堤道')+'和'+ext('https://publish.illinois.edu/valleyofpeace/files/2019/07/6and7-LuceroUncorrected.pdf#page=173','防洪堤')+'按历史方向示意。</p>'+
  '<p>特诺奇蒂特兰在特斯科科湖西部的岛上，堤西水域也称'+ext('https://biblioteca.semarnat.gob.mx/janium/Documentos/Ciga/libros2018/CD003152.pdf#page=82','墨西哥湖')+'。'+ext('https://unamglobal.unam.mx/global_revista/por-que-cdmx-trae-agua-otras-cuencas/','古谷地四周的来水')+'和'+ext('https://www.noticonquista.unam.mx/amoxtli/1809/1798','南部泉水')+'汇入内流湖群。湖间可通水，盆地没有天然地表出水口。'+ext('https://elmirador.sct.gob.mx/manos-a-la-obra/el-desague-del-valle-de-mexico','1607 年开始的人工排水工程')+'改变了这一格局。</p>'+
  '<p>塔巴斯科的一段湿地河线与现代常年水面不一致。放大后，历史层用虚线标明存疑段，现代对照按 ESA WorldCover 2021 的连续水面绘制。古河道位置仍不确定。</p>'+
@@ -48,6 +55,7 @@ function aboutHTML(){
  '<p>区域植被也参考 '+ext('https://github.com/globalmaps/gm_lc_v3','GLCNMO 2013')+'。'+glcnmoCredit+'</p>'+
  '<p>环北极植被和冰川参考 Martha Raynolds 与 Donald Walker（2019）的 '+ext('https://doi.org/10.17632/c4xj5rv6kv.1','Raster Circumpolar Arctic Vegetation Map, v1')+'。原网格 1 公里，经类别合并、重投影和重新设色。该资料按 '+ext('https://creativecommons.org/licenses/by-nc/3.0/','CC BY-NC 3.0')+' 授权，<b>限非商业使用</b>。</p>'+
  '<h2>海岸、水系与今地名</h2>'+
+ '<p>地貌名称和位置参考 '+ext('https://www.usgs.gov/us-board-on-geographic-names/domestic-names','美国 GNIS')+'、'+ext('https://open.canada.ca/data/en/dataset/d92224ee-03ef-4904-be53-b677d8e01ac4','不列颠哥伦比亚省地名录')+'、'+ext('https://open.canada.ca/data/en/dataset/e27c6eba-3c5d-4051-9db2-082dc6411c2c','加拿大地名库')+'及各卡片列出的当地水文资料。中文译名和排字位置由本图整理。'+ext('https://open.canada.ca/en/open-government-licence-canada/',canadaCredit)+'</p>'+
  '<p><b>北美河网</b>　选自 '+ext('https://a.geoservice.dlr.de/web/datasets/hydrosheds_v2','HydroSHEDS v2.0 北美 RIV')+'。'+ext('https://www.hydrosheds.org/','HydroSHEDS')+' 由 WWF、麦吉尔大学、德国航空航天中心（DLR）和 Confluvio 合作开发。河线由 1 角秒网格推导，赤道处间距约 30 米。图中按比例尺筛选、简化和分级，实际河岸与河口位置可能有偏差。依 '+cc+' 使用，见'+ext('https://data.hydrosheds.org/file/technical-documentation/HydroSHEDS_TechDoc_v2_0_0.pdf#page=7','技术手册与免责声明')+'及 '+ext('https://doi.org/10.1029/2022EO220167','Lehner 等（2022）')+'。</p>'+
  '<p><b>亚洲河网</b>　部分河段取自 Gearon 等（2026）的 '+ext('https://doi.org/10.5281/zenodo.23870877','SWOT River Database（SWORD）v17c')+'，依 '+cc+' 筛选、裁切和简化。穿过 180° 经线的河段按上下游关系衔接。河网方法见 '+ext('https://doi.org/10.1029/2021WR030054','Altenau 等（2021）')+'。</p>'+
  '<p>'+ext('https://www.soest.hawaii.edu/pwessel/gshhg/','GSHHG 2.3.6 / WDBII')+'（Wessel 与 Smith）提供海岸与部分湖岸，其中部分湖泊轮廓源自 WDBII。数据来自 '+ext('https://pypi.org/project/basemap-data-hires/2.0.0/','Basemap 高精度数据包 2.0.0')+'。2026 年 12 月 27 日裁剪、简化、分块和量化，沿用 LGPL 3.0 或更高版本。'+ext(repo+'/blob/main/docs/gshhg.md','查看可编辑资料与提取方法')+'。</p>'+

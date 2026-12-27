@@ -4,6 +4,8 @@
 
 这是书友为挥剑斩云梦的小说[《阿兹特克的永生者》](https://www.webnovel.com/book/17872379708599604)整理的非官方导读地图，含剧情线索。章号按正文标题整理。书中的到访顺序、现代地名和按地形推绘的路线分别标注，方便读者判断一处地点有多少依据。推定位置、势力范围、历史水面与河道都只供阅读，不能用于导航、划界或判断通航安全。
 
+本次核对采用[小说阅读网的公开书目](https://www.readnovel.com/bookquery/qbxawzyckgrh)及起点[第 1791 章入口](https://www.qidian.com/chapter/1023471051/949634920/)。末章只核对标题，未据此新增具体行军坐标。参见[章节范围和站次依据](docs/chapters.md)。
+
 ## 分享前请留意
 
 - 可用「非官方读者地图 · [github.com/Ekko82/aztec-immortal-map](https://github.com/Ekko82/aztec-immortal-map)」标明出处。分享图片请保留页脚，分发地图时请一并保留相关署名、许可及可编辑资料的获取方式。
@@ -48,6 +50,8 @@
 | 伊利湖 | National Geophysical Data Center, NOAA, 1999. [Bathymetry of Lake Erie and Lake St. Clair · 10.7289/V5KS6PHK](https://doi.org/10.7289/V5KS6PHK) |
 | 安大略湖 | National Geophysical Data Center, NOAA, 1999. [Bathymetry of Lake Ontario · 10.7289/V56H4FBH](https://doi.org/10.7289/V56H4FBH) |
 
+密歇根湖与休伦湖共用[低水位基准](https://tidesandcurrents.noaa.gov/gldatums.html)。麦基诺海峡重叠区沿用原有有效格值，仅在缺测处补用 NOAA 密歇根湖数据。海峡可能有[双向水流](https://www.glerl.noaa.gov/res/straits/)。表面颜色只表达深浅。圣玛丽斯河和底特律河没有套用邻湖的深度。
+
 ### 北美与亚洲的河网
 
 **北美**　[HydroSHEDS v2.0 北美 RIV](https://a.geoservice.dlr.de/web/datasets/hydrosheds_v2) 由 WWF、麦吉尔大学、德国航空航天中心（DLR）和 Confluvio 合作开发，DLR 于 2026 年 7 月 24 日发布美洲数据。图中的北美河段选自 `north-america_RIV_1s_v2r0.gdb` 中的 `RIV_STREAMS` 线图层。原始河网从基于 TanDEM-X 的 1 角秒网格推导，赤道附近的网格间距约 30 米。起始河段以约 1 平方公里的上游汇水面积为阈值。地图根据河段连接关系和显示比例筛选、简化、分级并量化坐标。网格间距不能当作岸线定位精度，汇水面积也不能直接换算成流量或水深。
@@ -66,9 +70,12 @@ Lehner, B., Roth, A., Huber, M., Anand, M., Thieme, M. (2022). [A sharper look a
 - P. Wessel 与 W. H. F. Smith 的 [GSHHG 2.3.6](https://www.soest.hawaii.edu/pwessel/gshhg/) 包含 [GSHHS 岸线与 WDBII 水系](https://www.soest.hawaii.edu/pwessel/gshhg/README.TXT)。本图使用 [basemap-data-hires 2.0.0](https://pypi.org/project/basemap-data-hires/2.0.0/) 分发的海岸和部分湖岸，于 2026 年 12 月 27 日进行裁剪、简化、分块和量化。部分湖泊轮廓源自 WDBII，包内独立河线仅供比对。相关数据沿用 **LGPL-3.0-or-later**。见 [GPL v3 与 LGPL v3 全文](licenses/GSHHG-license.txt)及[可编辑资料与提取步骤](docs/gshhg.md)。
 - [Natural Earth 1:10m](https://www.naturalearthdata.com/about/terms-of-use/) 提供全球概览河网及部分湖泊、现代地名和行政界线，属于公有领域。河线按主支流大致分级，线宽和颜色不能换算为流量或河深。谷地来水和阿蒂特兰湖南侧水系按 HydroSHEDS v2.0 河段与当地地形示意。[危地马拉湖区管理局 AMSCLAE](https://www.amsclae.gob.gt/2015/05/21/segundo-informe/) 记载阿蒂特兰湖没有可见的自然地表出口。
 - 加拿大不列颠哥伦比亚省 BC Freshwater Atlas 的[河网](https://open.canada.ca/data/en/dataset/92344413-8035-4c08-b996-65a9b3f62fca)及[湖泊](https://open.canada.ca/data/en/dataset/cb1e3aba-d3fe-4de1-a2d4-b8b6650fb1f6)用于温哥华岛北部和奥威基诺湖附近的河湖。另参考[万诺克河](https://apps.gov.bc.ca/pub/bcgnws/names/26901.html)及[加拿大渔业与海洋部资料](https://www.pac.dfo-mpo.gc.ca/fm-gp/northcoast-cotenord/docee-eng.html)。[Contains information licensed under the Open Government Licence – British Columbia.](https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc)
-- 美国地质调查局（USGS）的 [National Hydrography Dataset](https://www.usgs.gov/national-hydrography/national-hydrography-dataset) 用于铜河三角洲局部河道。[铜河下游的分汊会变动](https://www.usgs.gov/publications/geomorphology-and-river-dynamics-lower-copper-river-alaska)。
+- 美国地质调查局（USGS）的 [National Hydrography Dataset](https://www.usgs.gov/national-hydrography/national-hydrography-dataset) 用于铜河三角洲局部河道和八处湖面。马丁湖和谢里登冰川前湖用 ESA WorldCover 2021 分类校正。[铜河下游的分汊会变动](https://www.usgs.gov/publications/geomorphology-and-river-dynamics-lower-copper-river-alaska)。[USGS 冰川调查](https://pubs.usgs.gov/pp/1581/report.pdf#page=21)表明迈尔斯湖的形成晚于小说年代，湖名仅在现代对照显示。
+- 五大湖局部水域使用 NHD 的[河面](https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/9)与[湖泊](https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/12)多边形，裁剪后拼合湖岸并保留内岛。圣劳伦斯河局部使用 [NHDPlus HR](https://www.usgs.gov/national-hydrography/nhdplus-high-resolution) 的水面连接线。当地在 [1958 年蓄水](https://www.ijc.org/en/loslrb/lake-st-lawrence)，此线反映现代地理。参见 [The National Map 数据条款](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)。Map services and data available from U.S. Geological Survey, National Geospatial Program.
 - [GeoNames](https://www.geonames.org/) 地名经筛选和中文转写，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。北航山峰对照[加拿大地名库](https://natural-resources.canada.ca/maps-tools-publications/tools-applications/canadian-geographical-names-database)、[美国地名信息系统](https://www.usgs.gov/us-board-on-geographic-names/what-geographic-names-information-system-gnis)和[阿拉斯加火山观测站](https://avo.alaska.edu/explore/locations)。图标旁标小说名，详情中可查今名及命名线索。山群推定位置不代表已确定某座峰顶。
 - 地名对照还参考[印第安湾](https://apps.gov.bc.ca/pub/bcgnws/names/1284.html)和[提拉莫克湾](https://www.oregonencyclopedia.org/articles/tillamook_bay/)。赫图阿拉仅用于指示建州一带的方位，[努尔哈赤所筑的城](https://www.dpm.org.cn/lemmas/244892.html)晚于小说时代。
+
+[山川与岛屿核查表](docs/landmarks.md)列出当地地名、译名、排字位置与出处。加拿大地名还使用[加拿大地名库](https://open.canada.ca/data/en/dataset/e27c6eba-3c5d-4051-9db2-082dc6411c2c)和[不列颠哥伦比亚省地名录](https://open.canada.ca/data/en/dataset/d92224ee-03ef-4904-be53-b677d8e01ac4)。[Contains information licensed under the Open Government Licence – Canada.](https://open.canada.ca/en/open-government-licence-canada/) 中美洲[下游追踪](docs/downstream.md)使用上文列出的 HydroSHEDS v2.0 河段和本图海岸交点，流向另据当地水系资料逐条核对。
 
 ## 地形、冰雪与植被
 
@@ -81,6 +88,8 @@ Lehner, B., Roth, A., Huber, M., Anand, M., Thieme, M. (2022). [A sharper look a
 [ESA WorldCover 2021 v200](https://esa-worldcover.org/en/data-access)，[Zanaga 等（2022）](https://doi.org/10.5281/zenodo.7254221)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。对部分林地、裸地、常年冰雪及现代水面进行了分类提取、简化和重新设色。地表反映现代状况，不含季节积雪、海冰或小说时代的冰川复原。
 
 > © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
+
+新增近景的原始高程来自 [Copernicus DEM 公共存档](https://registry.opendata.aws/copernicus-dem/)。[网格清单](data/terrain-detail.json)逐块记录源产品，地图上的采样间距与源数据间距见[精度说明](docs/accuracy.md#地形与水深)。点击陆地得到的数字是现代地表估值，可能含树冠与建筑。
 
 区域植被另参考 [GLCNMO 2013，Version 3](https://github.com/globalmaps/gm_lc_v3)，按地图比例合并和简化类别。
 

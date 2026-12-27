@@ -79,9 +79,39 @@ async function getGroup(name){
  pendingGroups.set(name,request);
  try{return await request}finally{pendingGroups.delete(name)}
 }
-// Only Pages includes a phone's entire starting viewport. These blocks // @site
-// remain in the full pack index for the user's portable download. // @site
-const firstView=new Map(all('script[type="application/x-atlas-first"]').map(el=>[el.id.slice(6),bytes(el.id)])); // @site
+// Let readers use the vector map while the rest of the phone viewport
+// streams into this response. A portable save uses normal binary blocks.
+const incoming=new Set(webEdition?JSON.parse($('initial').textContent):[]);
+const firstView=new Map();
+if(incoming.size){
+ atlas.classList.add('receiving');
+ const total=Array.from(incoming).reduce((sum,k)=>sum+locations.get(k)[2],0);
+ let received=0;
+ function batch(e){
+  let updated=false;
+  for(const k of incoming){
+   const el=$('first_'+k);
+   if(!el)continue;
+   const n=locations.get(k)[2];
+   if(el.textContent.length!==4*Math.ceil(n/3))continue;
+   const block=bytes(el.id);
+   if(block.length!==n)continue;
+   firstView.set(k,block);incoming.delete(k);received+=n;
+   if(needed.has(k))updated=true;
+  }
+  // If the document was cut short, fall back to the same hashed packs.
+  if(e.type==='DOMContentLoaded'&&incoming.size){incoming.clear();updated=true}
+  atlas.style.setProperty('--loaded',Math.round(100*received/total)+'%');
+  if(!incoming.size){
+   atlas.classList.remove('receiving');
+   document.removeEventListener('atlas-tiles',batch);
+   document.removeEventListener('DOMContentLoaded',batch);
+  }
+  if(updated||soundings){depthVersion=-1;version++;invalidate(1)}
+ }
+ document.addEventListener('atlas-tiles',batch);
+ document.addEventListener('DOMContentLoaded',batch);
+}
 function groupBlock(key){
  if(firstView.has(originalKey(key)))return firstView.get(originalKey(key)); // @site
  const info=locations.get(originalKey(key));
@@ -116,10 +146,10 @@ if(webEdition)window.addEventListener('online',retryMap);
 // A sounding can require a finer group than the visible ocean texture.
 const depthRequests=new Set();
 function requestDepth(key){
- if(depthRequests.has(key)||failures.has(key))return;
+ if(depthRequests.has(key)||failures.has(key)||incoming.has(key))return;
  depthRequests.add(key);
  loadBlock(key).then(()=>{depthVersion=-1;invalidate(2)}).catch(()=>{
-  failures.add(key);groupError();
+  failures.add(key);groupError();depthVersion=-1;invalidate(2);
  }).finally(()=>depthRequests.delete(key));
 }
 function encodeBlock(bytes){

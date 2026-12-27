@@ -19,7 +19,7 @@ DATA=ROOT/'data'
 MOBILE=DATA/'mobile'
 PACKS=DATA/'packs'
 INDEX=DATA/'pack-index.json'
-EMBED={'world_0_0','water_0_0','rworld_0_0'}
+EMBED={'world_0_0','water_0_0'}
 SITE='https://ekko82.github.io/aztec-immortal-map/'
 def jread(path):
     return json.loads(path.read_bytes())
@@ -105,6 +105,8 @@ def unpack(dest):
         (folder/(k+'.bin')).write_bytes(b)
 def metadata():
     data=jread(DATA/'story.json')
+    data['landmarks']=jread(DATA/'landmarks.json')
+    data['downstream']=jread(DATA/'downstream.json')
     data['territories']=jread(DATA/'territories.json')
     nav=jread(DATA/'navigation.json')
     for i,path in (nav['sea']|nav['roads']).items():data['routes'][int(i)]['path']=path
@@ -118,11 +120,41 @@ def metadata():
     data['ocean']=jread(MOBILE/'ocean/index.json')
     data['basins']=jread(MOBILE/'basin/index.json')
     data['lakes']=[{k:v for k,v in lake.items() if k!='grid'} for lake in jread(DATA/'great-lakes.json')['lakes']]
+    data['channels']=jread(DATA/'great-lakes-channels.json')
+    data['detail']=[row[:4] for row in jread(DATA/'terrain-detail.json')['patches']]
     data['vector']={name:['_'.join(map(str,row[:-2])) for row in jread(MOBILE/name/'index.json')] for name in data['scales']}
     return data
 
+def pack_guides(data):
+    """Delta-code five-decimal route vertices without changing a coordinate.
+
+    data/navigation.json contains control points. Only the finished lines
+    are used by the reader. Keep the editable originals outside the bundle.
+    """
+    guides=data['guides']
+    if len(data['routes'])!=len(guides['routes']):raise ValueError('Regenerate guides')
+    paths=[p for r in guides['routes'] for p in r['path']]
+    paths.extend(guides['roads'])
+    paths.extend(p for r in guides['aux'] for p in r['p'])
+    for path in paths:
+        deltas=[]
+        x=y=0
+        for lon,lat in path:
+            a,b=round(lon*100000),round(lat*100000)
+            if a/100000!=lon or b/100000!=lat:raise ValueError('Unexpected route precision')
+            deltas.extend((a-x,b-y))
+            x,y=a,b
+        path[:]=deltas
+    for route in data['routes']:route.pop('path',None)
+    # River geometry has its own integer grid (1/10,000 degree). Only
+    # store differences here, without rounding the original bank crossings.
+    for reach in data['downstream'].values():
+        path=reach['coords']
+        reach['coords']=[v for (x,y),(a,b) in zip([(0,0)]+path,path) for v in (a-x,b-y)]
+
 def build():
     data=metadata()
+    pack_guides(data)
     index=jread(INDEX)
     expected={name+'_'+k for name,k,*_ in records()}
     keys=[key for parts in index.values() for key,_ in parts]
@@ -131,7 +163,7 @@ def build():
     js='/* Original atlas code only. Third-party material retains its own terms.\n'+text(ROOT/'LICENSE')+'\n*/\n'
     js+='/* tiny-inflate 1.0.3\n'+text(vendor/'tiny-inflate.LICENSE')+'*/\n'
     js+='const atlasInflate=(()=>{\n'+text(vendor/'tiny-inflate.js').replace('module.exports = tinf_uncompress;','return tinf_uncompress;')+'\n})();\n'
-    js+='\n'.join(text(SRC/(name+'.js')) for name in ['core','packs','mesh','depth','geo','labels','icons','credits','reader','ui','territories','share','interaction'])
+    js+='\n'.join(text(SRC/(name+'.js')) for name in ['core','packs','mesh','depth','geo','labels','icons','credits','reader','ui','landmarks','territories','share','interaction'])
     assert '</script' not in js.lower()
     counts=f"{len(data['P'])} 处地点　{len(data['routes'])} 条路线　{sum(len(r['pts']) for r in data['routes'])} 站"
     title='阿兹特克的永生者 · 交互式历史地图'
@@ -144,7 +176,14 @@ def build():
           '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 32 32\'%3E%3Cpath fill=\'%23cb3931\' d=\'M16 31S4 18 4 12a12 12 0 1 1 24 0C28 18 16 31 16 31\'/%3E%3Ccircle fill=\'white\' cx=\'16\' cy=\'12\' r=\'5\'/%3E%3C/svg%3E">'
           '<title>'+title+'</title><style>'+text(SRC/'style.css')+'</style></head><body>\n')
     splash=text(SRC/'preview.html').replace('{{counts}}',counts).replace('{{version}}',str(data['version']))
-    common=head+splash+'\n<template id="shell">'+text(SRC/'shell.html')+'</template>\n'
+    # Keep the station text available while the larger vector data is in
+    # transit. The same inert data accompanies a saved portable copy.
+    journeys=[]
+    for r in data['routes']:
+        stops=[[data['P'][n]['t'],*e] for n,e in zip(r['pts'],r.pop('episodes'),strict=True)]
+        journeys.append([r['title'],stops,r.get('turn')])
+    cards='<script type="application/json" id="journeys">'+compact(journeys).replace('<','\\u003c')+'</script>'
+    common=head+splash+'\n<template id="shell">'+text(SRC/'shell.html')+cards+'</template>\n'
     encoded=payload(data)
     common+='<script type="application/x-atlas-deflate" id="data">'+encoded+'</script>\n'
     common+='<script type="application/json" id="state">null</script>\n'
@@ -162,21 +201,30 @@ def build():
         # Stream the first chapter cards before the much larger base map.
         # The portable HTML and its no-script file preview stay unchanged.
         total=len(encoded)+len(manifest)+sum(4*((size+2)//3) for members in index.values()
-            for key,size in members if key in EMBED or key in initial)
+            for key,size in members if key in EMBED)
         pos,r=next((i,r) for i,r in enumerate(data['routes']) if r.get('series')=='黑狼东征玛雅')
-        stops=[[data['P'][n]['t'],*e] for n,e in zip(r['pts'],r['episodes'])]
         entry=(text(SRC/'entry.html').replace('{{total}}',str(total)).replace('{{version}}',str(data['version']))
-               .replace('{{counts}}',counts).replace('{{number}}',str(pos+1))
-               .replace('{{episodes}}',compact(stops).replace('<','\\u003c')))
-        wp.write(common.replace(splash,splash+entry,1));op.write(common)
+               .replace('{{counts}}',counts).replace('{{number}}',str(pos+1)))
+        wp.write(common.replace('</template>\n','</template>\n'+entry,1));op.write(common)
         wp.write('<script type="application/x-atlas-deflate" id="packs">'+manifest+'</script>\n')
+        if not initial.issubset(expected):raise ValueError('Missing opening tiles')
+        wp.write('<script type="application/json" id="initial">'+compact(sorted(initial))+'</script>\n')
+        batches=[[],[],[],[]]
         for k,b in assets(index):
             line='<script type="application/octet-stream" id="'+k+'">'+b64encode(b).decode()+'</script>\n'
             op.write(line)
             if k in EMBED:wp.write(line)
             elif k in initial:
-                wp.write('<script type="application/x-atlas-first" id="first_'+k+'">'+b64encode(b).decode()+'</script>\n')
-        wp.write(tail);op.write(local_tail)
+                # Whole levels arrive together. Browsing elsewhere never has
+                # to wait in a request queue behind these inline blocks.
+                stage=3 if k.startswith('mesh_') and k.endswith('_1') else 2 if k.startswith('ocean_') else 1 if k.startswith('river_') else 0
+                batches[stage].append('<script type="application/x-atlas-first" id="first_'+k+'">'+b64encode(b).decode()+'</script>\n')
+        wp.write(tail.removesuffix('</body></html>'))
+        print('Viewer available after',wp.tell(),'HTML bytes')
+        for batch in batches:
+            wp.writelines(batch)
+            wp.write('<script>document.dispatchEvent(new Event("atlas-tiles"))</script>\n')
+        wp.write('</body></html>');op.write(local_tail)
     print(counts,len(keys),'blocks')
     for p in (web,offline):print(p.name,p.stat().st_size,'bytes')
 if __name__=='__main__':

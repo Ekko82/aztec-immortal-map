@@ -35,6 +35,8 @@ const shapes={
  info:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0M12 11v6M12 7v.5',
  cursor:'M4 3l16 8-7 2-3 8z',map:'m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
  text:'M4 8V4h16v4M12 4v16M8 20h8',eye:'M2 12Q12-3 22 12 12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ bookmark:'M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z',
+ snow:'M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3 7l18 10M3 17 21 7M3 10l4-1-1-4M21 14l-4 1 1 4M6 19l1-4-4-1M18 5l-1 4 4 1',
  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
 };
 const icon=key=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+(shapes[key]||shapes.pin)+'"/></svg>';
@@ -45,7 +47,7 @@ for(const el of all('[data-icon]')){
 const ico=(type,title,attr)=>'<button class="icon smallIcon" title="'+title+'" aria-label="'+title+'" '+attr+'>'+icon(type)+'</button>';
 const action=(key,type,t,cl='soft',other='')=>'<button class="'+cl+' smallAction" data-do="'+key+'" '+other+'>'+icon(type)+t+'</button>';
 const row=(attr,glyph,txt,sub='',tone='',cls='')=>'<button '+attr+' class="item '+cls+'"><span class="dotIcon '+tone+'">'+icon(glyph)+'</span><span><b>'+esc(txt)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+icon('right')+'</button>';
-const head=(t,sub='')=>'<div class="panelTop"><div><h1>'+esc(t)+'</h1>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+ico('close','关闭面板','data-do="close"')+'</div>';
+const head=(t,sub='',extra='')=>'<div class="panelTop"><div><h1>'+esc(t)+'</h1>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+extra+ico('close','关闭面板','data-do="close"')+'</div>';
 const ext=(href,text)=>'<a href="'+esc(href)+'" rel="noreferrer noopener" target="_blank">'+esc(text)+'</a>';
 const chip=(t,attr,on=false)=>'<button class="token" '+attr+' aria-pressed="'+on+'">'+esc(t)+'</button>';
 const pad2=k=>String(k).padStart(2,'0');

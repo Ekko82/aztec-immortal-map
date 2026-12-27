@@ -6,21 +6,27 @@ function cardState(){
   layers.base='terrain';
  }
  return {version:D.version,routeSchema:2,cam:{...cam},route:rid,leg,selected,minimized,overview,layers,
+  ...(inspected?{district:inspected.id,at:inspectedAt}:{}),
+  ...(landmark?{landmark:landmark.id,downstream:!!reach}:{}),
   taps:measure?taps:null,viewport:[W,H]};
 }
 function readLocal(){
  try{
   const current=localStorage.getItem(storageKey);
   if(current)return JSON.parse(current);
-  // The 1789 atlas has the same stable place IDs. Its six old route
-  // fragments are migrated by restore(). Leave the old file's save intact.
-  const legacy=JSON.parse(localStorage.getItem('aztec-reader-1789')||'null');
-  return legacy?.version===1789?{...legacy,version:D.version,fromEdition:1789}:null;
+  // Stable IDs let readers keep a save across chapter updates. Never
+  // overwrite an older edition's own progress when importing it.
+  for(const version of [1790,1789]){
+   if(version>=D.version)continue;
+   const legacy=JSON.parse(localStorage.getItem('aztec-reader-'+version)||'null');
+   if(legacy?.version===version)return {...legacy,version:D.version,fromEdition:version};
+  }
+  return null;
  }catch{return null}
 }
 function restore(s){
  if(!s||s.version!==D.version||!s.cam||![s.cam.x,s.cam.y,s.cam.z].every(Number.isFinite))return false;
- trailViews.length=0;pause();stopMotion();finishMeasure(false);clearSearch();
+ trailViews.length=0;pause();stopMotion();finishMeasure(false);endDepth(false);clearSearch();
  cam=limit(s.cam);
  for(const k of Object.keys(layerDefaults)){
   L[k]=k==='base'?(s.layers?.base==='plain'?'plain':'terrain'):
@@ -39,9 +45,13 @@ function restore(s){
  minimized=!!s.minimized;overview=!!s.overview;closePanel();
  if(Array.isArray(s.taps)){
   startMeasure();taps=s.taps.filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));meterInfo();
+ }else if(landmarks.has(s.landmark)){
+  inspectLandmark(s.landmark,!s.viewport||Math.abs(W-s.viewport[0])<=W*.25,true,s.downstream===true);
+ }else if(districtById.has(s.district)){
+  inspectField(s.district,fieldPoint(s.district,s.at),!s.viewport||Math.abs(W-s.viewport[0])<=W*.25,true);
  }else if(s.viewport&&Math.abs(W-s.viewport[0])>W*.25){
   // A different screen may put the active station behind its own card.
-  if(selected>=0)focus(selected,true);
+  if(selected>=0)revealSelection();
   else if(overview&&rid>=0)fitRoute(routes[rid],true);
  }
  invalidate();return true;
@@ -94,6 +104,8 @@ function pngCredits(w,h){
   'NOAA NCEI · ETOPO 2022 · Great Lakes Bathymetry (2026-12-27) · Superior draft · doi.org/10.7289/ + V5B85627, V5G15XS5, V5KS6PHK, V56H4FBH',
   '政区与族群为聚落周边示意，小说参照第 1439–1440 章尤卡坦战局。历史资料见各条目及 '+atlasRepo+'/blob/main/SOURCES.md',
   '海岸与湖泊改绘 · Wessel & Smith, GSHHG 2.3.6 / WDBII (LGPL-3.0-or-later)　其他水系 · Natural Earth · USGS NHD · BC Freshwater Atlas',
+  usgsCredit,
+  canadaCredit,
   bcCredit+(online?'  ·  在线图层与署名 mapterhorn.com/attribution/':''),
   'Raster Circumpolar Arctic Vegetation Map v1 · Raynolds & Walker (2019) · doi.org/10.17632/c4xj5rv6kv.1 · 改绘，限非商业使用 · CC BY-NC 3.0 · creativecommons.org/licenses/by-nc/3.0/',
   '北美河网改绘 · HydroSHEDS v2.0 RIV · WWF, McGill, DLR, Confluvio · Lehner et al. (2022) · doi.org/10.1029/2022EO220167 · hydrosheds.org · CC BY 4.0',
@@ -122,6 +134,10 @@ function printCredits(c,v,footer=pngCredits(c.canvas.width,c.canvas.height)){
 }
 function downloadPNG(longside){
  return exportTask(async()=>{
+  if(incoming.size){
+   progress('正在收齐首屏地图数据…');
+   await new Promise(ok=>document.addEventListener('DOMContentLoaded',ok,{once:true}));
+  }
   progress('按输出尺寸读取地形和矢量…');await tick();
   exportLock=true;
   const r=longside/Math.max(W,H),v=screenCamera(cam,W,H,r);
@@ -156,13 +172,18 @@ function readerLink(){
   if(overview)q.set('overview','1');
  }
  if(selected>=0)q.set('place',selected+1);
+ if(landmark)q.set('landmark',landmark.id);
+ if(reach)q.set('downstream','1');
+ if(inspected){
+  q.set('district',inspected.id);
+  if(inspectedAt)q.set('at',inspectedAt.map(v=>fix(v,5)).join(','));
+ }
  if(thematicLayers())q.set('layers',enabledThemes().join(','));
  q.set('view',[fix(cam.x,5),fix(latOf(cam.y),5),fix(cam.z,3)].join(','));
  if(minimized)q.set('small','1');
  return readerURL+'#'+q.toString().replaceAll('%2C',',');
 }
-async function copyReaderLink(){
- const value=readerLink();
+async function copyReaderLink(value=readerLink()){
  try{
   await navigator.clipboard.writeText(value);
   toast('已复制地图链接，读者可直接打开');
@@ -174,16 +195,20 @@ async function copyReaderLink(){
   }
  }
 }
+function fieldPoint(id,p){
+ return Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=180&&
+  Math.abs(p[1])<=85.052&&inDistrict(districtById.get(id),p[0],merc(p[1]))?p:null;
+}
 function openReaderLink(){
  if(!webEdition||!location.hash)return false;
  const params=new URLSearchParams(location.hash.slice(1));
- const area=params.get('area');
- const district=params.get('district');
- if(districtById.has(district)){
-  rid=leg=selected=-1;minimized=overview=false;trailViews.length=0;
-  setThemeFlags(params.get('layers')||'');
-  inspectField(district,null,false,true);return true;
+ const chapter=chapterNumber(params.get('chapter')||'');
+ if(chapter>0&&chapter<=D.version){
+  if(!W||!lastData)region('mexico',true);
+  recentChapter=chapter;openChapter(chapter);return true;
  }
+ const area=params.get('area');
+ const district=params.get('district'),feature=params.get('landmark');
  if(Object.prototype.hasOwnProperty.call(areas,area)){
   pause();finishMeasure(false);endDepth(false);clearSearch();trailViews.length=0;
   rid=leg=selected=-1;minimized=overview=false;
@@ -198,16 +223,22 @@ function openReaderLink(){
  const r=ordinal('route',routes),i=ordinal('stop',routes[r]?.pts),spot=ordinal('place',P);
  const view=(params.get('view')||'').split(',').map(Number);
  const manual=view.length===3&&view.every(Number.isFinite)&&Math.abs(view[0])<=180&&Math.abs(view[1])<=85.052&&view[2]>=.72&&view[2]<=15.5;
- if(r<0&&spot<0&&!manual)return false;
+ if(r<0&&spot<0&&!manual&&!districtById.has(district)&&!landmarks.has(feature))return false;
  setThemeFlags(params.get('layers')||'');
  pause();stopMotion();finishMeasure(false);endDepth(false);clearSearch();trailViews.length=0;
  rid=r;leg=i;minimized=params.get('small')==='1';overview=r>=0&&(i<0||params.get('overview')==='1');
- selected=spot>=0?spot:i>=0&&!overview?routes[r].pts[i]:-1;
+ // A stop without an explicit view is a station shortcut. When a reader
+ // shared a different view, the stop only marks where to resume.
+ selected=spot>=0?spot:i>=0&&!overview&&!manual&&!district?routes[r].pts[i]:-1;
  closePanel();
  if(manual)cam=limit({x:view[0],y:merc(view[1]),z:view[2]});
- if(selected>=0){
-  const [x,y]=xy(screenCamera(),P[selected].co),f=safeFrame();
-  if(!manual||x<f.left||x>f.left+f.w||y<f.top||y>f.top+f.h)focus(selected,true);
+ if(landmarks.has(feature)){
+  inspectLandmark(feature,manual,true,params.get('downstream')==='1');
+ }else if(districtById.has(district)){
+  const at=fieldPoint(district,(params.get('at')||'').split(',').map(Number));
+  inspectField(district,at,manual,true);
+ }else if(selected>=0){
+  if(manual)revealSelection();else focus(selected,true);
  }else if(r>=0&&!manual)fitRoute(routes[r],true);
  invalidate();return true;
 }

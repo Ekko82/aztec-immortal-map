@@ -1,6 +1,18 @@
 // Common geometry. World X is longitude in degrees. World Y is north-positive Mercator.
 const $=id=>document.getElementById(id), all=(selector,root=document)=>Array.from(root.querySelectorAll(selector));
 const D=JSON.parse(new TextDecoder().decode(expand('data'))), P=D.P, routes=D.routes;
+{
+ const journeys=JSON.parse($('shell').content.querySelector('#journeys').textContent);
+ routes.forEach((r,i)=>{r.episodes=journeys[i][1].map(([,...e])=>e)});
+}
+function routeLine(delta,scale=1e5){
+ const line=[];let x=0,y=0;
+ for(let i=0;i<delta.length;i+=2)line.push([(x+=delta[i])/scale,(y+=delta[i+1])/scale]);
+ return line;
+}
+for(const r of D.guides.routes)r.path=r.path.map(p=>routeLine(p));
+for(const aux of D.guides.aux)aux.p=aux.p.map(p=>routeLine(p));
+D.guides.roads=D.guides.roads.map(p=>routeLine(p));
 const openingGuide=$('start-page')?.outerHTML||'';
 document.body.append($('shell').content.cloneNode(true));
 const atlas=$('atlas'), map=$('map'), ink=$('ink'), drawer=$('drawer'), travel=$('travel'), input=$('search');
@@ -12,7 +24,10 @@ const latOf=y=>Math.atan(Math.sinh(y*rad))/rad;
 const wrap=x=>mod(x+180,360)-180, near=(x,ref)=>x+360*Math.round((ref-x)/360);
 const unit=z=>256*2**z/360;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fix=(n,d=2)=>Number(n.toFixed(d)), tick=()=>new Promise(ok=>requestAnimationFrame(ok));
+// During a streamed HTML response WebKit can defer animation frames.
+// A negative handle identifies the temporary timer for cancellation.
+const nextPaint=fn=>incoming.size?-setTimeout(()=>fn(performance.now()),16):requestAnimationFrame(fn);
+const fix=(n,d=2)=>Number(n.toFixed(d)), tick=()=>new Promise(ok=>nextPaint(ok));
 const compact=()=>W<760, sheet=()=>compact()&&H>440;
 let W=0,H=0,ratio=1,frameID=0,dirty=0,anim=0,panActive=false,quick=false,toastTimer=0;
 let cam={x:-100.41,y:merc(19.75),z:8};
@@ -20,9 +35,10 @@ let pane='', selected=-1, rid=-1, leg=-1, minimized=false, playing=false, overvi
 let hits=[], labels=[], stations=[], lastPos=null, pointerXY=null, hoverKey=null;
 const layerDefaults={base:'terrain',modern:false,ancient:true,contours:false,roads:false,
  dikes:true,streams:true,waters:true,bathymetry:true,more:false,names:true,region:true,spur:false,kingdom:false,alliance:false,maya:false,tlax:false,liao:false,
- clans:false,polities:false,peoples:false};
+ clans:false,polities:false,peoples:false,landmarks:true};
 const L={...layerDefaults};
-const modern=()=>L.modern||L.base==='satellite';
+let landmark=null,probeLandmark=null;
+const modern=()=>L.modern||L.base==='satellite'||!!landmark?.modern||!!probeLandmark?.modern;
 const ancient=()=>L.ancient&&!modern()&&L.waters;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const areas={
@@ -60,7 +76,11 @@ const areas={
  yucatan:['尤卡坦诸邦',-88.92,20.55,8.03,'黑狼军团沿西岸、北岸到东岸 · 可开启政区与族群'],
  heartlands:['中美洲族群',-96.74,18.53,6.1,'从米却肯、墨西哥谷地到尤卡坦和危地马拉'],
  greatlakes:['北美五大湖',-84.47,45.39,6.2,'苏必利尔、密歇根、休伦、伊利与安大略湖'],
- mississippi:['密西西比河',-90.37,29.65,6.7,'下游、三角洲与墨西哥湾深海盆']
+ mississippi:['密西西比河',-90.37,29.65,6.7,'下游、三角洲与墨西哥湾深海盆'],
+ mackinac:['麦基诺海峡',-84.721,45.831,10.54,'密歇根湖与休伦湖之间的水道 · 可点选查询湖深'],
+ stMarys:['圣玛丽斯河',-84.202,46.349,10.44,'苏必利尔湖流向休伦湖的水道 · 可查看河中岛群'],
+ detroit:['底特律河',-83.086,42.286,10.54,'从圣克莱尔湖流向伊利湖的水道'],
+ lawrence:['圣劳伦斯河',-75.085,44.929,9.23,'安大略湖下游 · 此段河线参考现代工程后的水道']
 };
 // Indicative regions follow the story's principal locations, with no surveyed borders implied.
 const zones={
@@ -103,14 +123,26 @@ function limit(c){
  return {x:wrap(c.x),y:clamp(c.y,-cap,cap),z};
 }
 function resize(){
+ // On rotation the reading card moves between the side and bottom. Keep
+ // a visible pin clear of the card, without undoing a deliberate pan away.
+ const pinned=W&&H&&selected>=0&&!quiet&&!travel.hidden&&inView(screenCamera(),...xy(screenCamera(),P[selected].co));
  W=atlas.clientWidth;H=atlas.clientHeight;
  ratio=clamp(Math.min(window.devicePixelRatio||1,Math.sqrt(8500000/(W*H))),1,D.mesh&&compact()?2:2.5);
  for(const canvas of [map,ink])sizeCanvas(canvas,W,H,ratio);
- cam=limit(cam);invalidate(3);
+ cam=limit(cam);
+ if(pinned)revealSelection();
+ invalidate(3);
+}
+function revealSelection(){
+ const co=P[selected].co,[x,y]=xy(screenCamera(),co),f=safeFrame();
+ if(x<f.left+12||x>f.left+f.w-12||y<f.top+28||y>f.top+f.h)
+  cam=aimed(co[0],merc(co[1]),cam.z,f);
 }
 function markHeight(){
+ const bottomSheet=sheet()&&!drawer.hidden&&['landmark','district','territories','layers','share'].includes(pane);
  atlas.classList.toggle('detail',!travel.hidden);
- atlas.style.setProperty('--cardH',Math.ceil(travel.offsetHeight)+'px');
+ atlas.classList.toggle('bottomSheet',bottomSheet);
+ atlas.style.setProperty('--cardH',(bottomSheet?drawer:travel).offsetHeight+'px');
 }
 function safeFrame(){
  if(quiet)return {left:16,top:16,right:16,bottom:44,w:W-32,h:H-60,cx:W/2,cy:H/2-14};
@@ -127,7 +159,8 @@ function aimed(x,y,z,f=safeFrame()){
  return limit({x:x-(f.cx-W/2)/k,y:y+(f.cy-H/2)/k,z});
 }
 function stopMotion(){
- if(anim)cancelAnimationFrame(anim);anim=0;quick=false;zoomGoal=null;
+ if(anim<0)clearTimeout(-anim);else if(anim)cancelAnimationFrame(anim);
+ anim=0;quick=false;zoomGoal=null;
 }
 function fly(goal,instant=false){
  $('tip').hidden=true;stopMotion();goal=limit(goal);
@@ -145,11 +178,11 @@ function fly(goal,instant=false){
   const bias=clamp((first.z-goal.z)*.37,-2.5,2.5);
   const pos=e/(e+(1-e)*Math.exp(bias));
   cam=limit({x:first.x+pos*dx,y:first.y+pos*dy,z:zoom});
-  if(u<1)anim=requestAnimationFrame(step);
+  if(u<1)anim=nextPaint(step);
   else {cam=goal;anim=0;quick=false}
   invalidate();
  };
- anim=requestAnimationFrame(step);
+ anim=nextPaint(step);
 }
 let zoomGoal=null;
 function zoomTo(delta,x=W/2,y=H/2){
@@ -166,10 +199,10 @@ function zoomTo(delta,x=W/2,y=H/2){
   const u=clamp((t-start)/duration,0,1);
   cam=at(lerp(old.z,goal,1-(1-u)**3));
   if(u===1){anim=0;zoomGoal=null;quick=false}
-  else anim=requestAnimationFrame(step);
+  else anim=nextPaint(step);
   invalidate();
  }
- anim=requestAnimationFrame(step);
+ anim=nextPaint(step);
 }
 function region(key,instant=false){
  const [,lon,lat,z]=areas[key];
@@ -180,7 +213,11 @@ function region(key,instant=false){
  if(key==='mexico'&&W>=920&&H>=580)offset+=clamp((W-920)/500,0,.42);
  if(D.mesh&&key==='mexico'&&sheet())offset=clamp(Math.log2(W/390)-.93,-1.3,-.27);
  if(key==='maya'&&sheet())offset=clamp(Math.log2(W/390)-.46,-.72,.14);
- if(key==='peten'&&sheet())offset=clamp(Math.log2(Math.min(f.w/345,f.h/565))-.07,-1.09,.17);
+ // Leave room for the Petén rivers east of Tikal and Calakmul in portrait.
+ if(key==='peten'&&sheet()){
+  const scale=clamp(Math.min(f.w/2.42,f.h/2.2),116,236);
+  fly(aimed(lon-.055,merc(lat),Math.log2(scale*360/256),f),instant);return;
+ }
  if(key==='threePeaks'){
   // The two coastal peaks are only 42 km apart. Keep their markers
   // distinguishable even when framing Denali in a portrait viewport.
@@ -217,13 +254,15 @@ function focus(k,instant=false){
 }
 const resolvePoint=t=>typeof t==='number'?P[t].co:t;
 function legsFor(r,extra){
- const guide=D.guides?.routes[routes.indexOf(r)];
- const segs=guide?guide.path.slice():r.path.map(path=>path.map(t=>typeof t==='number'?P[t].offshore||P[t].co:t));
- if(extra)for(const b of D.guides?.aux||D.aux)if(routes[b.g]===r)segs.push(...b.p);
+ const segs=D.guides.routes[routes.indexOf(r)].path.slice();
+ if(extra)for(const b of D.guides.aux)if(routes[b.g]===r)segs.push(...b.p);
  return segs;
 }
 function fitRoute(r,instant=false){
  const coords=[...legsFor(r,L.spur).flat(),...r.pts.map(resolvePoint)];
+ fitLine(coords,instant);
+}
+function fitLine(coords,instant=false){
  const ax=coords[0][0], xs=coords.map(p=>near(p[0],ax)),ys=coords.map(p=>merc(p[1]));
  const l=Math.min(...xs),e=Math.max(...xs),s=Math.min(...ys),n=Math.max(...ys);
  const f=safeFrame(), pad=compact()?25:50;
@@ -232,7 +271,7 @@ function fitRoute(r,instant=false){
 }
 function invalidate(bits=3){
  dirty|=bits;
- if(!frameID)frameID=requestAnimationFrame(frame);
+ if(!frameID)frameID=nextPaint(frame);
 }
 function frame(){
  const flags=dirty,v=screenCamera();frameID=dirty=0;

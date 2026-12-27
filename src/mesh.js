@@ -3,23 +3,27 @@
 // Contours are intersections with faces, not embedded lines from the HD atlas.
 const blocks=new Map(), levels=[10,2.5,5,1,.5,.25,.125];
 const tileOf=(x,y,size)=>wrap(x)+'_'+y+'_'+size;
+const detailSource=new Map(D.detail.map(([x,y,size,res])=>[tileOf(x,y,size),res]));
 for (const [x,y,size,n,dz,tol,count] of D.mesh||[]) {
  const key=tileOf(x,y,size);
  blocks.set(key,{key,w:x,s:merc(y),e:x+size,n:merc(y+size),south:y,size,div:n,d:n/size,pad:1,dz,tol,count});
 }
-function meshSource(lon,lat){
+function finestMesh(lon,lat){
  for(const s of [.125,.25,.5,1,5,2.5,10]){
   const block=blocks.get(tileOf(Math.floor(wrap(lon)/s)*s,Math.floor(lat/s)*s,s));
-  if(block){
-   const x=wrap(lon),y=merc(lat);
-   const d=Math.max(0,...(lastData?.terrain||[]).filter(([b,,,alpha])=>
-    b.w<=x&&x<b.e&&b.s<=y&&y<b.n&&alpha>.02).map(([b])=>b.d));
-   const available=distText(111.195/block.d);
-   const here=d&&d<block.d?'当前层约 '+distText(111.195/d)+' · ':'';
-   return '三角网 · '+here+'此处最细约 '+available;
-  }
+  if(block)return block;
  }
- return '矢量海岸与水域';
+}
+function meshSource(lon,lat){
+ const block=finestMesh(lon,lat);
+ if(!block)return '矢量海岸与水域';
+ const x=wrap(lon),y=merc(lat);
+ const d=Math.max(0,...(lastData?.terrain||[]).filter(([b,,,alpha])=>
+  b.w<=x&&x<b.e&&b.s<=y&&y<b.n&&alpha>.02).map(([b])=>b.d));
+ const available=distText(111.195/block.d);
+ const here=d&&d<block.d?'当前层约 '+distText(111.195/d)+' · ':'';
+ const source=detailSource.get(block.key);
+ return (source?'GLO-'+source:'三角网')+' · '+here+'此处最细约 '+available;
 }
 function expand(key,block){
  const b=block||bytes(key),size=new DataView(b.buffer,b.byteOffset,4).getUint32(0,true);
@@ -38,7 +42,7 @@ function unpackMesh(b,interval=0,fieldOnly=false,block=null) {
  const depth=raw[0]*2,n=1<<raw[0],dz=raw[1],forested=raw[2]&1,withGround=raw[2]&2,stride=n+1,last=stride*stride-1;
  const status=new Uint8Array(last+1),height=new Float32Array(last+1),forest=new Float32Array(last+1);
  const end=raw.length-(withGround?b.count:0);
- const ground=withGround&&!interval?new Float32Array((last+1)*4):null;
+ const ground=withGround&&!interval&&!fieldOnly?new Float32Array((last+1)*4):null;
  let pos=3,verts=4,faces=0,lines=0,biome=end;
  const take=()=>{let r=raw[pos++];if(r<128)return r;
   let t=raw[pos++];r=(r&127)+((t&127)<<7);if(t>=128)r+=raw[pos++]<<14;return r};
@@ -192,6 +196,9 @@ function lightMesh(b,n,dz,height,forest,ground) {
  // span many screen pixels. Do not repeat it as horizontal colour strips.
  if(projected!==rgba){
   const stride4=img.width*4;
+  // The centre of the first projected row can lie between two blocks.
+  // Keep just the two source rows needed for cross-boundary sampling.
+  img.rims=[1,n].map(r=>projected.slice(r*stride4+4,(r+1)*stride4-4));
   for(let row=0;row<rows;row++){
    const lat=latOf(b.n-(row+.5)*(b.n-b.s)/rows);
    const y=clamp((b.south+b.size-lat)*n/b.size-.5,0,n-1);
@@ -225,6 +232,19 @@ function linkEdges(b,item){
   if(!side)continue;
   const ctx=img.getContext('2d'),x=dx<0?0:dx>0?w+1:1,y=dy<0?0:dy>0?h+1:1;
   const sw=side.width-2,sh=side.height-2;
+  if(!dx&&dy&&w===sw&&img.rims&&side.rims){
+   // Interpolate both the visible row and its gutter at the projected
+   // sample spacing. Use the untouched rows regardless of load order.
+   const north=dy<0?side.rims[1]:img.rims[1],south=dy<0?img.rims[0]:side.rims[0];
+   const strip=ctx.createImageData(w,2),weight=.5*(1-w/h);
+   for(let i=0;i<north.length;i++){
+    strip.data[i]=lerp(north[i],south[i],weight);
+    strip.data[i+north.length]=lerp(south[i],north[i],weight);
+   }
+   ctx.putImageData(strip,1,dy<0?0:h);
+   item.joined|=flag;
+   continue;
+  }
   ctx.clearRect(x,y,dx?1:w,dy?1:h);
   ctx.drawImage(side,dx<0?sw:1,dy<0?sh:1,dx?1:sw,dy?1:sh,x,y,dx?1:w,dy?1:h);
   item.joined|=flag;

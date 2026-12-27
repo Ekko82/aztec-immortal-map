@@ -2,16 +2,71 @@
 // must not advance a route or switch a reader's layer preferences.
 const trailViews=[],recent=[];
 let quiet=false;
+// A saved station identifies a visit as well as a place. These keys are
+// local to this browser and are never included in a shared map or link.
+const bookmarkKey='aztec-reader-bookmarks-v1';
+function knownBookmark(key){
+ if(typeof key!=='string'||!/^([pc]-\d+|r-\d+-\d+-\d+)$/.test(key))return false;
+ const [type,a,b,c]=key.split('-');
+ return type==='p'?!!P[a]:type==='c'?+a>0&&+a<=D.version:routes[a]?.pts[b]===+c&&!!P[c];
+}
+function loadBookmarks(){
+ try{
+  const list=JSON.parse(localStorage.getItem(bookmarkKey));
+  if(Array.isArray(list))return [...new Set(list.filter(knownBookmark))];
+ }catch{}
+ return [];
+}
+let bookmarks=loadBookmarks(),sessionOnly=false;
+function bookmarkButton(key){
+ const on=bookmarks.includes(key),what={p:'地点',c:'章节',r:'站次'}[key[0]];
+ return ico('bookmark',(on?'移除':'添加')+what+'书签','data-bookmark="'+key+'" aria-pressed="'+on+'"');
+}
+function bookmarksLink(){
+ return row('data-open="bookmarks"','bookmark','我的书签',bookmarks.length?
+  bookmarks.length+' 条 · 继续上次的章节、地点或站次':'收藏章节、地点或某一次到访','ocean');
+}
+function toggleBookmark(key){
+ if(!knownBookmark(key))return;
+ const on=bookmarks.includes(key);
+ if(!sessionOnly)bookmarks=loadBookmarks();
+ bookmarks=bookmarks.filter(k=>k!==key);
+ if(!on)bookmarks.unshift(key);
+ try{localStorage.setItem(bookmarkKey,JSON.stringify(bookmarks));sessionOnly=false}
+ catch{sessionOnly=true}
+ if(pane==='bookmarks')panel('bookmarks',true);
+ else for(const b of all('[data-bookmark="'+key+'"]',atlas))b.outerHTML=bookmarkButton(key);
+ toast((on?'已移除书签':'已加入「我的书签」')+(sessionOnly?' · 仅本次打开有效':''));
+}
+function bookmarkList(){
+ const entries=bookmarks.map(key=>{
+  const [type,id,j,p]=key.split('-');
+  let item;
+  if(type==='c')item=row('data-chapter="'+id+'"','book','第 '+id+' 章','查看本章的地点与行程','violet');
+  else if(type==='p')item=spotRow(P[id]);
+  else{
+   const r=routes[id],episode=r.episodes[j];
+   item=row('data-visit="'+id+','+j+'"','route',P[p].t+' · 第 '+(+j+1)+' 站',
+    r.title+' · '+visitTitle(r,+j)+' · 第 '+episode[0]+' 章','ocean');
+  }
+  return '<div>'+item+bookmarkButton(key)+'</div>';
+ }).join('');
+ return head('我的书签',sessionOnly?'浏览器未允许保存，仅本次打开有效':'保存在此浏览器，不随地图分享')+
+  (entries?'<div class="list bookmarks">'+entries+'</div>':
+  '<div class="inset stack"><h2>给读到的地方加书签</h2><p>点章节、地点或站点名称旁的书签图标。来回两次造访同一座港口，也可以分别收藏。</p>'+
+  '<div class="wrap">'+chip('查找章节','data-open="chapters"')+chip('浏览路线','data-open="routes"')+'</div></div>');
+}
+function placeView(){return {cam:{...cam},selected,rid,leg,minimized,overview}}
 function rememberPlace(id){
  if(selected!==id){
-  trailViews.push({cam:{...cam},selected,rid,leg,minimized,overview});
+  trailViews.push(placeView());
   if(trailViews.length>32)trailViews.shift();
  }
  const i=recent.indexOf(id);if(i>=0)recent.splice(i,1);
  recent.unshift(id);recent.length=Math.min(6,recent.length);
 }
-function previousPlace(){
- const v=trailViews.pop();if(!v||v.rid!==rid||v.leg!==leg)return;
+function previousPlace(v=trailViews.pop()){
+ if(!v||v.rid!==rid||v.leg!==leg)return;
  pause();clearSearch();finishMeasure(false);
  selected=v.selected;minimized=v.minimized;overview=v.overview;
  closePanel();fly(v.cam);invalidate(2);
@@ -34,7 +89,7 @@ function placeHeader(p,withRoute){
  const [kind,glyph,tone]=kindInfo[p.kind];
  const controls=withRoute?'':(rid<0?ico('up','收起地点','data-do="min"'):'')+ico('close','关闭地点卡片','data-do="unselect"');
  return '<div class="spotHead">'+back+'<span class="dotIcon '+tone+'" title="'+kind+'">'+icon(glyph)+'</span>'+
-    '<h1>'+esc(p.t)+'</h1>'+controls+'</div>';
+    '<h1>'+esc(p.t)+'</h1>'+bookmarkButton(withRoute?'r-'+rid+'-'+leg+'-'+p.index:'p-'+p.index)+controls+'</div>';
 }
 function briefPlace(p){
  return '<div class="routeMin">'+action('expand',kindInfo[p.kind][1],esc(p.t),'grow blue')+

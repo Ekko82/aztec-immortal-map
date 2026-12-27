@@ -9,9 +9,14 @@ QA.mkdir(exist_ok=True)
 
 class Silent(SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
+class MapServer(ThreadingHTTPServer):
+    # WebKit may open six simultaneous connections plus a pre-connect.
+    # The Python 3.13 default queue holds only five on loopback.
+    request_queue_size=32
+
 @contextlib.contextmanager
 def server(root,handler=Silent):
-    with ThreadingHTTPServer(('127.0.0.1',0),functools.partial(handler,directory=str(root))) as srv:
+    with MapServer(('127.0.0.1',0),functools.partial(handler,directory=str(root))) as srv:
         th=threading.Thread(target=srv.serve_forever,daemon=True)
         th.start()
         try:yield 'http://127.0.0.1:%d/'%srv.server_port
@@ -33,6 +38,7 @@ def test(engine,web,compact,quick=False):
     page.on('console',lambda e:errors.append(e.text[:220]) if e.type=='error' else None)
     urls=[]
     page.on('request',lambda q:urls.append(q.url))
+    page.on('requestfailed',lambda q:print(engine_name,'failed',q.url.rsplit('/',1)[-1],q.failure,flush=True))
     def goto(q=''):
         t=time.perf_counter()
         page.goto(web+q,timeout=60000)

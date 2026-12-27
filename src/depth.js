@@ -174,19 +174,38 @@ function riverWidth(z,key){
 let soundings=false,depthPoint=null,depthField=null,depthVersion=-1,depthZoom=-1;
 const checkWater=document.createElement('canvas').getContext('2d');
 checkWater.lineCap=checkWater.lineJoin='round';
-function sampleWater(b,x,y){
+// Water packets use Mercator Y. Terrain packets are sampled on a geographic
+// grid, with a quantisation step in metres per unit of decoded height.
+function sampleField(b,x,y){
  if(depthField?.b!==b){
-  const block=webEdition?groupBlock(b.asset):null;
-  if(webEdition&&!block){requestDepth(b.asset);return null}
+  const key=b.asset||'mesh_'+b.key,block=webEdition?groupBlock(key):null;
+  if(webEdition&&!block){requestDepth(key);return null}
   depthField={b,h:unpackMesh(b,0,true,block)};
  }
- const n=b.div,u=clamp((x-b.w)*n/(b.e-b.w),0,n),v=clamp((b.n-y)*n/(b.n-b.s),0,n);
+ const n=b.div,u=clamp((x-b.w)*n/(b.e-b.w),0,n);
+ const v=clamp(b.asset?(b.n-y)*n/(b.n-b.s):(b.south+b.size-y)*b.d,0,n);
  const i=Math.min(n-1,Math.floor(u)),j=Math.min(n-1,Math.floor(v)),k=j*(n+1)+i;
  const h=depthField.h;
- return lerp(lerp(h[k],h[k+1],u-i),lerp(h[k+n+1],h[k+n+2],u-i),v-j);
+ const z=lerp(lerp(h[k],h[k+1],u-i),lerp(h[k+n+1],h[k+n+2],u-i),v-j);
+ return b.asset?z:z*b.dz;
+}
+function landReading(x,lat,island=false){
+ const b=finestMesh(x,lat);
+ if(!soundings||!b||b.size>1)return ['这里是陆地',island?'湖中岛屿，请点选周围的水面':'此处只有概览地形，无法可靠估计海拔'];
+ const h=sampleField(b,x,lat);
+ if(h===null)return failures.has('mesh_'+b.key)?['近景地形未载入','请检查网络并重试']:['读取地表高程…',''];
+ const step=b.d>=512?10:b.d>=256?20:50;
+ const z=Math.round(h/step)*step,source=detailSource.get(b.key);
+ const value=z?'海拔约 '+z.toLocaleString('zh-CN')+' 米':'接近海平面';
+ return ['陆地 · '+value,(source?'GLO-'+source:'地形网格')+' · 最细约 '+distText(111.195/b.d)+
+  ' · 现代地表，可能含林冠和建筑'];
 }
 function lakeReading(mode,x,y){
  let match=null,q=0,edge=false;
+ if(mode===0)for(const b of channels){
+  if(x>=b.w&&x<=b.e&&y>=b.s&&y<=b.n&&checkWater.isPointInPath(b.p,x,-y,'evenodd'))
+   return [b.name+' · 暂无河深数据','USGS 现代河面 · 水位基准沿河变化，未套用相邻湖深'];
+ }
  if(mode===0)for(const b of surveyLakes.values()){
   if(x<b.w||x>b.e||y<b.s||y>b.n)continue;
   const item=cache.get(b.asset);
@@ -198,12 +217,12 @@ function lakeReading(mode,x,y){
  }
  for(const b of basinBlocks.values()){
   if(b.mode!==mode||x<b.w||x>b.e||y<b.s||y>b.n)continue;
-  const z=sampleWater(b,x,y);
+  const z=sampleField(b,x,y);
   if(z===null)return failures.has(b.asset)?['湖泊资料未载入','请检查网络并重试']:['读取湖盆资料…',''];
   if(z>q){match=b;q=z}
  }
  if(!match)return edge?['近岸或测深缺失','五大湖测深网格未覆盖这里，未推算米数']:['湖岸附近','边缘或小水面，暂无可靠深浅资料'];
- const type={ancient:'1519 年古湖岸 · 岸距示意',shape:'岸距示意 · 无实测湖深',
+ const type={ancient:'1519 年古湖岸 · 岸距示意',shape:'岸距示意 · 未采用实测湖深',
    high:'高水位情景 · 湖盆模型与复原地形',model:'现代湖盆模型 · GLOBathy'}[match.kind];
  const label=q<38?'浅水':q<91?'较浅':q<142?'中等':'较深';
  const name=({'Lago de Nicaragua':'尼加拉瓜湖','Lago de Managua':'马那瓜湖'})[match.name]||match.name||'湖泊';
@@ -213,7 +232,7 @@ function marineReading(x,y){
  const tx=Math.floor((x+180)/oSpan),ty=clamp(Math.floor((180-y)/oSpan),0,31);
  for(const n of [512,256,128,32]){
   const b=oceanBlocks.get(oKey(tx,ty,n));if(!b)continue;
-  const q=sampleWater(b,x,y);
+  const q=sampleField(b,x,y);
   if(q===null)return failures.has(b.asset)?['海深资料未载入','请检查网络并重试']:['读取海底地形…',''];
   const h=metresAt(q);
   if(h<6)break;
@@ -228,13 +247,15 @@ function marineReading(x,y){
 function readingAt(point,v){
  const x=wrap(point[0]),y=merc(point[1]),c=checkWater;
  if(!lastData)return ['正在载入水系',''];
- if(lastData.land.some(([rows])=>!rows))return ['正在载入海岸线',''];
+ if(lastData.coastPending||lastData.land.some(([rows])=>!rows))return failures.size?
+  ['岸线资料未载入','请检查网络并重试']:['正在载入海岸线',''];
  const land=lastData.land.some(([rows])=>rows?.[0]&&c.isPointInPath(rows[0].p,x,-y,'evenodd'));
  if(!land)return marineReading(x,y);
  if(L.waters)for(const m of waterModes()){
   const row=globalPaths.water.rows[m];
   if(row&&c.isPointInPath(row.p,x,-y,'evenodd'))return lakeReading(m,x,y);
  }
+ if(c.isPointInPath(lakeIslands,x,-y,'evenodd'))return landReading(x,point[1],true);
  if(L.streams)for(const tolerance of [1,5,11]){
   if(basinVisible(v))for(const row of inflows){
    if(v.z<row.level)continue;
@@ -244,12 +265,13 @@ function readingAt(point,v){
   for(const [rows] of lastData.rivers)if(rows)for(const key in rows){
    const w=riverWidth(v.z,key);if(!w)continue;
    c.lineWidth=(w+tolerance)/v.k;
-   if(!c.isPointInStroke(rows[key].p,x,-y))continue;
+   const {p,channel}=rows[key];
+   if(!c.isPointInStroke(p,x,-y)&&!(channel&&!L.waters&&c.isPointInStroke(channel.p,x,-y)))continue;
    if(key>=2000)return ['塔巴斯科湿地 · 河道推定','地形与现代水面不一致。切换「现代地理对照」看现今水道'];
    return ['河道 · 暂无测深数据','线宽区分主流与支流。浅蓝色不代表米数'];
   }
  }
- return ['这里是陆地','请点选海面、湖泊或河道，可放大后再试'];
+ return landReading(x,point[1]);
 }
 function updateSounding(v=screenCamera()){
  const mark=$('depthMark');
@@ -264,19 +286,26 @@ function updateSounding(v=screenCamera()){
   }
  }
 }
-function beginDepth(){
+function beginDepth(point=null,origin=null){
  if(L.base==='satellite'){toast('请先切换到地形或简洁地图。');return}
  if(quiet)readingMode(false);
  pause();finishMeasure(false);clearSearch();cancelTap();L.bathymetry=true;
- depthPoint=null;depthVersion=-1;soundings=true;closePanel();
+ probeLandmark=origin;depthPoint=point;depthVersion=-1;soundings=true;closePanel();
  $('depthBox').hidden=false;$('depthMark').hidden=true;$('tip').hidden=true;
- $('depthName').textContent='点选水面查看深浅';
- $('depthNote').textContent='海洋与五大湖可查米数，其他湖比较相对深浅，河流无测深';
+ $('depthName').textContent='点选陆地或水面';
+ $('depthNote').textContent='近景地形可查海拔。海洋和五大湖可查水深，其他湖仅示相对深浅。';
+ if(point){
+  const v=screenCamera(),[x,y]=xy(v,point);
+  if(!inView(v,x,y)||y>H-$('depthBox').offsetHeight-48)fly(aimed(point[0],merc(point[1]),cam.z));
+ }
  atlas.classList.add('sounding');invalidate();
 }
 function endDepth(repaint=true){
  if(!soundings)return;
+ const origin=probeLandmark;probeLandmark=null;
  cancelTap();soundings=false;depthPoint=null;depthField=null;
  $('depthBox').hidden=$('depthMark').hidden=true;atlas.classList.remove('sounding');
+ if(repaint&&origin){inspectLandmark(origin.id,true,true);return}
  if(repaint){renderCard();invalidate(2)}
+ if(origin?.modern)invalidate();
 }

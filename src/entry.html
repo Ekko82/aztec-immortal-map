@@ -1,7 +1,7 @@
 <style>
 body:has(#reader-start:not([hidden])) #start-page{display:none!important}
 #reader-start{position:fixed;inset:0;z-index:22;background:linear-gradient(145deg,#dff1e2,#e6f3ef 47%,#d6ecfb);overflow:auto;padding:max(16px,env(safe-area-inset-top)) 15px max(16px,var(--safe));display:flex}
-#reader-start section{width:min(100%,398px);margin:auto;background:white;box-shadow:0 12px 36px #24463820;border:1px solid #deebe7;border-radius:23px;padding:24px}
+#reader-start section{width:min(100%,398px);min-width:0;margin:auto;background:white;box-shadow:0 12px 36px #24463820;border:1px solid #deebe7;border-radius:23px;padding:24px}
 #reader-start header,#reader-start footer,#reader-start label{display:flex;align-items:center;gap:8px}
 #reader-start header{color:#137562;font-size:13px;font-weight:600}
 #reader-start h1{font-size:23px;line-height:1.4;letter-spacing:.01em;margin:12px 0 3px}
@@ -14,9 +14,10 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
 #reader-start article{border-top:1px solid #e5ebef;margin-top:20px;padding-top:17px}
 #reader-start button{border-radius:22px;padding:0 15px;min-height:41px;font-size:14px;color:#135aba;background:#edf5ff;font-weight:600}
 #reader-start button:disabled{color:#8496a8;background:#f3f5f7}
-#reader-start button[data-begin]{margin-top:22px;width:100%;display:flex;gap:8px}
-#reader-start select{padding:9px 11px;color:#1c3957;background:#fff;border:1px solid #d5e1ef;border-radius:12px;width:100%;font:inherit;font-weight:600;font-size:16px;appearance:auto}
-#reader-start h2{font-size:15px;margin:0 0 10px}
+#reader-start button[data-begin]{margin-top:19px;width:100%;padding:10px 14px;white-space:pre-line;line-height:1.55}
+#reader-start select{display:block;margin:7px 0;padding:9px 10px;color:#1c3957;background:#fff;border:1px solid #d5e1ef;border-radius:12px;width:100%;font:inherit;font-weight:600;font-size:16px;appearance:auto;text-overflow:ellipsis}
+#reader-start h2{font-size:15px;margin:0;display:flex;align-items:center;justify-content:space-between}
+#reader-start button[data-cancel]{background:none;min-height:34px;font-size:13px;padding:0 4px;font-weight:500}
 #reader-start .step-ch{display:block;color:#155bb6;font-weight:600;margin-top:10px;font-size:12px}
 #reader-start p{font-size:14px;line-height:1.7;margin:6px 0 14px;color:#263d54}
 #reader-start footer{justify-content:space-between}
@@ -29,14 +30,14 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
   <header><svg width="25" height="25" viewBox="0 0 32 32" aria-hidden="true"><path d="m2 8 9-4 10 4 9-4v20l-9 4-10-4-9 4z" fill="#cdeacb"/><path d="m11 4 10 4v20l-10-4z" fill="#9fcdf7"/><path fill="#cd3d35" d="M17 4a6 6 0 0 0-6 6c0 4 6 10 6 10s6-6 6-10a6 6 0 0 0-6-6"/><circle cx="17" cy="10" r="2.5" fill="white"/></svg>第 {{version}} 章 · 互动地图</header>
   <h1 id="startTitle">阿兹特克的永生者</h1>
   <small>{{counts}}</small>
-  <label for="entry-meter"><span>正在读取地图数据</span><output></output></label>
+  <label for="entry-meter"><span>正在读取地名、路线与水系</span><output></output></label>
   <progress id="entry-meter" max="{{total}}" value="0"></progress>
-  <button data-begin>等待时先读黑狼东征　›</button>
+  <button data-begin hidden></button>
   <article hidden>
-   <h2>黑狼东征 · 尤卡坦半岛</h2>
-   <select aria-label="选择黑狼东征站点"></select>
-   <small class="step-ch"></small>
-   <p></p>
+   <h2>逐站预读<button data-cancel>取消预读</button></h2>
+   <select data-trip aria-label="选择剧情路线"></select>
+   <select data-stop aria-label="选择站次"></select>
+   <div aria-live="polite"><small class="step-ch"></small><p></p></div>
    <footer><button data-back>上一站</button><small></small><button data-next>下一站</button></footer>
    <small class="resume">地图就绪后自动定位到这一站</small>
   </article>
@@ -45,24 +46,72 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
 <script>
 (()=>{
  const root=document.getElementById('reader-start'),original=document.getElementById('start-page');
- const el=s=>root.querySelector(s),meter=el('progress'),current=new URLSearchParams(location.hash.slice(1));
- const trips={{episodes}},route={{number}};
- let step=current.get('route')===String(route)?Number(current.get('stop'))-1:0;
- if(!Number.isInteger(step)||step<0||step>=trips.length)step=0;
- // Only an explicit reading action may replace a shared place or itinerary.
- const select=el('select'),start=el('[data-begin]'),back=el('[data-back]'),next=el('[data-next]');
- trips.forEach(([name,,,title],i)=>select.add(new Option((i+1)+'　'+name+' · '+title,String(i))));
- function show(i){
-  step=i;start.hidden=true;el('article').hidden=false;
-  select.value=String(i);back.disabled=i===0;next.disabled=i===trips.length-1;
-  el('.step-ch').textContent='第 '+trips[i][1]+' 章';
-  el('p').textContent=trips[i][2];el('footer small').textContent=(i+1)+' / '+trips.length;
-  const layers=current.get('route')===String(route)&&current.has('layers')?current.get('layers'):'clans';
-  history.replaceState(null,'','#route='+route+'&stop='+(i+1)+'&layers='+encodeURIComponent(layers));
+ const el=s=>root.querySelector(s),meter=el('progress'),wolf={{number}}-1;
+ // The same record supplies the finished map, including its offline export.
+ const trips=JSON.parse(document.getElementById('shell').content.querySelector('#journeys').textContent);
+ const pick=el('[data-trip]'),select=el('[data-stop]'),start=el('[data-begin]'),back=el('[data-back]'),next=el('[data-next]');
+ const ordinal=s=>/^[1-9]\d{0,4}$/.test(s)?Number(s)-1:-1;
+ let source,first,positions,layers,step;
+ function reset(){
+  source=location.hash;
+  const q=new URLSearchParams(source.slice(1)),area=q.get('area'),chapter=q.get('chapter');
+  start.hidden=true;el('article').hidden=true;
+  positions=trips.map(()=>-1);layers=q.get('layers');
+  if(!source||area==='yucatan'){
+   first=wolf;start.textContent='等待时先读黑狼东征　›';
+  }else if(chapter){
+   // Only explicitly named chapters, not broad ranges or background clues.
+   if(ordinal(chapter)<0)return;
+   positions=trips.map(([,stops,turn])=>{
+    const hit=([,ch])=>ch.match(/\d+(?:[-–]\d+)?/g)?.includes(chapter);
+    if(chapter==='835'&&turn!=null&&stops[turn+1]&&hit(stops[turn+1]))return turn+1;
+    return stops.findIndex(hit);
+   });
+   first=positions.findIndex(i=>i>=0);if(first<0)return;
+   start.textContent=trips[first][0]+'\n预读第 '+chapter+' 章 · '+trips[first][1][positions[first]][0]+'　›';
+  }else{
+   first=ordinal(q.get('route'));
+   if(area||q.has('district')||q.has('landmark')||!trips[first])return;
+   const i=ordinal(q.get('stop')),stop=trips[first][1][i];
+   if(q.has('stop')&&!stop)return;
+   positions[first]=i;
+   start.textContent=trips[first][0]+'\n'+(stop?'预读第 '+(i+1)+' 站 · '+stop[0]:'从第一站预读')+'　›';
+  }
+  start.hidden=false;
+  pick.replaceChildren();
+  trips.forEach(([name],i)=>pick.add(new Option(name+(chapter&&positions[i]>=0?' · 本章':''),String(i))));
  }
- if(location.hash&&current.get('route')!==String(route)&&current.get('area')!=='yucatan')start.hidden=true;
- start.onclick=e=>{show(step);if(!e.detail)select.focus({preventScroll:true})};
+ // No shared fragment is changed until the reader chooses to start.
+ function show(i){
+  const r=+pick.value,stops=trips[r][1];
+  if(!stops[i])return;
+  step=i;select.value=String(i);back.disabled=i===0;next.disabled=i===stops.length-1;
+  el('.step-ch').textContent='第 '+stops[i][1]+' 章';
+  el('p').textContent=stops[i][2];el('footer small').textContent=(i+1)+' / '+stops.length;
+  const flags=r===first&&layers!=null?layers:r===wolf?'clans':'';
+  history.replaceState(null,'','#route='+(r+1)+'&stop='+(i+1)+(flags?'&layers='+encodeURIComponent(flags):''));
+ }
+ function choose(r){
+  pick.value=String(r);select.replaceChildren();
+  const [,stops,turn]=trips[r];
+  stops.forEach(([name,,,label],i)=>{
+   const visit=label||(turn==null?'':i<turn?'去程':i===turn?'折返':'返航');
+   select.add(new Option((i+1)+'　'+name+(visit?' · '+visit:''),String(i)));
+  });
+  show(Math.max(0,positions[r]));
+ }
+ start.onclick=e=>{
+  start.hidden=true;el('article').hidden=false;choose(first);
+  if(!e.detail)select.focus({preventScroll:true});
+ };
+ el('[data-cancel]').onclick=()=>{
+  history.replaceState(null,'',source||location.pathname+location.search);
+  reset();start.focus({preventScroll:true});
+ };
+ pick.onchange=()=>choose(+pick.value);
  back.onclick=()=>show(step-1);next.onclick=()=>show(step+1);select.onchange=()=>show(+select.value);
+ window.addEventListener('hashchange',reset);
+ reset();
  // Count only the encoded map blocks the HTML parser has actually received.
  // Their length excludes markup, scripts, further map tiles and wire compression.
  let scheduled=0;
@@ -80,6 +129,7 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
  }
  const watch=new MutationObserver(changes=>{
   if(!original.isConnected){
+   window.removeEventListener('hashchange',reset);
    watch.disconnect();clearTimeout(scheduled);root.remove();return;
   }
   // WebKit may defer animation frames until the document finishes streaming.

@@ -110,7 +110,7 @@ function layoutLabels(c,v){
   for(const [lon,lat,t,min,max] of D.notes){
    if(v.z<min||v.z>max)continue;
    const [x,y]=xy(v,[lon,lat]);if(!inView(v,x,y))continue;
-   const ocean=/海|洋|湾|江|海峡/.test(t), str=t.length<6?[...t].join(' '):t;
+   const ocean=/海|洋|湾|江|[河湖]$/.test(t), str=t.length<6?[...t].join(' '):t;
    if(words.some(w=>w.str===t||w.str===str))continue;
    place(label(str,ocean?16:15.5,'500',ocean?'#3176a0':'#496352',{region:true}),()=>[[x,y]],16,11);
   }
@@ -143,6 +143,7 @@ function layoutLabels(c,v){
   }
  }
  districtWords(v,place,label);
+ landmarkWords(v,place,label);
  for(const [x,y,m] of reliefMarks(v)){
   if(water.some(p=>Math.hypot(p[0]-x,p[1]-y)<140))continue;
   const q=place(label(m+' m',10.6,'500','#735332',{contour:true}),()=>[[x,y]],5,3);
@@ -431,11 +432,21 @@ function drawInk(c,v){
  if(c===fg)c.clearRect(0,0,v.w,v.h);
  c.lineJoin=c.lineCap='round';
  const layout=layoutLabels(c,v);
+ if(reach)drawReach(c,v,layout);
  drawFieldLeaders(c,layout.labels);
  layout.stations=routeOverlay(c,v,layout);
  chosen(c,v,layout);
  for(const [x,y] of layout.points)circ(c,x,y,2.3,'#735782','white',1);
  for(const t of layout.badges)marker(c,t);
+ if(landmark){
+  const [x,y]=xy(v,[landmark.lon,landmark.lat]);
+  const t=layout.labels.find(t=>t.landmark===landmark.id);
+  if(t){
+   const [l,n,r,s]=t.rect;
+   c.beginPath();c.roundRect(l-1,n-1,r-l+2,s-n+2,7);
+   c.fillStyle='#ffffffef';c.fill();c.strokeStyle='#1767be';c.lineWidth=1.5;c.stroke();
+  }else circ(c,x,y,5,'#1767be','white',2);
+ }
  for(const t of layout.labels)lettering(c,t);
  drawMeasure(c,v);
  return layout;
@@ -455,6 +466,8 @@ function hitAt(x,y,touch=false){
   const n=visitIndex(routes[rid],spot.id);
   return {id:spot.id,leg:n};
  }
+ const ref=labels.find(t=>t.landmark&&inside(t.rect,x,y,fuzz));
+ if(ref)return {landmark:ref.landmark};
  if(!pane||pane==='district'||pane==='territories')return districtPick(x,y);
  return null;
 }

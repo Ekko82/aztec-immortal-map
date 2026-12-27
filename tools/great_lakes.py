@@ -1,6 +1,6 @@
 """Rebuild the five NOAA Great Lakes depth grids for the atlas.
 
-    python tools/great_lakes.py work/great-lakes
+    python tools/great_lakes.py work/great-lakes [--data work/output]
 
 Requires numpy, shapely 2, rasterio, requests. Cache retains NOAA GeoTIFF
 archives. Standard grids are elevations relative to local low water datum
@@ -10,7 +10,7 @@ counts lake pixel centres for which the footprint has valid NOAA water data.
 """
 
 import argparse
-from base64 import b64encode
+from base64 import b64encode, b64decode
 import json
 from math import ceil, pi
 from pathlib import Path
@@ -26,7 +26,8 @@ import requests
 import shapely as sh
 
 from build import assets
-from rivers import read_vectors
+from vectors import decode, SCALES
+from shapely import affinity
 
 DATA = Path(__file__).resolve().parents[1] / 'data'
 NOAA = 'https://www.ncei.noaa.gov/products/great-lakes-bathymetry'
@@ -53,28 +54,59 @@ def invmerc(y):
     return np.rad2deg(np.arctan(np.sinh(np.deg2rad(y))))
 
 
-def rings(cache):
-    # Read the public packed lake layer without unpacking other atlas assets.
-    index = json.loads((DATA / 'pack-index.json').read_bytes())
-    blocks = {k: v for k, v in index.items() if k.startswith('water-')}
-    folder = cache / 'water'
-    folder.mkdir(parents=True, exist_ok=True)
-    payload = dict(assets(blocks))['water_0_0']
-    (folder / '0_0.bin').write_bytes(payload)
-    return [sh.Polygon(p) for tag, p in read_vectors(cache, 'water', (0, 0))
-            if tag == 0 and -94 < p[0, 0] < -74 and 40 < p[0, 1] < 51]
+def masks(data):
+    # Retain each survey lattice even where a more detailed shoreline now
+    # cuts it. Adjacent lakes share a rendered outline rather than a false
+    # internal bank. The old survey partitions are build inputs only.
+    path = data / 'mobile/water/0_0.bin'
+    if path.is_file():
+        payload = path.read_bytes()
+    else:
+        index = json.loads((DATA / 'pack-index.json').read_bytes())
+        blocks = {k:v for k,v in index.items() if k.startswith('water-')}
+        payload = dict(assets(blocks))['water_0_0']
+    def polys(blob):
+        for tag,xy in decode(blob):
+            yield tag, sh.Polygon(np.array(xy)/SCALES['water'])
+    regions = [p for tag,p in polys(payload) if tag==0 and
+               -93<p.exterior.coords[0][0]<-75 and 41<p.exterior.coords[0][1]<49.1]
+    # The newly merged northern and southern surfaces, plus Lake Ontario.
+    shells = [p for p in regions if p.area>2 and not p.exterior.is_ccw]
+    assert len(shells)==3
+    holes = [p for p in regions if p.exterior.is_ccw and
+             any(q.contains(p.representative_point()) for q in shells)]
+    actual = sh.union_all(shells).difference(sh.union_all(holes))
+    # The two connecting rivers have sloping chart datums. NOAA assigns
+    # station-specific LWD values, not the reference of the adjacent lake.
+    # Exclude their mapped channels before sampling or counting lake cells.
+    packet = json.loads((data/'great-lakes-channels.json').read_bytes())
+    channels = [p for _,p in polys(b64decode(packet['grid']))]
+    actual = actual.difference(sh.union_all(channels))
+    sh.prepare(actual)
+    partitions = [(tag,sh.Polygon(np.array(xy)/SCALES['water']))
+                  for tag,xy in json.loads((data/'great-lakes-partitions.json').read_bytes())]
+    return actual, partitions
 
 
-def lake_mask(polys, basin):
-    # The basin metadata pads each outer ring symmetrically in Mercator.
-    # The main outlines already include the separately labelled bays.
-    w, s, e, n = basin[3:7]
-    def matches(p):
-        x, y, X, Y = p.bounds
-        return abs(x+X-w-e) < .001 and abs(merc(y)+merc(Y)-s-n) < .001
-    lake, = (p for p in polys if matches(p))
-    holes = [p for p in polys if p.exterior.is_ccw and lake.contains(p.representative_point())]
-    return lake.difference(sh.union_all(holes))
+def sample_mask(actual, partitions, lake_id, lon, lat):
+    # Keep old survey ownership where the lake is still wet. For newly wet
+    # centres use the nearest partition. St Clair and St Marys have separate
+    # codes so their unsurveyed channels do not inherit a main-lake value.
+    wet = sh.contains_xy(actual, lon, lat[:,None])
+    own = sh.union_all([p for label,p in partitions if label==lake_id])
+    sh.prepare(own)
+    inside = wet & sh.contains_xy(own, lon, lat[:,None])
+    i,j = np.nonzero(wet & ~inside)
+    if i.size:
+        scale = np.cos(np.deg2rad(lat.mean()))
+        groups = [affinity.scale(p,scale,1,origin=(0,0)) for _,p in partitions]
+        owner = sh.STRtree(groups).nearest(sh.points(lon[j]*scale,lat[i]))
+        labels = np.array([k for k,_ in partitions])[owner]
+        # The Mackinac division crosses one cell column of the adjoining
+        # lattice. Use the same NOAA Michigan source on both sides here
+        # instead of an empty sampling strip at the administrative seam.
+        inside[i,j] = np.isin(labels,[194,195]) if lake_id in (194,195) else labels==lake_id
+    return inside
 
 
 def standard_grid(cache, key):
@@ -97,12 +129,13 @@ def standard_grid(cache, key):
     return url, elev, transform
 
 
-def sample(cache, lake, spec):
+def sample(cache, actual, partitions, spec):
     key, name, ids, doi, ref_max, ref_mean = spec
+    lake = max((p for code,p in partitions if code==ids[0]),key=lambda p:p.area)
     url, z, native = standard_grid(cache, key)
     r, c = np.unravel_index(np.nanargmin(z), z.shape)
     deepest = native * (c+.5, r+.5)
-    if not lake.covers(sh.Point(deepest)):
+    if not actual.covers(sh.Point(deepest)):
         raise ValueError(f'Deepest NOAA cell outside {name}: {deepest}')
 
     w, lat_s, e, lat_n = lake.bounds
@@ -118,8 +151,24 @@ def sample(cache, lake, spec):
               resampling=Resampling.average)
     lon = w + (np.arange(cols)+.5)*(e-w)/cols
     lat = invmerc(n - (np.arange(rows)+.5)*(n-s)/rows)
-    sh.prepare(lake)
-    water = sh.contains_xy(lake, lon, lat[:, None])
+    water = sample_mask(actual, partitions, ids[0], lon, lat)
+    # The NOAA split between its Michigan and Huron files is at 84°30'W.
+    # The atlas splits these lakes at the Straits of Mackinac farther west.
+    # Both have LWD 176.0 m IGLD 1985 (https://tidesandcurrents.noaa.gov/gldatums.html).
+    # Preserve every value from Huron. Fill blank, wet western cells only
+    # where the Michigan 3-arcsecond standard grid has bathymetry.
+    supplement = None
+    if key == 'huron':
+        extra_url, extra, transform = standard_grid(cache, 'michigan')
+        shared = np.empty_like(grid)
+        reproject(extra, shared, src_transform=transform, src_crs='EPSG:4326',
+                  dst_transform=from_bounds(*(np.array([w, s, e, n])*M_PER_DEG), cols, rows),
+                  dst_crs='EPSG:3857', src_nodata=np.nan, dst_nodata=np.nan,
+                  resampling=Resampling.average)
+        use = water & (lon < -84.5) & np.isnan(grid) & np.isfinite(shared)
+        grid[use] = shared[use]
+        supplement = dict(doi='10.7289/V5B85627', url=extra_url,
+                          region='麦基诺海峡', added=int(use.sum()))
     wet = water & np.isfinite(grid)
     depth = np.full(grid.shape, NODATA, dtype='<u2')
     depth[wet] = np.rint(-grid[wet]).astype('<u2')
@@ -137,6 +186,8 @@ def sample(cache, lake, spec):
                 max=int(depth[i, j]), maxPoint=[round(lon[j], 6), round(lat[i], 6)],
                 mean=round(mean, 2), referenceMax=ref_max, referenceMean=ref_mean,
                 valid=int(wet.sum()), cells=int(water.sum()), coverage=round(wet.sum()/water.sum(), 6))
+    if supplement:
+        info['supplement'] = supplement
     print(json.dumps(info, ensure_ascii=False), flush=True)
     return dict(**info, grid=b64encode(blob).decode('ascii'))
 
@@ -144,13 +195,13 @@ def sample(cache, lake, spec):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('cache', type=Path)
+    cli.add_argument('--data', type=Path, default=DATA)
     args = cli.parse_args()
-    polys = rings(args.cache)
-    basins = {row[0]: row for row in json.loads((DATA / 'mobile/basin/index.json').read_bytes())}
-    lakes = [sample(args.cache, lake_mask(polys, basins[spec[2][0]]), spec) for spec in LAKES]
+    actual, partitions = masks(args.data)
+    lakes = [sample(args.cache, actual, partitions, spec) for spec in LAKES]
     result = dict(unit='m', nodata=NODATA, datum='LWD', source=NOAA, sourceArcSec=3,
                   reference=EPA, lakes=lakes)
-    (DATA / 'great-lakes.json').write_text(
+    (args.data / 'great-lakes.json').write_text(
         json.dumps(result, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
 
 

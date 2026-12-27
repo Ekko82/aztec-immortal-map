@@ -1,10 +1,20 @@
 // Assets are individually addressable inert elements. No request is required for local data.
 function bytes(key){
- const raw=$(key).textContent;
+ return parseBlock($(key).textContent);
+}
+function parseBlock(raw){
  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(raw);
  const bin=atob(raw), arr=new Uint8Array(bin.length);
  for(let i=0;i<arr.length;i++)arr[i]=bin.charCodeAt(i);
  return arr;
+}
+const lakeIslands=new Path2D();
+// These two existing through-reaches (St Marys and Detroit) are entirely
+// inside the new water polygons. Keep them for the rivers-only layer.
+// Match the upstream node in each of the two integer coordinate grids.
+function submerged(x,y,overview){
+ return overview?x===-170661&&y===94264||x===-165403&&y===84822:
+  x===-853307&&y===471321||x===-827015&&y===424110;
 }
 // Round only the inside of a bend. Keep every confluence and the endpoints
 // of each shoreline tile cut exact. Fill, outline and hit testing share a path.
@@ -48,14 +58,22 @@ function decodePaths(b,kind){
  // Whole land cells and water bodies retain their interior rings.
  while(ptr<b.length){
   const tag=read(), len=read();
-  const row=rows[tag]??={p:new Path2D(),edge:coast||world?new Path2D():null,marks:[]};
-  let x=0,y=0,split=false;
+  const lakes=kind==='water'&&tag===0;
+  let row=rows[tag]??={p:new Path2D(),edge:coast||world?new Path2D():null,marks:[]};
+  let x=0,y=0,split=false,area2=0,nearLakes=false;
   const limit=coast?.00135:kind==='river'?.00040:kind==='water'&&tag!==3?.00021:0;
   const curve=limit>0&&len>2?[]:null;
   for(let i=0;i<len;i++){
-   const prevX=x;
+   const prevX=x,prevY=y;
    x+=signed();y+=signed();const a=x/factor,u=-merc(y/factor);
-   if(curve)curve.push([a,u,x%(5*factor)===0,y%(5*factor)===0]);
+   if(!i&&tag===1003&&(kind==='river'||kind==='rworld')&&submerged(x,y,kind==='rworld')){
+    row=(row.channel??={p:new Path2D()});
+   }
+   if(lakes&&!i)nearLakes=a>-93&&a<-75&&y>41*factor&&y<49.1*factor;
+   if(curve&&nearLakes){
+    area2+=prevX*y-prevY*x;
+    curve.push([a,u]);
+   }else if(curve)curve.push([a,u,coast&&x%(5*factor)===0,coast&&y%(5*factor)===0]);
    else if(!i)row.p.moveTo(a,u);
    else row.p.lineTo(a,u);
    // GSHHG closes each half of a land mass at ±180°. Keep that cut in
@@ -68,7 +86,13 @@ function decodePaths(b,kind){
    }
    if(kind==='contour'&&tag%500===0&&len>15&&i%66===9)row.marks.push([a,u,tag]);
   }
-  if(curve)bankCurve(row,curve,area,limit);
+  if(curve&&nearLakes&&area2>0){
+   // Counterclockwise interior rings are islands. Use these same paths
+   // when clipping thick river strokes and when testing a sounding.
+   const p=new Path2D();
+   bankCurve({p},curve,area,limit);
+   row.p.addPath(p);lakeIslands.addPath(p);
+  }else if(curve)bankCurve(row,curve,area,limit);
   else if(area)row.p.closePath();
   if(world&&!split)row.edge.closePath();
   count+=len;
@@ -76,7 +100,9 @@ function decodePaths(b,kind){
  return {rows,count};
 }
 const globalPaths={};
-for(const name of ['world','water','rworld'])globalPaths[name]=decodePaths(D.mesh?expand(name+'_0_0'):bytes(name+'_0_0'),name);
+for(const name of ['world','water'])globalPaths[name]=decodePaths(D.mesh?expand(name+'_0_0'):bytes(name+'_0_0'),name);
+const channelPaths=decodePaths(expand('',parseBlock(D.channels.grid)),'water').rows;
+const channels=D.channels.areas.map(({id,name,bounds:[w,s,e,n]})=>({p:channelPaths[id].p,name,w,e,s:merc(s),n:merc(n)}));
 const vectorKeys=Object.fromEntries(Object.entries(D.vector).map(([name,arr])=>[name,new Set(arr)]));
 const tiles=D.tiles.map(([w,s,e,n,d,pad,key])=>({w,s:merc(s),e,n:merc(n),d,pad,key}));
 const rawGrids=new Map(D.dem.map(([x,y,d])=>[x+','+y,d]));
@@ -183,11 +209,11 @@ function pump(){
 }
 function submit(){
  for(const [k,c] of running)if(k.startsWith('net:')&&!needed.has(k))c.abort();
- queue=Array.from(needed.values()).filter(t=>!cache.has(t.key)&&!running.has(t.key)).sort((a,b)=>a.priority-b.priority);
+ queue=Array.from(needed.values()).filter(t=>!cache.has(t.key)&&!running.has(t.key)&&!incoming.has(originalKey(t.key))).sort((a,b)=>a.priority-b.priority);
  if(webEdition)atlas.classList.toggle('loading',!!(queue.length||running.size));
  cacheTrim();pump();
 }
-function readyMap(){return !depthRequests.size&&!frameID&&!refreshID&&!running.size&&!queue.length&&!anim&&!dirty&&!panActive}
+function readyMap(){return !incoming.size&&!depthRequests.size&&!frameID&&!refreshID&&!running.size&&!queue.length&&!anim&&!dirty&&!panActive}
 function sourceAt(lon,lat){
  if(D.mesh)return meshSource(lon,lat);
  const x=wrap(lon), y=merc(lat), d=rawGrids.get(Math.floor(x)+','+Math.floor(lat));
@@ -277,15 +303,16 @@ function wantMap(v){
  needed=new Map();
  const worlds=copies(v,-180,180).map(offset=>[globalPaths.world.rows,offset]);
  const shores=v.z>=5.27?groups(v,'coast'):null;
- const land=shores&&shores.every(([p])=>p)?shores:worlds;
- const rivers=!L.streams?[]:v.z<5.98?worlds.map(([,o])=>[globalPaths.rworld.rows,o]):riverGroups(v);
+ const coastPending=shores?.some(([p])=>!p);
+ const land=shores&&!coastPending?shores:worlds;
+ const rivers=!L.streams?[]:v.z<5.98?worlds.map(([,o])=>[asset('rworld_0_0',-16)?.rows,o]):riverGroups(v);
  const lines=!D.mesh&&L.contours&&v.z>=8.65?groups(v,'contour',0,v.z>10.56?100:250):[];
  const borders=modern()?asset('borders_0_0',0)?.rows:null;
  const terrain=L.base!=='plain'||D.mesh&&L.contours?(D.mesh?meshList(v,lines):rasterList(v)):[];
  const online=L.base==='satellite'||L.base==='online'?netList(v):[];
  const ocean=depthEnabled()?oceanList(v):null,basins=depthEnabled()?basinList(v):null;
  submit();
- return {worlds,land,rivers,lines,borders,terrain,online,ocean,basins};
+ return {worlds,land,rivers,lines,borders,terrain,online,ocean,basins,coastPending};
 }
 // Bleed-free drawing uses identical rounded boundaries at every shared tile edge.
 function imageTiles(c,v,tiles){
@@ -333,21 +360,29 @@ function drawContext(c,v){
  }
 }
 function drawRivers(c,v,groups){
+ const islands=groups.length&&v.n>merc(41)&&v.s<merc(49.1)?copies(v,-93,-75):[];
+ if(islands.length){
+  const view=new Path2D();view.rect(0,0,v.w,v.h);
+  for(const off of islands)view.addPath(lakeIslands,new DOMMatrix([v.k,0,0,v.k,(off-v.l)*v.k,v.n*v.k]));
+  c.save();c.clip(view,'evenodd');
+ }
  for(const [rows,offset] of groups)if(rows){
   worldTransform(c,v,offset);
   for(const key in rows){
    const weight=riverWidth(v.z,key);if(!weight)continue;
-   const flow=Math.floor(key/200)%10,p=rows[key].p;
+   const flow=Math.floor(key/200)%10,{p,channel}=rows[key];
+   const draw=()=>{c.stroke(p);if(channel&&!L.waters)c.stroke(channel.p)};
    if(key>=2000&&v.z>=10)c.setLineDash([7/v.k,6/v.k]);
    if(flow&&weight>2.2){
-    c.strokeStyle='#5aabca91';c.lineWidth=(weight+.88)/v.k;c.stroke(p);
+    c.strokeStyle='#5aabca91';c.lineWidth=(weight+.88)/v.k;draw();
    }
    c.lineWidth=weight/v.k;
    c.strokeStyle=weight<1.55?'#73bdd9':riverTint;
-   c.stroke(p);
+   draw();
    if(key>=2000&&v.z>=10)c.setLineDash([]);
   }
  }
+ if(islands.length)c.restore();
  resetTransform(c,v);
 }
 // The schematized streams end on the same historic bank that clips the lake
@@ -449,6 +484,12 @@ function renderMap(c,v,job){
    if(lakes?.length){
     c.save();c.clip(r.p,'evenodd');resetTransform(c,v);
     imageTiles(c,v,lakes.filter(t=>t[1]===off));c.restore();
+   }
+   // Both connecting rivers have sloping local datums. Even the last
+   // filtered lake pixel must stop at the river, including at an island.
+   if(key===0)for(const b of channels){
+    if(b.w+off>v.e||b.e+off<v.l||b.s>v.n||b.n<v.s)continue;
+    c.save();c.clip(r.p,'evenodd');c.fillStyle=riverTint;c.fill(b.p,'evenodd');c.restore();
    }
    c.lineWidth=.84/v.k;c.strokeStyle=key===3?'#68afcd':'#78bcd5';c.stroke(r.p);
   }
