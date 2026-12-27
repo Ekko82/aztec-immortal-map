@@ -168,7 +168,7 @@ function pump(){
     onlineFailed=true;
    }else if(webEdition){
     const name=locations.get(originalKey(key))?.[0];
-    if(name&&!groupCache.has(name))for(const [k] of groupIndex[name])failures.add(k);
+    if(name&&!groupCache.has(name))for(const [k] of groupIndex[name])if(!groupBlock(k))failures.add(k);
     groupError();
    }else {console.error('地图数据解码失败',key,err);toast('本机未能解码部分数据，请用新版 Edge 或 Chrome 打开。')}
   }).finally(()=>{

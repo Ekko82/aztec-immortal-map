@@ -10,8 +10,8 @@ QA.mkdir(exist_ok=True)
 class Silent(SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 @contextlib.contextmanager
-def server(root):
-    with ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Silent,directory=str(root))) as srv:
+def server(root,handler=Silent):
+    with ThreadingHTTPServer(('127.0.0.1',0),functools.partial(handler,directory=str(root))) as srv:
         th=threading.Thread(target=srv.serve_forever,daemon=True)
         th.start()
         try:yield 'http://127.0.0.1:%d/'%srv.server_port

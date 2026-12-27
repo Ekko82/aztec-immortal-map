@@ -17,6 +17,44 @@ function cachedGroup(name){
  if(found){groupCache.delete(name);groupCache.set(name,found)}
  return found;
 }
+// A slow but active transfer should reach its end. Restart the watchdog
+// on each chunk instead of cancelling a whole pack after a fixed duration.
+async function fetchGroup(name,attempt){
+ const ctrl=new AbortController();
+ let timer;
+ function arm(){
+  clearTimeout(timer);
+  timer=setTimeout(()=>ctrl.abort(),30000);
+ }
+ try{
+  arm();
+  const res=await fetch('data/packs/'+name+'.bin',{
+   credentials:'omit',referrerPolicy:'no-referrer',mode:'same-origin',
+   cache:attempt?'reload':'force-cache',signal:ctrl.signal
+  });
+  if(!res.ok)throw Error('HTTP '+res.status);
+  const size=groupSizes.get(name);
+  let b;
+  arm();
+  if(res.body?.getReader){
+   const reader=res.body.getReader();
+   b=new Uint8Array(size);
+   let offset=0;
+   for(;;){
+    const {value,done}=await reader.read();
+    if(done)break;
+    if(offset+value.length>size){ctrl.abort();throw Error('Oversized map group')}
+    b.set(value,offset);offset+=value.length;
+    if(value.length)arm();
+   }
+   if(offset!==size)throw Error('Incomplete map group');
+  }else{
+   b=new Uint8Array(await res.arrayBuffer());
+   if(b.length!==size)throw Error('Incomplete map group');
+  }
+  return b;
+ }finally{clearTimeout(timer)}
+}
 async function getGroup(name){
  if(!groupSizes.has(name))throw Error('Unknown map group');
  const found=cachedGroup(name)||pendingGroups.get(name);
@@ -24,15 +62,8 @@ async function getGroup(name){
  const request=(async()=>{
   let problem;
   for(let attempt=0;attempt<2;attempt++){
-   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000);
    try{
-    const res=await fetch('data/packs/'+name+'.bin',{
-     credentials:'omit',referrerPolicy:'no-referrer',mode:'same-origin',
-     cache:attempt?'reload':'force-cache',signal:ctrl.signal
-    });
-    if(!res.ok)throw Error('HTTP '+res.status);
-    const b=new Uint8Array(await res.arrayBuffer());
-    if(b.length!==groupSizes.get(name))throw Error('Incomplete map group');
+    const b=await fetchGroup(name,attempt);
     groupCache.set(name,b);groupBytes+=b.byteLength;
     const max=(compact()?8:16)*1048576;
     while(groupBytes>max&&groupCache.size>1){
@@ -41,7 +72,6 @@ async function getGroup(name){
     }
     return b;
    }catch(error){problem=error}
-   finally{clearTimeout(timer)}
    if(!navigator.onLine)break;
   }
   throw problem;
