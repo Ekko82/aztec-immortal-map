@@ -2,7 +2,7 @@
 
 **[打开地图](https://ekko82.github.io/aztec-immortal-map/)** · [离线版 63.33 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
 
-从王都**钦聪灿**向东，隔着哪些山河才到**湖中都城**？点图查看墨西哥中部全景。
+从王都**钦聪灿**向东到**湖中都城**，要经过哪些山河？点图查看墨西哥中部全景。
 
 <a href="https://ekko82.github.io/aztec-immortal-map/#view=-100.34,19.7,6.96">
   <picture>
@@ -22,7 +22,7 @@
   <a href="https://ekko82.github.io/aztec-immortal-map/#view=-99.111,19.418,11.45"><img src="docs/texcoco.jpg" width="398" alt="湖中都城、西堤、北堤、南堤和内萨瓦尔科约特尔长堤"></a>
 </p>
 
-[湖中王国四县](https://ekko82.github.io/aztec-immortal-map/#area=kingdom&layers=clans)　·　[河口县与船坞](https://ekko82.github.io/aztec-immortal-map/#area=delta)　·　[西征北路](https://ekko82.github.io/aztec-immortal-map/#route=15)　·　[谷地五湖与来水方向](https://ekko82.github.io/aztec-immortal-map/#area=valley)　·　[长堤两侧的咸淡水](https://ekko82.github.io/aztec-immortal-map/#place=172)
+[湖中王国四县](https://ekko82.github.io/aztec-immortal-map/#area=kingdom&layers=clans) · [河口县与船坞](https://ekko82.github.io/aztec-immortal-map/#area=delta) · [西征北路](https://ekko82.github.io/aztec-immortal-map/#route=15) · [谷地五湖与来水方向](https://ekko82.github.io/aztec-immortal-map/#area=valley) · [长堤两侧的咸淡水](https://ekko82.github.io/aztec-immortal-map/#place=172)
 
 ## 黑狼东征，为什么两次经过尾村？
 
@@ -35,7 +35,7 @@
   </picture>
 </a>
 
-[第 1184 章 · 尾村](https://ekko82.github.io/aztec-immortal-map/#route=29&stop=5&layers=clans)　·　[第 1202 章 · 回营议兵](https://ekko82.github.io/aztec-immortal-map/#route=29&stop=7&layers=clans)　·　[尾羽氏族](https://ekko82.github.io/aztec-immortal-map/#district=feather)　·　[鹿虫氏族](https://ekko82.github.io/aztec-immortal-map/#district=deer)　·　[历史政区与小说势力叠看](https://ekko82.github.io/aztec-immortal-map/#area=yucatan&layers=clans,polities)
+[第 1184 章 · 尾村](https://ekko82.github.io/aztec-immortal-map/#route=29&stop=5&layers=clans) · [第 1202 章 · 回营议兵](https://ekko82.github.io/aztec-immortal-map/#route=29&stop=7&layers=clans) · [尾羽氏族](https://ekko82.github.io/aztec-immortal-map/#district=feather) · [鹿虫氏族](https://ekko82.github.io/aztec-immortal-map/#district=deer) · [历史政区与小说势力叠看](https://ekko82.github.io/aztec-immortal-map/#area=yucatan&layers=clans,polities)
 
 ## 从你读到的地方出发
 
@@ -80,9 +80,9 @@ iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-i
 
 [公开章名核对到第 1791 章](docs/chapters.md)。地图只列有地点或行程线索的章节。古湖岸、势力范围和行军路线含推测，详见各项资料说明。
 
-[章节和站次](docs/chapters.md)　·　[山川与岛屿](docs/landmarks.md)　·　[沿河看下游](docs/downstream.md)　·　[历史版本](https://github.com/Ekko82/aztec-immortal-map/releases)
+[章节和站次](docs/chapters.md) · [山川与岛屿](docs/landmarks.md) · [沿河看下游](docs/downstream.md) · [历史版本](https://github.com/Ekko82/aztec-immortal-map/releases)
 
-[政区与族群导读](docs/territories.md)　·　[地形精度与水系核验](docs/accuracy.md)　·　[数据来源和署名](SOURCES.md)　·　[构建与测试](docs/development.md)　·　[反馈地点或路线问题](https://github.com/Ekko82/aztec-immortal-map/issues/new)
+[政区与族群导读](docs/territories.md) · [地形精度与水系核验](docs/accuracy.md) · [数据来源和署名](SOURCES.md) · [构建与测试](docs/development.md) · [反馈地点或路线问题](https://github.com/Ekko82/aztec-immortal-map/issues/new)
 
 发现河道断裂、地名不符或缺了一段行程时，欢迎贴上地图链接、章号和一句说明。截图请裁去个人信息。请勿贴整章原文。
 
