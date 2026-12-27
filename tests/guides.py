@@ -96,20 +96,25 @@ def guides(ctx,w,h):
     assert s['leg']==18
     jump(p,'#figure=clans')
     affiliation=lambda i:p.locator(f'.figurePairs [data-spot="{i}"] b').inner_text()
+    subtitle=p.locator('.guideHeader .panelTop small')
+    assert '1489' in subtitle.inner_text()
     assert affiliation(296)==affiliation(56)=='埃卡布'
     assert '1492' in p.locator('#drawer [data-route="28"]').inner_text()
     s=tap(p,'#drawer [data-viewtheme=polities]')
+    assert '历史政区' in subtitle.inner_text() and '1489' not in subtitle.inner_text()
     assert affiliation(296)=='埃卡布' and affiliation(56)=='库萨米尔'
     assert s['states']['compare']=='polities' and not s['states']['layers']['polities']
     visible(p,figures[-3])
     view=s['view']
     s=tap(p,'#drawer [data-viewtheme=clans]')
+    assert '1494' in subtitle.inner_text() and '1489' not in subtitle.inner_text()
     assert s['states']['compare']=='clans' and s['view']==view
     assert affiliation(296)=='伊希' and affiliation(56)=='燕岛' and affiliation(145)=='王室'
     assert len(s['districts']) and not s['states']['layers']['clans']
     assert 'compare=clans' in copy_link(p)
     tap(p,'#drawer [data-do=close]')
     s=tap(p,'#drawer [data-viewtheme=base]')
+    assert '1489' in subtitle.inner_text()
     assert s['view']==view and not s['districts']
     assert affiliation(145)=='希乌' and affiliation(296)=='埃卡布'
     jump(p,'#figure=gold-bay')

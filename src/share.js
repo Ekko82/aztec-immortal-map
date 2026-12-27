@@ -223,21 +223,21 @@ function fieldPoint(id,p){
  return Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=180&&
   Math.abs(p[1])<=85.052&&inDistrict(districtById.get(id),p[0],merc(p[1]))?p:null;
 }
-function openReaderLink(){
- if(!webEdition||!location.hash)return false;
- const params=new URLSearchParams(location.hash.slice(1));
+function openReaderLink(hash=location.hash){
+ if(!hash)return false;
+ const params=new URLSearchParams(hash.slice(1));
  const chapter=chapterNumber(params.get('chapter')||'');
  if(chapter>0&&chapter<=D.version){
   if(!W||!lastData)region('mexico',true);
   recentChapter=chapter;openChapter(chapter);return true;
  }
  const area=params.get('area'),page=params.get('figure');
- L.county=params.get('county')==='1';
+ const county=params.get('county')==='1';
  const district=params.get('district'),feature=params.get('landmark');
  if(Object.prototype.hasOwnProperty.call(areas,area)){
   pause();finishMeasure(false);endDepth(false);clearSearch();trailViews.length=0;
   rid=leg=selected=-1;minimized=overview=false;
-  setThemeFlags(params.get('layers'),area);waterLink(params,area);
+  L.county=county;setThemeFlags(params.get('layers'),area);waterLink(params,area);
   closePanel();region(area,true);invalidate();return true;
  }
  const ordinal=(name,list)=>{
@@ -249,7 +249,7 @@ function openReaderLink(){
  const view=(params.get('view')||'').split(',').map(Number);
  const manual=view.length===3&&view.every(Number.isFinite)&&Math.abs(view[0])<=180&&Math.abs(view[1])<=85.052&&view[2]>=0&&view[2]<=15.5;
  if(r<0&&spot<0&&!manual&&!figures.has(page)&&!districtById.has(district)&&!landmarks.has(feature))return false;
- setThemeFlags(params.get('layers')||'');waterLink(params);
+ L.county=county;setThemeFlags(params.get('layers')||'');waterLink(params);
  pause();stopMotion();finishMeasure(false);endDepth(false);clearSearch();trailViews.length=0;
  rid=r;leg=i;minimized=params.get('small')==='1';overview=r>=0&&(i<0||params.get('overview')==='1');
  // A stop without an explicit view is a station shortcut. When a reader

@@ -109,6 +109,18 @@ def test(engine,web,compact,quick=False):
             assert page.locator('#packs').count()==0
             page.locator('[data-do=next]').first.click()
             assert ready(page)['leg']==3
+            # The saved trip remains embedded even on an excursion via a local link.
+            page.goto(local.as_uri()+'#figure=clans&compare=clans')
+            page.wait_for_function("readAtlas().states.compare==='clans'")
+            assert ready(page)['states']['figure']=='clans'
+            assert '1494' in page.locator('.guideHeader .panelTop small').inner_text()
+            page.goto(local.as_uri()+'#area=huanghuai&era=1492')
+            page.wait_for_selector('#waterYears [data-year="1492"][aria-pressed=true]')
+            assert ready(page)['view']['x']>110
+            page.goto(local.as_uri())
+            page.wait_for_function("readAtlas().leg===2")
+            assert ready(page)['states']['route']==27
+            assert not any(u.startswith(('https:','http:')) for u in urls)
         assert not errors,errors[:3]
     finally:
         if errors:print(errors[:4])

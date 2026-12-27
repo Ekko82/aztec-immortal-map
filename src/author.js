@@ -28,6 +28,10 @@ function pointFigures(id){
 function figureAffiliation(f,id){
  return f.affiliations[id][f.compareViews.findIndex(v=>v[0]===f.compare)];
 }
+function figureSubtitle(f){
+ const current=f.compare&&f.compare!=='base'?f.compareViews.find(t=>t[0]===f.compare)[1]:f.when;
+ return current+' · 作者地图对照';
+}
 function figureArticle(){
  const f=figure,count=D.figures.length;
  const step=(n,icon,title)=>ico(icon,title,figureLink(D.figures[(f.i+count+n)%count]));
@@ -39,7 +43,7 @@ function figureArticle(){
   '</div><div class="compareNote" aria-live="polite">'+esc(f.compareViews.find(t=>t[0]===f.compare)[2])+'</div>':'';
  const route=f.route&&routes[f.route-1];
  const road=f.id==='roads',colors=road?'<i class="figLegend road"></i>规划县道':f.id==='gold-bay'?'<i class="figLegend war"></i>黑狼　<i class="figLegend help"></i>援军':f.id==='portage'?'<i class="figLegend road"></i>越岭转运':'';
- return '<div class="guideHeader">'+head(f.title,f.when+' · 作者地图对照')+
+ return '<div class="guideHeader">'+head(f.title,figureSubtitle(f))+
   '<div class="figDetail"><div class="figNav"><button data-open="figures">'+icon('grid')+'图集　'+pad2(f.i+1)+' / '+count+'</button>'+
   '<button data-fitfig="1">'+icon('target')+'全览</button>'+step(-1,'left','上一幅')+step(1,'right','下一幅')+'</div></div></div>'+
   '<article class="fieldDetail figDetail"><p>'+esc(f.note)+'</p>'+compare+'<div class="figKey"><i></i>'+(f.affiliations?'地名与对应势力或地区':'本图地点　')+colors+'</div>'+
@@ -100,6 +104,7 @@ function figureTheme(key){
  const view=figure?.compareViews?.find(t=>t[0]===key);
  if(!view)return;
  figure.compare=key;
+ drawer.querySelector('.guideHeader .panelTop small').textContent=figureSubtitle(figure);
  for(const el of drawer.querySelectorAll('[data-viewtheme]'))el.setAttribute('aria-pressed',String(el.dataset.viewtheme===key));
  drawer.querySelector('.compareNote').textContent=view[2];
  for(const b of drawer.querySelectorAll('.figurePairs button'))

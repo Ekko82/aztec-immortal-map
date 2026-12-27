@@ -321,11 +321,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelTap(
 window.addEventListener('pagehide',()=>{for(const [key,controller] of running)if(key.startsWith('net:'))controller.abort()});
 resize();
 if(!openReaderLink()&&!restore(JSON.parse($('state').textContent)))region('mexico',true);
-if(webEdition){
- window.addEventListener('hashchange',openReaderLink);
- if(location.protocol==='file:'){
-  panel('share');toast('下载完整离线版，或用浏览器打开在线地图。',6500);
- }
+// A local link can open a scene without changing the progress saved in the file.
+window.addEventListener('hashchange',()=>{
+ if(!location.hash&&restore(JSON.parse($('state').textContent)))return;
+ openReaderLink(location.hash||'#area=mexico');
+});
+if(webEdition&&location.protocol==='file:'){
+ panel('share');toast('下载完整离线版，或用浏览器打开在线地图。',6500);
 }
 markHeight();invalidate();
 // Playwright can register a read-only observer before page load. No viewer API is installed by default.
