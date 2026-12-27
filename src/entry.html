@@ -84,9 +84,8 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
    // Only explicitly named chapters, not broad ranges or background clues.
    if(ordinal(chapter)<0)return;
    positions=trips.map(([,stops,turn])=>{
-    const hit=([,ch])=>ch.match(/\d+(?:[-–]\d+)?/g)?.includes(chapter);
-    if(chapter==='835'&&turn!=null&&stops[turn+1]&&hit(stops[turn+1]))return turn+1;
-    return stops.findIndex(hit);
+    const ranks=stops.map(([,ch],i)=>chapterRank(ch,+chapter,turn,i));
+    return ranks.includes(0)?ranks.indexOf(0):ranks.indexOf(1);
    });
    first=positions.findIndex(i=>i>=0);if(first<0)return;
    positions.forEach((at,i)=>{if(at>=0)pick.options[i].text+=' · 本章'});
@@ -137,9 +136,8 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
   trips.forEach(([title,stops,turn],r)=>stops.forEach(([name,ch,,label],i)=>{
    let rank;
    if(n>=0){
-    const spans=(ch.match(/\d+(?:[-–]\d+)?/g)||[]).map(t=>t.split(/[-–]/).map(Number));
-    if(!spans.some(([a,b=a])=>a<=n&&n<=b))return;
-    rank=n===835&&turn!=null&&i===turn+1?0:spans.some(([a,b=a])=>a===n&&b===n)?1:2;
+    rank=chapterRank(ch,n,turn,i);
+    if(rank===3)return;
    }else{
     if(!name.includes(text))return;
     rank=name===text?0:1;

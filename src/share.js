@@ -7,7 +7,10 @@ function cardState(){
   if(layers.base==='satellite')layers.modern=true;
   layers.base='terrain';
  }
+ const v=screenCamera();
  return {version:D.version,routeSchema:2,cam:{...cam},route:rid,leg,selected,minimized,overview,layers,
+  ...(placeOnly&&selected>=0?{placeOnly:true}:{}),
+  ...(selected>=0&&!inView(v,...xy(v,P[selected].co))?{free:true}:{}),
   ...(inspected?{district:inspected.id,at:inspectedAt}:{}),
   ...(figure?{figure:figure.id,compare:figure.compare,road:figure.road}:{}),
   ...(landmark?{landmark:landmark.id,downstream:!!reach}:{}),
@@ -45,6 +48,7 @@ function restore(s){
  rid=Number.isInteger(s.route)&&routes[s.route]?s.route:-1;
  leg=rid>=0&&Number.isInteger(s.leg)&&routes[rid].pts[s.leg]!=null?s.leg:-1;
  selected=Number.isInteger(s.selected)&&P[s.selected]?s.selected:-1;
+ placeOnly=!!s.placeOnly&&selected>=0;
  minimized=!!s.minimized;overview=!!s.overview;closePanel();
  if(Array.isArray(s.taps)){
   startMeasure();taps=s.taps.filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));meterInfo();
@@ -54,7 +58,7 @@ function restore(s){
   inspectLandmark(s.landmark,!s.viewport||Math.abs(W-s.viewport[0])<=W*.25,true,s.downstream===true);
  }else if(districtById.has(s.district)){
   inspectField(s.district,fieldPoint(s.district,s.at),!s.viewport||Math.abs(W-s.viewport[0])<=W*.25,true);
- }else if(changedScreen(s.viewport)){
+ }else if(changedScreen(s.viewport)&&!s.free){
   // A different screen may put the active station behind its own card.
   if(selected>=0)revealSelection();
   else if(overview&&rid>=0)fitRoute(routes[rid],true);
@@ -177,6 +181,7 @@ function readerLink(){
   if(overview)q.set('overview','1');
  }
  if(selected>=0)q.set('place',selected+1);
+ if(placeOnly&&selected>=0)q.set('placeOnly','1');
  if(landmark)q.set('landmark',landmark.id);
  if(figure)q.set('figure',figure.id);
  if(figure?.road!=null)q.set('road',figure.road+1);
@@ -190,7 +195,7 @@ function readerLink(){
  if(reach)q.set('downstream','1');
  // Retain an intentional pan away from a feature. Otherwise the point
  // should remain readable on a differently shaped recipient's screen.
- const anchor=landmark&&!reach?[landmark.lon,landmark.lat]:inspected?(inspectedAt||inspected.at):null;
+ const anchor=landmark&&!reach?[landmark.lon,landmark.lat]:inspected?(inspectedAt||inspected.at):selected>=0?P[selected].co:null;
  if(anchor){
   const v=screenCamera();
   if(!inView(v,...xy(v,anchor)))q.set('free','1');
@@ -255,6 +260,7 @@ function openReaderLink(hash=location.hash){
  // A stop without an explicit view is a station shortcut. When a reader
  // shared a different view, the stop only marks where to resume.
  selected=spot>=0?spot:i>=0&&!overview&&!manual&&!district?routes[r].pts[i]:-1;
+ placeOnly=spot>=0&&params.get('placeOnly')==='1'&&routes[r]?.pts[i]===spot;
  closePanel();
  if(manual)cam=limit({x:view[0],y:merc(view[1]),z:view[2]});
  const screen=(params.get('screen')||'').split(',').map(Number);
@@ -269,7 +275,8 @@ function openReaderLink(hash=location.hash){
   inspectField(district,at,manual,true);
   if(manual&&params.get('free')!=='1')revealSelection(at||inspected.at);
  }else if(selected>=0){
-  if(manual)revealSelection();else focus(selected,true);
+  if(!manual)focus(selected,true);
+  else if(params.get('free')!=='1')revealSelection();
  }else if(r>=0&&(!manual||overview&&reframe))fitRoute(routes[r],true);
  invalidate();return true;
 }

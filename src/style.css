@@ -551,6 +551,9 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
 #waterYears [aria-pressed=true],.eraChoices [aria-pressed=true]{background:#116ba9;color:white}
 #waterYears [data-open]{gap:2px}#waterYears svg{width:14px;height:14px}
 #atlas.quiet #waterYears{display:none}
+@media(min-width:760px),(max-height:440px){
+ #atlas.detail:has(#waterYears:not([hidden])) #travel{top:calc(var(--top) + 116px)}
+}
 .eraChoices{display:flex;gap:2px;border-radius:20px;background:#edf4f9;padding:3px}
 .eraChoices button{flex:1;padding:0 5px}
 .huangKey{font-size:13px;display:flex;gap:6px 13px;flex-wrap:wrap;align-items:center;color:#345263}

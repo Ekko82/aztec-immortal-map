@@ -58,10 +58,15 @@ function bookmarkList(){
 }
 function placeView(){
  const v=screenCamera(),pinned=selected>=0&&inView(v,...xy(v,P[selected].co));
- return {cam:{...cam},selected,rid,leg,minimized,overview,pinned,w:W,h:H};
+ // Keep a short-lived card trail. Only the camera and public selection
+ // are shared, never this history or the route to a bookmark.
+ const source=figure||inspected||landmark;
+ return {cam:{...cam},selected,rid,leg,placeOnly,minimized,overview,pinned,w:W,h:H,
+  ...(source?{figure,inspected,inspectedAt,landmark,landmarkOrigin,trace:!!reach,
+    title:source.title||source.name,scroll:drawer.scrollTop}:{})};
 }
 function rememberPlace(id){
- if(selected!==id){
+ if(selected!==id||atVisit()||figure||inspected||landmark){
   trailViews.push(placeView());
   if(trailViews.length>32)trailViews.shift();
  }
@@ -71,9 +76,26 @@ function rememberPlace(id){
 function previousPlace(v=trailViews.pop()){
  if(!v||v.rid!==rid||v.leg!==leg)return;
  pause();clearSearch();finishMeasure(false);
- selected=v.selected;minimized=v.minimized;overview=v.overview;
+ selected=v.selected;placeOnly=v.placeOnly;minimized=v.minimized;overview=v.overview;
+ const resized=W!==v.w||H!==v.h;
+ if(v.figure||v.inspected||v.landmark){
+  stopMotion();cam=limit(v.cam);
+  if(v.figure){
+   const f=v.figure;
+   showFigure(f.id,true,true,f.compare,f.road);
+   if(resized){
+    if(f.road!=null)fitLine(D.countyRoads[f.road].path,true);
+    else locateFigure(true);
+   }
+  }else if(v.inspected)inspectField(v.inspected.id,v.inspectedAt,!resized,true);
+  else{
+   landmarkOrigin=v.landmarkOrigin;
+   inspectLandmark(v.landmark.id,!resized,true,v.trace);
+  }
+  drawer.scrollTop=v.scroll;invalidate();return;
+ }
  closePanel();
- if(v.pinned&&(W!==v.w||H!==v.h)){
+ if(v.pinned&&resized){
   stopMotion();cam=limit(v.cam);revealSelection();invalidate();
  }else{fly(v.cam);invalidate(2)}
 }
@@ -91,7 +113,7 @@ function nearbyPlaces(id){
 function placeHeader(p,withRoute){
  const prev=trailViews.at(-1);
  const back=!withRoute&&prev&&prev.rid===rid&&prev.leg===leg?
-   ico('back',prev.selected<0?'返回上个视野':'返回'+esc(P[prev.selected].t),'data-do="previousPlace"'):'';
+   ico('back',prev.title?'返回'+esc(prev.title):prev.selected<0?'返回上个视野':'返回'+esc(P[prev.selected].t),'data-do="previousPlace"'):'';
  const [kind,glyph,tone]=kindInfo[p.kind];
  const controls=withRoute?'':(rid<0?ico('up','收起地点','data-do="min"'):'')+ico('close','关闭地点卡片','data-do="unselect"');
  return '<div class="spotHead">'+back+'<span class="dotIcon '+tone+'" title="'+kind+'">'+icon(glyph)+'</span>'+
@@ -133,7 +155,11 @@ function readingMode(on){
  if(on===quiet)return;
  quiet=on;
  if(on){
-  pause();input.blur();endDepth(false);finishMeasure(false);closePanel();$('tip').hidden=true;toast('');
+  pause();input.blur();endDepth(false);finishMeasure(false);
+  // The sheet can be hidden without dropping its roads, temporary modern
+  // mask or selected political comparison. The CSS handles visibility.
+  if(!['figure','landmark','district'].includes(pane))closePanel();
+  $('tip').hidden=true;toast('');
  }
  atlas.classList.toggle('quiet',on);
  $('quiet').setAttribute('aria-pressed',String(on));$('leaveQuiet').hidden=!on;

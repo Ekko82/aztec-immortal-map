@@ -31,6 +31,8 @@ const fix=(n,d=2)=>Number(n.toFixed(d)), tick=()=>new Promise(ok=>nextPaint(ok))
 const compact=()=>W<760, sheet=()=>compact()&&H>440;
 let W=0,H=0,ratio=1,frameID=0,dirty=0,anim=0,panActive=false,quick=false,toastTimer=0;
 let cam={x:-100.41,y:merc(19.75),z:8};
+let placeOnly=false;
+const atVisit=()=>!placeOnly&&rid>=0&&leg>=0&&routes[rid].pts[leg]===selected;
 let pane='', selected=-1, rid=-1, leg=-1, minimized=false, playing=false, overview=false, measure=false, taps=[];
 let hits=[], labels=[], stations=[], lastPos=null, pointerXY=null, hoverKey=null;
 const layerDefaults={base:'terrain',modern:false,ancient:true,contours:false,roads:false,county:false,

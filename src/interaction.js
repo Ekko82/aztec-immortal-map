@@ -157,7 +157,7 @@ document.addEventListener('keydown',e=>{
  }
  if(e.key==='Escape'){
   if(pane){input.blur();dismissPanel()}else if(measure)finishMeasure();else if(soundings)endDepth();
-  else if(playing){pause();renderCard()}else if(selected>=0&&(rid<0||routes[rid].pts[leg]!==selected))unselect();
+  else if(playing){pause();renderCard()}else if(selected>=0&&!atVisit())unselect();
   else if(rid>=0)endRoute();
   return;
  }
@@ -228,7 +228,7 @@ function mapClick(x,y,touch=false){
  if(h?.hydro){if(quiet)readingMode(false);huangTopic=h.hydro;panel('huang');return}
  if(h?.landmark){if(quiet)readingMode(false);inspectLandmark(h.landmark);return}
  if(h?.territory){if(quiet)readingMode(false);inspectField(h.territory,h.at,true);return}
- if(h){if(quiet)readingMode(false);if(h.leg>=0)moveToStation(h.leg);else showSpot(h.id,!!figure);return}
+ if(h){if(quiet)readingMode(false);if(h.leg>=0)moveToStation(h.leg);else showSpot(h.id,!!(figure||inspected||landmark));return}
  if(quiet)return;
  if(pane){input.blur();closePanel();return}
  if(selected>=0&&rid<0)unselect();
@@ -323,6 +323,7 @@ resize();
 if(!openReaderLink()&&!restore(JSON.parse($('state').textContent)))region('mexico',true);
 // A local link can open a scene without changing the progress saved in the file.
 window.addEventListener('hashchange',()=>{
+ if(quiet)readingMode(false);
  if(!location.hash&&restore(JSON.parse($('state').textContent)))return;
  openReaderLink(location.hash||'#area=mexico');
 });

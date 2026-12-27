@@ -10,3 +10,13 @@ function chapterNumber(str){
  }
  return n+v;
 }
+// Use the same ranking in the small pre-reader and in the full map.
+// 835 starts the return leg, at a port the outward leg mentions as well.
+function chapterRank(text,n,turn,i){
+ let best=3;
+ for(const span of text?.match(/\d+(?:[-–]\d+)?/g)||[]){
+  const [a,b=a]=span.split(/[-–]/).map(Number);
+  if(a<=n&&n<=b)best=Math.min(best,a===b?1:2);
+ }
+ return best<3&&n===835&&turn!=null&&i===turn+1?0:best;
+}

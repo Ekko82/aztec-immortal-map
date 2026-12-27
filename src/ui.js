@@ -1,7 +1,19 @@
 // The selection, reader progress and active route are intentionally separate.
 const normalize=t=>String(t||'').normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\s·()（）\-_、，.,/']/g,'');
 const spans=txt=>(txt?.match(/\d+(?:[-–]\d+)?/g)||[]).map(s=>s.split(/[-–]/).map(Number));
+// Aliases also contain people, events and broad regions. Use location
+// names as station keys and leave the other terms in full-text search.
+function stationKeys(p){
+ const refs=[p.v,p.ref,p.label,p.id,p.summit?.modern].filter(Boolean);
+ const keys=new Set(refs.flatMap(s=>[s,...s.split(/[·、/（）()]/)]).map(normalize).filter(Boolean));
+ for(const part of (p.aliases||'').split(/\s+/)){
+  const k=normalize(part);
+  if(k.length>1&&(refs.some(s=>normalize(s).includes(k))||/[岛湾湖海港山村寨城镇州府堡江峡河郡县卫岬]$|^[A-Z][a-zÀ-ž-]+$/.test(part)))keys.add(k);
+ }
+ return keys;
+}
 const pSearch=P.map(p=>({
+ keys:stationKeys(p),
  name:normalize(p.t),aliases:normalize([p.aliases,p.label,p.ref,p.v,p.summit?.section,p.summit?.origin,p.summit?'山峰 北美山峰 北方神山':''].join(' ')),
  more:normalize(p.group+' '+p.info+' '+p.geo),
  chapters:spans(p.n)
@@ -37,11 +49,12 @@ const routeGroups=[
  ['非洲、美洲与大西洋',[26,7,8,9,10],'大西洋']
 ];
 const routeWords=routes.map((r,id)=>normalize([r.title,r.desc,r.keywords,
- ...r.pts.map(i=>P[i].t+' '+P[i].aliases),routeGroups.find(g=>g[1].includes(id))?.[2],
+ ...r.pts.map(i=>P[i].t+' '+(P[i].aliases||'')),routeGroups.find(g=>g[1].includes(id))?.[2],
  r.series,id===eastVoyage?'往东探索 东探 东边探索 东方探索 向东探索 东海远航 第二次王国探索 王国第二次探索 奇瓦科':
  id===wolfVoyage?'黑狼军团 尤卡坦西海岸 北海岸 东海岸 尾雨 维雨 西乌':'',
  ...((r.episodes||[]).map(e=>e.slice(1).join(' ')))].join(' ')));
-const chapterHit=(span,n)=>spans(span).some(([a,b=a])=>n>=a&&n<=b);
+const chapterHit=(span,n)=>chapterRank(span,n)<3;
+const visitRank=(r,i,n)=>chapterRank(r.episodes[i][0],n,r.turn,i);
 const routeSpans=routes.map(r=>[...spans(r.chapters),...(r.episodes||[]).flatMap(e=>spans(e[0]))]);
 // Include visits and region cards in the chapter index. Chapter lists may
 // be non-contiguous, and two calls at one port can have different accounts.
@@ -90,13 +103,17 @@ function clueBox(q){
 }
 function matchedRoute(id,n,q){
  const r=routes[id];
- const exact=n<0&&r.episodes?r.pts.flatMap((p,j)=>pSearch[p].name===q?[j]:[]):[];
- const at=exact.length?exact:r.episodes?.flatMap(([ch,txt],j)=>(n>=0?chapterHit(ch,n):
-  normalize(txt).includes(q)||normalize(P[r.pts[j]].t)===q)?[j]:[])||[];
+ let exact=[];
+ if(n<0&&r.episodes){
+  exact=r.pts.flatMap((p,j)=>pSearch[p].name===q?[j]:[]);
+  if(!exact.length)exact=r.pts.flatMap((p,j)=>pSearch[p].keys.has(q)?[j]:[]);
+ }
+ const at=exact.length?exact:r.episodes?.flatMap(([ch,txt],j)=>
+  (n>=0?chapterHit(ch,n):normalize(txt).includes(q))?[j]:[])||[];
  if(!at.length)return routeRow(id);
  if(at.length===1)return visitLink(r,id,at[0]);
  // Keep one suggested entry per route, then expose every matching visit in order.
- const start=n===835&&id===eastVoyage?r.turn+1:at[0];
+ const start=n<0?at[0]:at.reduce((best,i)=>visitRank(r,i,n)<visitRank(r,best,n)?i:best);
  if((n>=0||exact.length)&&at.includes(start))return '<div class="chapterTrip">'+(n>=0?visitLink(r,id,start):routeRow(id))+
   '<div class="chapterStops" role="group" aria-label="相关的 '+at.length+' 个站次">'+at.map(j=>{
    const label=visitTitle(r,j),name=P[r.pts[j]].t,ch=r.episodes[j][0];
@@ -128,22 +145,26 @@ function results(){
  let items=[],rs=[],as=[],cs=[];
  if(n>=0){
   rs=routeSpans.flatMap((ranges,i)=>ranges.some(([a,b=a])=>n>=a&&n<=b)?[i]:[]);
+  if(rs.length>1){
+   const ranks=routes.map(r=>Math.min(3,...r.pts.map((_,j)=>visitRank(r,j,n))));
+   rs.sort((a,b)=>ranks[a]-ranks[b]);
+  }
   cs=D.clues.filter(c=>c[0]<=n&&n<=c[1]);
   items=P.filter(p=>pSearch[p.index].chapters.some(([a,b=a])=>n>=a&&n<=b));
  }else{
   const score=p=>{
    const f=pSearch[p.index];
    if(q===f.name)return 0;
-   if(f.name.startsWith(q))return 1;
-   if(f.name.includes(q))return 2;
-   if(f.aliases.includes(q))return 3;
-   if(q===normalize(p.id))return 4;
+   if(f.keys.has(q))return 1;
+   if(f.name.startsWith(q))return 2;
+   if(f.name.includes(q))return 3;
+   if(f.aliases.includes(q))return 4;
    if(f.more.includes(q))return 5;
    return 10;
   };
   items=P.map(p=>[p,score(p)]).filter(u=>u[1]<10).sort((a,b)=>a[1]-b[1]||a[0].z-b[0].z).map(u=>u[0]);
   const rank=i=>normalize(routes[i].title).includes(q)?0:routes[i].series?1:2;
-  rs=routeWords.flatMap((word,i)=>word.includes(q)?[i]:[]).sort((a,b)=>rank(a)-rank(b));
+  rs=routeWords.flatMap((word,i)=>word.includes(q)||routes[i].pts.some(p=>pSearch[p].keys.has(q))?[i]:[]).sort((a,b)=>rank(a)-rank(b));
   as=Object.keys(areas).filter(k=>k!=='huanghuai'&&normalize(areas[k][0]+(k==='valley'?' 谷地水系 古湖水系 入湖河流 湖群来水 内流盆地 墨西哥谷地水系':k==='dike'?' 防洪堤 湖堤 Albarradón de Nezahualcóyotl':
    k==='tundra'?' 极地苔原 冻原 北极圈 北方冻土 北部苔原 tundra':
    k==='threePeaks'?' 阿拉斯加三峰 北美三峰 三座神峰 三神峰':
@@ -388,7 +409,7 @@ function spotHTML(id,small=false){
 }
 function routeTools(){
  const route=routes[rid],ids=route.pts, id=ids[leg], total=ids.length;
- const other=selected!==id&&(selected>=0||leg>=0&&!overview);
+ const other=!atVisit()&&(selected>=0||leg>=0&&!overview);
  const buttons=ico('route','切换路线','data-open="routes"')+ico('up','收起行程','data-do="min"')+ico('close','关闭路线高亮','data-do="endRoute"');
  if(minimized){
   const short=(leg>=0?(leg+1)+' / '+total+' · '+P[id].t:route.title);
@@ -414,7 +435,7 @@ function routeTools(){
 function renderCard(){
  travel.hidden=!!pane||measure||soundings||rid<0&&selected<0;
  if(!travel.hidden){
-  const withStation=rid>=0&&leg>=0&&routes[rid].pts[leg]===selected;
+  const withStation=atVisit();
   travel.innerHTML=grip()+(rid>=0?routeTools():'')+
     (selected<0?'':!minimized?spotHTML(selected,withStation):rid<0?briefPlace(P[selected]):'');
   travel.scrollTop=0;
@@ -430,7 +451,7 @@ function autoplay(){
  if(rid<0)return;
  playing=true;
  if(leg===-1||leg===routes[rid].pts.length-1)moveToStation(0,true);
- else if(selected!==routes[rid].pts[leg]||overview)moveToStation(leg,true);
+ else if(!atVisit()||overview)moveToStation(leg,true);
  else moveToStation(leg+1,true);
 }
 function clearSearch(){input.value='';$('erase').hidden=true;input.blur()}
@@ -443,6 +464,9 @@ function showSpot(id,browse=false){
  const seq=browse?-1:ch>0&&r?.episodes?visitIndex(r,id,leg,calls):visitIndex(r,id);
  if(seq>=0){moveToStation(seq);return}
  rememberPlace(id);pause();finishMeasure(false);selected=id;
+ // A place bookmark or an unrelated chapter can refer to the current
+ // port without referring to the same visit.
+ placeOnly=rid>=0&&leg>=0&&routes[rid].pts[leg]===id;
  minimized=false;
  clearSearch();closePanel();focus(id);
 }
@@ -460,7 +484,7 @@ function advance(delta,auto=false){
 function moveToStation(n,auto=false){
  if(!routes[rid]||n<0||n>=routes[rid].pts.length)return;
  trailViews.length=0;if(!auto)pause();
- leg=n;selected=routes[rid].pts[n];overview=false;minimized=false;
+ placeOnly=false;leg=n;selected=routes[rid].pts[n];overview=false;minimized=false;
  if(auto&&n===routes[rid].pts.length-1)pause();
  finishMeasure(false);clearSearch();closePanel();focus(selected);invalidate(2);
  if(auto&&playing)timer=setTimeout(()=>advance(1,true),routes[rid].episodes?8000:4900);
@@ -476,7 +500,8 @@ function resume(){
 }
 function endRoute(){
  trailViews.length=0;pause();stopMotion();
- if(routes[rid]?.pts[leg]===selected)selected=-1;
+ if(atVisit())selected=-1;
+ placeOnly=false;
  rid=leg=-1;minimized=overview=false;
  closePanel();invalidate();
 }

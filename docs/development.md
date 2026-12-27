@@ -25,6 +25,8 @@ python -m http.server 8000 --bind 127.0.0.1
 - `data/landmarks.json` 用稳定的地貌 ID，独立于剧情序号。试用 `#landmark=eyak-lake` 和 `#route=29&stop=7&landmark=rio-madre-vieja&downstream=1`。进入现代专属卡片只临时开启对照。关卡片时保留读者原先的图层偏好。
 - `data/territories.json` 保存三组示意范围、标签锚点、地点索引和来源。网址中的 `#district=feather` 用稳定的区域 ID。用 `#area=yucatan&layers=clans,polities` 显示两组图层，或用 `#route=29&stop=5&layers=clans` 恢复到尾村。图层值为 `clans`、`polities`、`peoples`。路线中的 `readingLinks` 指同时发生的战场间无方向的读图连线。
 - `data/navigation.json` 与 `data/guides.json` 保存堤道、陆路、航段及路线控制点。`tools/paths.py` 校验站序及引用。海面、山路和转运点为剧情示意线，不能直接当作船舶或行军轨迹。
+  - 编辑海路时，在 `data/guides.json` 的对应路线中同步校对 `path` 折线、`marine` 的海段索引和 `access` 的接岸短线。短线由水面端点连到地点图钉。海路与溯河段共享的端点需要一起检查。用与打包相同的五位小数坐标对照原岸线和平滑后的显示岸线，避免取整后重新切入陆地。
+  - `tools/paths.py` 的常规检查不重绘这些海段，也不逐点判定水陆。修改后应放大看进出港弯道、往返共用站和接岸线。
 - `data/mobile/` 是图层索引，`data/pack-index.json` 记录资源名和长度，`data/packs/` 存放压缩图层。每包的文件名带内容摘要，便于浏览器复用未变动部分。用 `python tools/build.py --unpack-to work/tiles` 可取出独立分块。湖岸和海岸的编辑方法见 [GSHHG 说明](gshhg.md)。
 - 地形、海深和湖盆已经过制图处理。发行库提供三角网、解码器、渲染器和图层打包器。常规构建无需下载全球 DEM。完整的上游栅格档案及最初制备它们的环境未随仓库分发。
 - `data/author-views.json` 和 `src/author.js` 定义 17 幅导览。公开网址可以用 `#figure=landfall`、`#figure=clans&compare=clans`。四段规划县道在 `data/county-roads.json` 中独立维护，`#figure=roads&road=4` 聚焦南线。族群对读页中的 `affiliations` 按地点下标索引，三列按 `compareViews` 顺序对应。
@@ -100,7 +102,7 @@ python tools/antarctica.py work/ne_10m_land.zip work/tiles/ice/0_-90.bin
 python tools/shelves.py work/ne_10m_antarctic_ice_shelves_polys.zip work/tiles/ice/0_-90.bin work/tiles/ice/1_-90.bin
 ```
 
-两份输出依次为 121 个陆岸环和 206 个冰架环（含 59 个内环）。输入若有变化，按输出文件字节数和顶点数更新 `data/mobile/ice/index.json` 后再打包。修改完成后运行 `python tools/build.py --pack-from work/tiles`，核对新增及退役的文件，再运行 `python tests/terrain.py` 与 `python tests/guides.py`。重打包可以改变同一区域的分组和文件名。
+两份输出依次为 181 个陆岸环和 205 个冰架环（含 59 个内环）。原先按 80 平方公里门槛省略的 60 个小岛保留源图轮廓，避免冰架内露出错误水面。输入若有变化，按输出文件字节数和顶点数更新 `data/mobile/ice/index.json` 后再打包。修改完成后运行 `python tools/build.py --pack-from work/tiles`，核对新增及退役的文件，再运行 `python tests/terrain.py` 与 `python tests/guides.py`。重打包可以改变同一区域的分组和文件名。
 
 ## 重制五大湖水深
 
@@ -192,6 +194,7 @@ python tests/downstream.py
 python tests/bookmarks.py
 python tests/chapter_check.py
 python tests/reader_check.py
+python tests/continuity.py
 python tests/guides.py
 python tests/rotation.py
 python tests/voyage.py
@@ -202,22 +205,24 @@ python tests/motion.py
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，按上文先解包、再用 `--pack-from` 重新分组，最后运行 `python tests/web.py`。
 
-### 读者版 1.3 的验收记录
+### 读者版 1.3 系列的验收记录
 
-使用 Windows 上的无界面 Edge 及 Playwright WebKit 模拟触屏，分别验证网页和单文件版。以下数值属于这次测试，不能代表 iPhone 实机或公网速度。
+使用 Windows 上的无界面 Edge 及 Playwright WebKit 模拟触屏，分别验证网页和单文件版。下表是 1.3.2 的网页首屏读入量，不能代表 iPhone 实机或公网速度。
 
 | 直接打开的视野 | WebKit 390 × 844 | Edge 1440 × 876 |
 |---|---:|---:|
-| 默认地图 | 2.90 MB | 7.64 MB |
+| 默认地图 | 2.90 MB | 7.65 MB |
 | 辽东 | 3.24 MB | 4.31 MB |
-| 王国修路图 | 4.69 MB | 5.56 MB |
-| 尤卡坦 1494 战局 | 4.05 MB | 4.36 MB |
-| 初登古巴 | 3.03 MB | 3.15 MB |
+| 王国修路图 | 4.69 MB | 5.57 MB |
+| 尤卡坦 1494 战局 | 4.06 MB | 4.37 MB |
+| 初登古巴 | 3.04 MB | 3.15 MB |
 | 弘治八年黄淮水系 | 2.88 MB | 4.08 MB |
-| 世界全图 | 6.04 MB | 6.16 MB |
+| 世界全图 | 6.05 MB | 6.16 MB |
 
-数据来自无缓存本机服务器的响应体总大小，按十进制 MB 四舍五入。网页入口约 1.90 MB，单文件约 68.20 MB。单文件内嵌 10,055 个数据分块，对应网站的 345 个文件组，其中有在入口内直接读取的部分。13 种竖屏尺寸的默认打开范围仍对应原先 92 个首屏分块。
+数据来自无缓存本机服务器的响应体总大小，按十进制 MB 四舍五入。网页入口约 1.90 MB，单文件约 68.21 MB。单文件内嵌 10,055 个数据分块，对应网站的 345 个文件组，其中有在入口内直接读取的部分。13 种竖屏尺寸的默认打开范围仍对应原先 92 个首屏分块。
 
+- 1.3.2 的 `tests/continuity.py` 在 Edge 中逐一比对预读页和完整地图的 480 个有行程记录的章号。优先取单章，再取覆盖该章的区间，第 835 章优先返航。两处首选站次不一致的章号从 24 个降为 0。这个数字衡量两种入口的选择是否一致，未逐章考订史实。
+- 同一测试在 Edge 和 WebKit 模拟触屏验证别名、同一地点的不同到访、独立收藏、返回原图、拖动后分享、黄淮切换年代与接续行程。还检查关闭临时现代对照后底图重绘，以及两处南极小岛的陆地读数。
 - 在 Edge 中逐项搜索 423 处地点，巡查遮挡和落点。旧编号保持不变。桌面和手机尺寸各遍历 29 条路线、290 个站次。同视野开关高亮时，普通地名集合一致。浮动行程卡可以收起，卡片下面仍绘有地名。
 - 逐页查看 17 幅作者导览、149 个关联地名（同一处可出现在多幅图上）。验证四段县道、同一视野政区切换、黄河三种时期、翻页、分享与行程恢复。WebKit 另查 320 × 568、360 × 640、375 × 667、390 × 844、710 × 360 五种尺寸的 22 个图页或比较状态。110 个画面均未发现所列地点漏标或中心被界面遮住。
 - 40 个地区入口均在桌面和竖屏截图核查。112 张自然地理卡片、67 张政区与族群卡片、12 条下游追踪线分别检查。地图改变时复查主图和近景，仍有部分未收录名称或缺少近景的区域。

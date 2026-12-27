@@ -5,10 +5,14 @@ const hPoint=p=>typeof p==='string'?huang.junctions[p]:p;
 const waterEra=()=>modern()?'modern':L.breach?'1492':'1495';
 const eraTitles={'1492':'1492–94 · 张秋决口','1495':'1495 · 黄河夺淮',modern:'现代 · 山东入海'};
 function nearHuang(v){
- return v.z>=4.65&&Math.abs(near(117,v.x)-v.x)<4.85&&v.y>merc(31.6)&&v.y<merc(39.35);
+ if(v.z<4.65||v.y<=merc(31.6)||v.y>=merc(39.35))return false;
+ // A left-hand sheet can shift the basin by half a column. Use only
+ // camera dimensions here so showing a route never changes label layout.
+ const dx=near(117,v.x)-v.x;
+ return Math.abs(dx)<4.85||((v.w>=760||v.h<=440)&&dx>0&&dx*v.k<Math.min(190,v.w*.30));
 }
 function showWaterYears(v){
- const node=$('waterYears'),show=nearHuang(v)&&!pane&&!soundings&&!measure&&!quiet&&travel.hidden;
+ const node=$('waterYears'),show=nearHuang(v)&&!pane&&!soundings&&!measure&&!quiet&&(travel.hidden||minimized);
  node.hidden=!show;
  if(show)for(const b of node.querySelectorAll('[data-year]')){
   const active=String(b.dataset.year===waterEra());

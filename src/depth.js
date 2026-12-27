@@ -255,7 +255,7 @@ function readingAt(point,v){
  if(!land&&lastData.shelves&&c.isPointInPath(lastData.shelves.p,x,-y,'evenodd'))
   return ['南极地区 · 冰架','浮在海上的大陆冰体，未提供冰厚或冰下水深'];
  if(!land)return marineReading(x,y);
- if(point[1]<-60)return ['南极地区 · 陆地','仅绘概览岸线，未包含浮冰架与近景高程'];
+ if(point[1]<-60)return ['南极地区 · 陆地','陆地与浮冰架分层绘制，仅提供概览岸线，暂无近景高程'];
  if(L.waters)for(const m of waterModes()){
   const row=globalPaths.water.rows[m];
   if(row&&c.isPointInPath(row.p,x,-y,'evenodd'))return lakeReading(m,x,y);

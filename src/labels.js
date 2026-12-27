@@ -543,7 +543,8 @@ function hitAt(x,y,touch=false){
    hits.find(h=>h.icon&&inside(h.icon,x,y,fuzz+2))||
    stations.find(h=>Math.hypot(h.x-x,h.y-y)<7+fuzz);
  if(spot){
-  const n=visitIndex(routes[rid],spot.id);
+  // Numbered badges navigate the route. A guide's own pins open its place cards.
+  const n=figure||inspected||landmark?-1:visitIndex(routes[rid],spot.id);
   return {id:spot.id,leg:n};
  }
  const ref=labels.find(t=>t.landmark&&inside(t.rect,x,y,fuzz));

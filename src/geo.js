@@ -590,7 +590,8 @@ let buffer=null, lastData=null, exportLock=false;
 function paintBackground(v){
  if(exportLock)return;
  const active=quick||panActive;
- const key=JSON.stringify(L)+(figure?.compare||'');
+ // A temporary modern lake or delta can change the basemap without changing L.
+ const key=JSON.stringify(L)+(figure?.compare||'')+modern();
  const scale=buffer?2**(v.z-buffer.z):0;
  const dx=buffer?(v.w-buffer.w*scale)/2+(near(buffer.x,v.x)-v.x)*v.k:0;
  const dy=buffer?(v.h-buffer.h*scale)/2+(v.y-buffer.y)*v.k:0;

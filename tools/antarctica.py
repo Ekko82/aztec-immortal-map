@@ -18,7 +18,7 @@ SCALE = SCALES['world']
 SOUTH = -85.05112878
 FLOOR = round(SOUTH * SCALE)
 TOLERANCE = .025  # Mercator degrees; about 0.57 CSS pixel at zoom 5
-MIN_AREA = 80     # square kilometres
+SMALL_ISLAND = 80  # square kilometres. Keep source outlines at this scale.
 
 
 def project(xy):
@@ -51,12 +51,17 @@ def coast(archive):
                 for p in sh.get_parts(polygon.intersection(clip)):
                     if p.geom_type != 'Polygon' or p.is_empty:
                         continue
-                    if abs(earth.geometry_area_perimeter(p)[0]) >= MIN_AREA * 1e6:
-                        keep.append(p)
+                    keep.append(p)
     # Simplify all islands and the continent together to preserve channels.
     mask = sh.transform(sh.MultiPolygon(keep), project)
     simple = mask.simplify(TOLERANCE, preserve_topology=True)
-    result = sh.set_precision(sh.transform(simple, geographic), 1 / SCALE)
+    # Use the original few vertices of small islands. Omitting the islands
+    # leaves holes in the shelves, and simplifying them can move a cove
+    # past the island's interior reference point.
+    outlines = sh.transform(simple, geographic)
+    coastlines = [p if abs(earth.geometry_area_perimeter(p)[0]) < SMALL_ISLAND * 1e6 else q
+                  for p, q in zip(keep, outlines.geoms)]
+    result = sh.set_precision(sh.MultiPolygon(coastlines), 1 / SCALE)
     assert result.is_valid and len(result.geoms) == len(keep)
     return result
 
