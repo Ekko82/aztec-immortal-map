@@ -57,32 +57,59 @@ def order(row):
             return (*base,0,floor((x+100)/3),floor((y-19)/3),y,x)
     size=4 if name=='mesh' and z>=2 else 10 if name!='ocean' else 23
     return (*base,1,floor(x/size),floor(y/size),y,x)
+
+def opening():
+    # A direct link to a distant port doesn't need Mexico's detailed relief.
+    # Keep only the small shoreline, lake and overview water blocks inline.
+    keys=set(jread(DATA/'initial-keys.json'))
+    inline={k for k in keys if k.startswith(('coast_','basin_')) or
+            (k.startswith('ocean_') and k.endswith('_32'))}
+    return inline,keys-inline
+
+def chunks(entries,limit):
+    batch=[]
+    size=0
+    for key,b in entries:
+        if size>36000 and size+len(b)>limit:
+            yield batch
+            batch=[]
+            size=0
+        batch.append((key,b))
+        size+=len(b)
+    if batch:yield batch
+
 def pack(fromdir):
     PACKS.mkdir(exist_ok=True)
     manifest={}
+    _,deferred=opening()
+    first={}
     surveys={str(l['id']):b64decode(l['grid']) for l in jread(DATA/'great-lakes.json')['lakes']}
-    def write(members,body):
-        if not members:return
-        name=members[0][0].split('_')[0]+'-'+sha256(body).hexdigest()[:16]
+    def read(group):
+        for name,k,*_ in group:
+            path=MOBILE/name/(k+'.bin')
+            if not path.is_file():path=fromdir/name/(k+'.bin')
+            yield name+'_'+k,surveys[k] if name=='survey' else path.read_bytes()
+    def write(parts):
+        if not parts:return
+        body=b''.join(b for _,b in parts)
+        name=parts[0][0].split('_')[0]+'-'+sha256(body).hexdigest()[:16]
         if name in manifest:
             name+='-'+str(len(manifest))
         path=PACKS/(name+'.bin')
         if not path.exists():path.write_bytes(body)
-        manifest[name]=members
-    for _,group in groupby(sorted(records(),key=order),lambda row:order(row)[:3]):
-        members=[]
-        buf=bytearray()
-        for name,k,x,y,z in group:
-            path=MOBILE/name/(k+'.bin')
-            if not path.is_file():path=fromdir/name/(k+'.bin')
-            b=surveys[k] if name=='survey' else path.read_bytes()
-            if len(buf)>36000 and len(buf)+len(b)>(115000 if name in ('river','basin','coast','ocean') else 203000):
-                write(members,buf)
-                members=[]
-                buf=bytearray()
-            members.append((name+'_'+k,len(b)))
-            buf.extend(b)
-        write(members,buf)
+        manifest[name]=[(key,len(b)) for key,b in parts]
+    for (name,level,_),group in groupby(sorted(records(),key=order),lambda row:order(row)[:3]):
+        # Split after choosing boundaries to preserve the URLs of unrelated
+        # packs already cached by readers.
+        limit=115000 if name in ('river','basin','coast','ocean') else 203000
+        for parts in chunks(read(group),limit):
+            rest=[]
+            for key,b in parts:
+                if key in deferred:first.setdefault((name,level),[]).append((key,b))
+                else:rest.append((key,b))
+            write(rest)
+    for entries in first.values():
+        for parts in chunks(entries,235000):write(parts)
     INDEX.write_text(compact(manifest)+'\n',encoding='utf8',newline='\n')
     print(len(manifest),'asset groups. Retired files, if any, can be removed after review.')
     for p in PACKS.glob('*.bin'):
@@ -190,7 +217,7 @@ def build():
     tail='<script id="logic">(()=>{\n"use strict";\n'+js+'\n})();</script>\n</body></html>'
     # Only the website needs a preloaded first viewport. A portable copy
     # already addresses every data block locally, without a website cache.
-    initial=set(jread(DATA/'initial-keys.json'))
+    initial,deferred=opening()
     local_tail=''.join(line for line in tail.splitlines(keepends=True) if not line.rstrip().endswith('// @site'))
     web=ROOT/'index.html'
     offline=ROOT/'dist/aztec-immortal-map.html'
@@ -207,17 +234,19 @@ def build():
                .replace('{{counts}}',counts).replace('{{number}}',str(pos+1)))
         wp.write(common.replace('</template>\n','</template>\n'+entry,1));op.write(common)
         wp.write('<script type="application/x-atlas-deflate" id="packs">'+manifest+'</script>\n')
-        if not initial.issubset(expected):raise ValueError('Missing opening tiles')
+        if not (initial|deferred).issubset(expected):raise ValueError('Missing opening tiles')
         wp.write('<script type="application/json" id="initial">'+compact(sorted(initial))+'</script>\n')
-        batches=[[],[],[],[]]
-        for k,b in assets(index):
+        batches=[[],[]]
+        # Keep the portable HTML byte-for-byte stable across web regrouping.
+        blocks=dict(assets(index))
+        for name,key,*_ in sorted(records(),key=order):
+            k=name+'_'+key
+            b=blocks.pop(k)
             line='<script type="application/octet-stream" id="'+k+'">'+b64encode(b).decode()+'</script>\n'
             op.write(line)
             if k in EMBED:wp.write(line)
             elif k in initial:
-                # Whole levels arrive together. Browsing elsewhere never has
-                # to wait in a request queue behind these inline blocks.
-                stage=3 if k.startswith('mesh_') and k.endswith('_1') else 2 if k.startswith('ocean_') else 1 if k.startswith('river_') else 0
+                stage=1 if k.startswith('ocean_') else 0
                 batches[stage].append('<script type="application/x-atlas-first" id="first_'+k+'">'+b64encode(b).decode()+'</script>\n')
         wp.write(tail.removesuffix('</body></html>'))
         print('Viewer available after',wp.tell(),'HTML bytes')

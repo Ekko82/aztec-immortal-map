@@ -1,5 +1,5 @@
 """Test the web edition on loopback, including a download then full offline use."""
-import os,sys,threading,contextlib,time,functools
+import os,sys,threading,contextlib,time,functools,json
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -60,7 +60,13 @@ def test(engine,web,compact,quick=False):
         assert all(u.startswith((web,'data:','blob:')) for u in urls)
         assert s['tiles']>0
         if compact:
-            assert not [u for u in urls if '/data/packs/' in u],urls
+            index=json.loads((ROOT/'data/pack-index.json').read_bytes())
+            initial=set(json.loads((ROOT/'data/initial-keys.json').read_bytes()))
+            packs=[Path(u).stem for u in urls if '/data/packs/' in u]
+            assert 0<len(packs)<=6 and len(set(packs))==len(packs),packs
+            assert all(k in initial for g in packs for k,_ in index[g]),packs
+            size=(ROOT/'index.html').stat().st_size+sum(n for g in packs for _,n in index[g])
+            assert size<3000000,size
         page.screenshot(path=QA/(engine_name+'-start.png'),scale='css')
         s=goto('#area=valley')
         assert s['states']['route']==-1 and abs(s['view']['x']+99)<.5
@@ -68,6 +74,16 @@ def test(engine,web,compact,quick=False):
         s=goto('#route=28&stop=3')
         assert s['states']['route']==27 and s['leg']==2
         page.screenshot(path=QA/(engine_name+'-east.png'),scale='css')
+        if compact:
+            # A direct link must select its own region before fetching detail.
+            urls.clear()
+            far=goto('?start=liao#area=liao')
+            assert abs(far['view']['x']-123.782)<1 and far['tiles']
+            requested={Path(u).stem for u in urls if '/data/packs/' in u}
+            assert requested and not requested.intersection(packs),requested
+            assert page.locator('script[id^="first_mesh_"],script[id^="first_river_"]').count()==0
+            s=goto('#route=28&stop=3')
+            assert s['states']['route']==27 and s['leg']==2
         if quick:return
         page.evaluate("document.querySelector('[data-open=share]').click()")
         assert page.locator('[data-do=copyLink]').count()==1

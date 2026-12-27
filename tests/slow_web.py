@@ -36,9 +36,9 @@ def main():
             page = browser.new_page(viewport=dict(width=390, height=844),
                 has_touch=True, is_mobile=True, reduced_motion='reduce')
             page.add_init_script('window.__atlasProbe=r=>window.readAtlas=r')
+            start = time.monotonic()
             page.goto(url)
             ready(page)
-            start = time.monotonic()
             page.evaluate("location.hash='area=valley'")
             page.wait_for_function('Math.abs(readAtlas().view.x+99)<0.5')
             state = ready(page, timeout=75000)
