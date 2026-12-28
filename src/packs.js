@@ -25,8 +25,10 @@ function cachedGroup(name){
 }
 // A slow but active transfer should reach its end. Restart the watchdog
 // on each chunk instead of cancelling a whole pack after a fixed duration.
-async function fetchGroup(name,attempt){
+async function fetchGroup(name,attempt/*@site*/,windowBytes/*@end*/){
  const ctrl=new AbortController();
+ const span=!attempt&&windowBytes; // @site
+ if(incoming.size)await new Promise(ok=>document.addEventListener('DOMContentLoaded',ok,{once:true})); // @site
  let timer;
  function arm(){
   clearTimeout(timer);
@@ -36,11 +38,12 @@ async function fetchGroup(name,attempt){
   arm();
   const folder=name.startsWith('overlays/')?'data/':'data/packs/';
   const res=await fetch(folder+name+'.bin',{
+   ...(span?{headers:{Range:'bytes='+span.start+'-'+(span.end-1)}}:{}), // @site
    credentials:'omit',referrerPolicy:'no-referrer',mode:'same-origin',
    cache:attempt?'reload':'force-cache',signal:ctrl.signal
   });
   if(!res.ok)throw Error('HTTP '+res.status);
-  const size=groupSizes.get(name);
+  const size=/*@site*/res.status===206?rangeLength(res,span):/*@end*/groupSizes.get(name);
   let b;
   arm();
   if(res.body?.getReader){
@@ -59,18 +62,21 @@ async function fetchGroup(name,attempt){
    b=new Uint8Array(await res.arrayBuffer());
    if(b.length!==size)throw Error('Incomplete map group');
   }
+  if(res.status===206)b.span=span; // @site
   return b;
  }finally{clearTimeout(timer)}
 }
-async function getGroup(name){
+async function getGroup(name/*@site*/,offset,length/*@end*/){
  if(!groupSizes.has(name))throw Error('Unknown map group');
  const found=cachedGroup(name)||pendingGroups.get(name);
+ if(found&&webEdition)return reuseGroup(name,found,offset,length); // @site
  if(found)return found;
+ const wanted=viewWindow(name,offset,length); // @site
  const request=(async()=>{
   let problem;
   for(let attempt=0;attempt<2;attempt++){
    try{
-    const b=await fetchGroup(name,attempt||rejectedGroups.has(name));
+    const b=await fetchGroup(name,attempt||rejectedGroups.has(name)/*@site*/,wanted/*@end*/);
     rejectedGroups.delete(name);
     groupCache.set(name,b);groupBytes+=b.byteLength;
     const max=(compact()?8:16)*1048576;
@@ -111,6 +117,7 @@ if(incoming.size){
   if(e.type==='DOMContentLoaded'&&incoming.size){incoming.clear();updated=true}
   atlas.style.setProperty('--loaded',Math.round(100*received/total)+'%');
   if(!incoming.size){
+   if(queue.length)updated=true; // @site
    atlas.classList.remove('receiving');
    document.removeEventListener('atlas-tiles',batch);
    document.removeEventListener('DOMContentLoaded',batch);
@@ -125,6 +132,7 @@ function groupBlock(key){
  const info=locations.get(originalKey(key));
  if(!info)return null;
  const [name,off,n]=info;
+ if(webEdition)return sliceBlock(cachedGroup(name),off,n); // @site
  return cachedGroup(name)?.subarray(off,off+n)||null;
 }
 async function loadBlock(key){
@@ -132,7 +140,8 @@ async function loadBlock(key){
  const info=locations.get(originalKey(key));
  if(!info)return null;
  const [name,off,n]=info;
- const b=await getGroup(name);
+ const b=await getGroup(name/*@site*/,off,n/*@end*/);
+ if(webEdition)return sliceBlock(b,off,n); // @site
  return b.subarray(off,off+n);
 }
 // Fine geometry is shared by all trips. Fetch once, only after a reader

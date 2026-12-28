@@ -43,6 +43,7 @@ const fix=(n,d=2)=>Number(n.toFixed(d)), tick=()=>new Promise(ok=>nextPaint(ok))
 const compact=()=>W<760, sheet=()=>compact()&&H>440;
 let W=0,H=0,ratio=1,frameID=0,dirty=0,anim=0,panActive=false,quick=false,toastTimer=0;
 let cam={x:-100.41,y:merc(19.75),z:8};
+const linkZoom=cam.z; // @site
 let placeOnly=false;
 const atVisit=()=>!placeOnly&&rid>=0&&leg>=0&&routes[rid].pts[leg]===selected;
 let pane='', selected=-1, rid=-1, leg=-1, minimized=false, playing=false, overview=false, measure=false, taps=[];
@@ -286,7 +287,9 @@ function focus(k,instant=false){
  // On a direct visit use the same frame for both shorelines. A shared
  // close-up carries its own view and bypasses focus().
  if(p.shoreFrame)return fitLine(p.shoreFrame,instant,compact()?15:38);
- const z=Math.max(p.target,Math.min(cam.z,p.target+1.45));
+ // The same bare #place link has the same frame after another hash.
+ // Normal searches can retain a close zoom. An explicit view is handled above.
+ const z=Math.max(p.target,Math.min(/*@site*/instant?linkZoom:/*@end*/cam.z,p.target+1.45));
  fly(aimed(p.co[0],merc(p.co[1]),z-(compact()?.32:0)),instant);
 }
 const resolvePoint=t=>typeof t==='number'?P[t].co:t;

@@ -11,7 +11,7 @@ from pathlib import Path
 from hashlib import sha256
 from itertools import groupby
 from math import floor
-import argparse,json,zlib
+import argparse,json,re,zlib
 
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/'src'
@@ -365,6 +365,10 @@ def build():
     # already addresses every data block locally, without a website cache.
     initial,deferred=opening()
     local_tail=''.join(line for line in tail.splitlines(keepends=True) if not line.rstrip().endswith('// @site'))
+    local_tail=re.sub(r'/\*@site\*/.*?/\*@end\*/','',local_tail)
+    # The website may read just the visible interval of a packed file.
+    # The portable edition continues to use the original local decoder.
+    web_js=text(SRC/'ranges.js')+'\n'+own.replace('/*@site*/','').replace('/*@end*/','')
     web=ROOT/'index.html'
     offline=ROOT/'dist/aztec-immortal-map.html'
     offline.parent.mkdir(exist_ok=True)
@@ -415,7 +419,7 @@ def build():
                 batches[stage].append('<script type="application/x-atlas-first" id="first_'+k+'">'+b64encode(b).decode()+'</script>\n')
         for key,block in extras.items():
             op.write('<script type="application/octet-stream" id="'+key+'">'+b64encode(block).decode()+'</script>\n')
-        wp.write(tail.replace(js,own,1).removesuffix('</body></html>'))
+        wp.write(tail.replace(js,web_js,1).removesuffix('</body></html>'))
         print('Viewer available after',wp.tell(),'HTML bytes')
         for batch in batches:
             wp.writelines(batch)

@@ -214,6 +214,9 @@ async function decodeAsset({key,url},signal){
 }
 let workStart=0,workTimer=0;
 function pump(){
+ // Some mobile HTTP/2 clients time out requests queued behind the HTML.
+ // Keep the last camera's queue and start it when the inline tiles arrive.
+ if(webEdition&&incoming.size)return; // @site
  if(D.mesh&&queue.length){
   if(workTimer)return;
   const now=performance.now();

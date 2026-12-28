@@ -249,6 +249,7 @@ function linkEdges(b,item){
   }
   ctx.clearRect(x,y,dx?1:w,dy?1:h);
   ctx.drawImage(side,dx<0?sw:1,dy<0?sh:1,dx?1:sw,dy?1:sh,x,y,dx?1:w,dy?1:h);
+  if(dx&&side.rims)originalCorners(ctx,side,x,y,h,dx,dy); // @site
   item.joined|=flag;
  }
 }
