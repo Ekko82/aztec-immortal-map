@@ -727,6 +727,12 @@ div.roadNote .chapters{color:#345f98;font-size:13px}
 .lexicon .figPlaces{margin-top:12px}
 .lexicon .chapters{font-size:13px;display:flex;align-items:center;gap:6px;color:#245b9e}
 .lexicon .chapters svg{flex:none}
+.lexicon .guideRelated{margin-top:14px}
+.lexicon .guideRelated .figPlaces{margin-top:6px;padding:0}
+.termPairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 12px}
+.termPairs button{flex-direction:column;white-space:normal;min-height:48px;gap:3px;padding:7px;background:#f3f7fb;border:1px solid #e2ebf5;border-radius:12px;font-size:13px;line-height:1.28}
+.termPairs b{font-weight:500;font-size:12px;color:#805715}
+.termPairs button:hover{background:#e5efff}
 .chapterNotice{background:#f7f8fa;font-size:12px;color:#53657e;line-height:1.55;padding:7px 12px;margin:0 14px 10px;border-radius:10px}
 .readingSteps{margin:12px 0}
 .readingSteps button{width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:8px;text-align:left;padding:9px 6px;border-radius:12px;color:#384d65}

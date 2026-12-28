@@ -4,6 +4,10 @@
 
 2026 年 12 月 27 日核验。中美洲 20 个现代河名中，12 个有可验证的连续河段。路线由 [HydroSHEDS v2.0 北美 RIV](https://a.geoservice.dlr.de/web/datasets/hydrosheds_v2) 在公开地图中已筛选、简化的细节河线截取。资料由 WWF、麦吉尔大学、DLR 与 Confluvio 合作开发，适用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。岸线的来源和许可见[资料说明](../SOURCES.md)。字位及端点用于识图，不能据此判断通航条件、水深或小说年代的实际河口。
 
+## 江南两段水路
+
+[吴淞江](https://ekko82.github.io/aztec-immortal-map/#landmark=wusong&downstream=1)从苏州以东的河名标记开始，到今外白渡桥附近。点「看黄浦江」，可以接着查看[下游到吴淞口](https://ekko82.github.io/aztec-immortal-map/#landmark=huangpu-lower&downstream=1)。两段分别有 417 和 75 个顶点，前段终点与后段起点完全重合。黄浦江下游在长江南岸结束，再点长江口查看江面分汊。这里展示现代水路，沿革与河线处理见[从太湖到吴淞口](waterways.md#从太湖到吴淞口)。
+
 ## 重建与接口
 
 脚本使用 Python 标准库与 `tools/vectors.py`。输入只需已解包的 `river` 和 `coast` 目录。已有解包资料时直接运行第二行。另可用 `--landmarks` 指向最新地名表。
@@ -14,8 +18,8 @@ python tools/downstream.py work/mobile data/downstream.json
 ```
 
 - `data/downstream.json` 用 `data/landmarks.json` 的 id 索引。每条记录提供 `end` 终点说明、`note` 短注、`source` 依据、`coords` 整数经纬度和 `breaks`。坐标除以 10000 即可得到度数。第 0 点与对应标注点一致。
-- `breaks` 为原折线共享端点在结果中的零起算下标。绘制每一段时要包含首尾两点，下一段从同一节点开始。没有中间接点时为空数组。共 5206 个顶点、45 个中间接点。每个点列在本批河网中均无自交或重复顶点。
-- 只有莫潘河和马卡尔河带 `into: "belize-river"`。两者在布兰奇茅斯交于相同的河网节点。另核伯利兹河干流从该汇口经 `-90_15_3` 的第 47、46、45、43 条折线到达干流字位。两次查看分别定位在各自河名处，汇口与干流标注之间不额外连线。
+- `breaks` 为原折线共享端点在结果中的零起算下标。绘制每一段时要包含首尾两点，下一段从同一节点开始。没有中间接点时为空数组。14 条合计 5,698 个顶点、45 个中间接点。每个点列在本批河网中均无自交或重复顶点。
+- `into` 指向下一张河流或河口卡。莫潘河和马卡尔河带 `into: "belize-river"`。两者在布兰奇茅斯交于相同的河网节点。另核伯利兹河干流从该汇口经 `-90_15_3` 的第 47、46、45、43 条折线到达干流字位。两次查看分别定位在各自河名处，汇口与干流标注之间不额外连线。
 - 原细节河网每换折线必须首尾整数坐标完全相同。末端至海的河流从下游逆查最后一个非共线岸线交点，在同一万分度方格内取来向一侧的最近格点。保留的最后一小段只截短，不往海里延长。9 个岸线终点距图中原始岸线至多 9.4 米，均在岸上或陆侧。3 个汇口保留原节点。距离按当地近似米制换算，岸线误差只表示量化及绘图差异。
 
 | 河名与资料 | 终点 | 终点经纬度 | 路径约 km | 顶点 | 换线 | 距图岸 m |
@@ -41,7 +45,7 @@ python tools/downstream.py work/mobile data/downstream.json
 - 圣佩德罗河只到[墨西哥水委会确认的乌苏马辛塔河汇口](https://sigagis.conagua.gob.mx/gas1/Edos_Acuiferos_18/chiapas/DR_0701.pdf#page=8)，附近有 [GeoNames 3518029](https://www.geonames.org/3518029/)。两河在此处是三条原线共用一个顶点。科阿瓦亚纳的名称点已靠近太平洋，只保留最后约 600 米。坎德拉里亚河按[坎佩切州说明](https://seproci.campeche.gob.mx/rio-candelaria/)止于入潟湖水域的岸线，原线后段约 22 公里已经在本图水域中，未继续跨潟湖标画。
 - 河名和地名参考点来自 [GeoNames](https://www.geonames.org/)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用，保留当地原名，中文为转写或通用译名。
 
-## 暂不追踪的 8 条
+## 中美洲暂不追踪的 8 条
 
 - 乌苏马辛塔河。原打包段 `-95_15_3.152` 从 −91.2101、17.0529 指向 −91.0618、16.9007，随后经错误路径折回圣佩德罗上游。相反方向的后续拓扑也没有足够证据支持连续下行。[CONAGUA](https://sigagis.conagua.gob.mx/gas1/Edos_Acuiferos_18/chiapas/DR_0701.pdf#page=8) 与 [SEGEPLAN](https://portal.segeplan.gob.gt/segeplan/wp-content/uploads/2022/05/PDI-Peten-2032-Diagnostico.pdf#page=33) 均表明圣佩德罗是乌苏马辛塔的支流。只保留圣佩德罗的可靠部分。
 - 阿苏尔河。[CONAP](https://conap.gob.gt/wp-content/uploads/2019/08/PM-PN-Mirador-Rio-Azul-y-BP-Naachtun-Dos-Lagunas.pdf#page=21) 说明经常为互不连通的水潭，不把地形推算的连续线当作常年水路。

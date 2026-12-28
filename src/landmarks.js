@@ -30,7 +30,7 @@ function landmarkHTML(){
    (next?action('intoRiver','right','看'+esc(next.name),'soft'):'')+
    action('traceRiver','back','结束追踪','soft')+back+(rid>=0?action('resume','route','继续行程','action'):'')+
    '</div><aside class="basisNote">从图上标注处起算。箭头表示现代河网的下游方向，距离按河线估算。'+
-   ext(reach.source,'水系依据')+' · '+ext('https://a.geoservice.dlr.de/web/datasets/hydrosheds_v2','河网资料')+'</aside></article>';
+   ext(reach.source,'水系依据')+' · '+ext(reach.geometry||'https://a.geoservice.dlr.de/web/datasets/hydrosheds_v2','河网资料')+'</aside></article>';
  }
  // The label is a layout anchor. Along a river the linked town can
  // be much further away than the three places nearest its label.

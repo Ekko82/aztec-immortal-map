@@ -10,6 +10,12 @@
 - **黄河、淮河与漕运**　依据[《明史》卷八十三](https://zh.wikisource.org/zh-hans/明史/卷83)、[卷八十五](https://zh.wikisource.org/zh-hans/明史/卷85)、[卷八十七](https://zh.wikisource.org/zh-hans/明史/卷87)以及地方水利资料、海岸变化研究推绘。历史层选画部分支流，未使用现代三角洲外缘反推明代岸线。[逐段史料和画法](docs/huanghuai.md)
 - **北美地形题名**　[科罗拉多高原](https://www.nps.gov/articles/the-colorado-plateau.htm)、[落基山脉东缘](https://ngmdb.usgs.gov/docs/pamphlets/2407_t.pdf#page=4)、[大平原](https://pubs.usgs.gov/pp/1794/b/pp1794b.pdf)和[墨西哥湾沿岸平原](https://store.usgs.gov/assets/MOD/StoreFiles/Ecoregion/207232_la_front.pdf#page=1)用于辨认区域。题字位置不能代表边界。
 
+### 读者版 1.5.1 增补资料
+
+- **城名与邦名**　按第 492、495、765、994、1079、1211 和 1455 章等前后文整理[相同合称指哪些地方](docs/atlas-151.md)，只列有依据的名称、章节和方位。城邦以城镇、要塞或相关山地为参照，金圈不表示疆界。
+- **浙江天台**　[台州市志](https://tzsz.zjtz.gov.cn/art/2018/12/13/art_1229209654_54440085.html)辨认国清寺。现代寺址参考 [Wikidata Q2509232](https://www.wikidata.org/wiki/Q2509232)（CC0）。天台、长白山一带与其他地点补齐的高程网格继续采用下列 Copernicus DEM 及相应地表覆盖资料。
+- **东太湖至吴淞口**　[苏州水务](https://water.suzhou.gov.cn/slj/hhjj/201711/49f2c9df1e8142e8b1dec452347ca712.shtml)、[苏州地方志](https://dfzb.suzhou.gov.cn/dfzb/szdq/202610/a47561cd6e0e42c8b8cdfbc91d83cc5f.shtml)和[上海市政府](https://www.shanghai.gov.cn/shanghai/newshanghai/%E4%B8%8A%E6%B5%B7%E6%A6%82%E8%A7%88.pdf#page=42)用于核对今名、河口和水系沿革。根据 [ESA WorldCover 2021 v200](https://doi.org/10.5281/zenodo.7254221) 的第 80 类水面重绘吴淞江，接入 [SWORD v17c](https://doi.org/10.5281/zenodo.23870877) 的黄浦江下游，裁到图岸并作简化。两者均按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用，前者含改编的 Copernicus Sentinel 数据。水面复核采用下列 [Global Surface Water](https://global-surface-water.appspot.com/download)，**Source: EC JRC/Google**。具体用法见[水路说明](docs/waterways.md#从太湖到吴淞口)。
+
 ### 读者版 1.5 增补资料
 
 - **沿江与沿海**　[江河与湖面](docs/waterways.md)列出清口、辽河、巢湖、两湖、长白山和各河口的依据。图中江口、近岸和火山湖等局部以 [ESA WorldCover 2021 v200](https://doi.org/10.5281/zenodo.7254221) 的常水面辨认和校正。河道还参考下列 SWORD、Natural Earth 等资料。海岸改绘记录见 [GSHHG 说明](docs/gshhg.md)。

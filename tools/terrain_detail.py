@@ -267,7 +267,7 @@ class Sources:
         # existing classes exactly on their shared vertices, never the DEM.
         rims=SPEC.get('edgeCover',{}).get(f'{x:g}_{y:g}_{span:g}',{})
         for side,(tree,land) in rims.items():
-            edge={'south':(-1,slice(None)),'west':(slice(None),0)}[side]
+            edge={'south':(-1,slice(None)),'north':(0,slice(None)),'west':(slice(None),0)}[side]
             forest[edge]=np.asarray(tree,dtype='f')/3
             if land and any(land):
                 if cover is None:cover=np.zeros_like(forest,dtype='uint8')

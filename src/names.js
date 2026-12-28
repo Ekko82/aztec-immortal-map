@@ -33,11 +33,13 @@ function exactName(t,q){
 }
 const termChip=(t,n)=>t?chip(n>0?readingName(t.id,n,t.name):t.name,'data-figure="'+t.id+'"'):'';
 function termRow(t,n){
- return row('data-figure="'+t.id+'"','book',n>0?readingName(t.id,n,t.name):t.name,[t.type,t.region,'查方位'].filter(Boolean).join(' · '),'gold','termRow');
+ return row('data-figure="'+t.id+'"','book',n>0?readingName(t.id,n,t.name):t.name,[t.type,t.region,t.tabs?'切换标注':'查方位'].filter(Boolean).join(' · '),'gold','termRow');
 }
 function termGuide(id){
  const t=gazetteer.get(id);if(!t)return;
- return {id,title:t.name,term:t,points:t.anchors.filter(visibleSite)};
+ const f={id,title:t.name,term:t,points:t.anchors.filter(visibleSite)};
+ if(t.labels)f.compareViews=[['base',t.tabs[0]],['names',t.tabs[1]]];
+ return f;
 }
 const spotChips=ids=>ids.map(i=>chip(P[i].t,'data-spot="'+i+'"')).join('');
 function mentionChapters(key){
@@ -53,18 +55,26 @@ function mentionChapters(key){
  }
  return '<details class="mentionList"><summary>查提及章节 · '+chapters.length+' 个章号</summary><p>按名称与别名查得，含谈话、计划与回忆。重号合看，同名仍可能有歧义。</p><div>'+list+'</div></details>';
 }
+function termPlaces(t){
+ if(t.labels)return '<div class="termPairs">'+t.anchors.map(i=>{
+  const a=P[i].t,b=t.labels[i];
+  return '<button data-spot="'+i+'"><span>'+esc(a)+'</span>'+(b!==a?'<b>'+esc(b)+'</b>':'')+'</button>';
+ }).join('')+'</div>';
+ return '<div class="wrap figPlaces">'+spotChips(t.anchors)+
+  D.landmarks.filter(l=>l.story===t.name).map(l=>chip('看河道 · '+l.name,'data-landmark="'+l.id+'"')).join('')+'</div>';
+}
 function termArticle(f){
  const t=f.term;
  return '<div class="guideHeader">'+head(t.name,t.region+' · '+t.type,bookmarkButton(t.id))+
    '<div class="figDetail"><div class="figNav"><button data-open="terms">'+icon('book')+'地名索引</button>'+
    (f.points.length?'<button data-fitfig="1">'+icon('target')+'看参照地</button>':'')+
-   '<button data-do="copyLink">'+icon('copy')+'分享</button></div></div></div>'+
+   '<button data-do="copyLink">'+icon('copy')+'分享</button></div>'+figureTabs(f)+'</div></div>'+
    '<article class="fieldDetail figDetail lexicon"><input id="manualLink" aria-label="复制地名链接" readonly hidden>'+
    '<p>'+esc(t.note)+'</p>'+
    (t.chapters?'<div class="chapters">'+icon('book')+' <span>第 '+chapterLinks(t.chapters)+' 章</span></div>':'')+
-   '<aside class="basisNote">'+(f.points.length?'金圈只标附近或相关的地点。':'当前图层未显示可用的参照地。')+'“'+esc(t.name)+'”的具体位置或范围未单独落点。</aside>'+
-   '<div class="wrap figPlaces">'+spotChips(t.anchors)+
-    D.landmarks.filter(l=>l.story===t.name).map(l=>chip('看河道 · '+l.name,'data-landmark="'+l.id+'"')).join('')+'</div>'+
+   (t.related?'<section class="guideRelated"><h3>对照阅读</h3><div class="wrap figPlaces">'+t.related.map(id=>termChip(gazetteer.get(id))).join('')+'</div></section>':'')+
+   '<aside class="basisNote">'+(f.points.length?(t.labels?'金圈标出相关城镇或地标，邦名借它们辨认方位。图上未划定边界。':'金圈只标附近或相关的地点。“'+esc(t.name)+'”的具体位置或范围未单独落点。'):'当前图层未显示可用的参照地。')+'</aside>'+
+   termPlaces(t)+
    (t.aliases?'<p class="small">也可搜　'+esc(t.aliases)+'</p>':'')+
    horseLink(t.name)+mentionChapters(t.id)+restoreTrip()+'</article>';
 }

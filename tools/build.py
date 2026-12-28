@@ -6,10 +6,12 @@ Run --unpack-to work/tiles for editable layers. Use --pack-from work/tiles to
 apply changes. A layer regenerated under data/mobile/ takes precedence over a
 fallback input supplied to --pack-from. Metadata remains in data/mobile/.
 """
-from base64 import b64encode,b64decode
+from base64 import a85encode,b64encode,b64decode
 from pathlib import Path
 from hashlib import sha256
 from itertools import groupby
+from contextlib import contextmanager
+from uuid import uuid4
 from math import floor
 import argparse,json,re,zlib
 
@@ -27,6 +29,13 @@ def text(path):
     return path.read_text(encoding='utf-8-sig')
 def compact(data):
     return json.dumps(data,separators=(',',':'),ensure_ascii=False)
+def travel_block(block):
+    # A fixed-width Ascii85 group is four bytes in five ASCII characters.
+    # 'v' is outside the digit range !..u. Script text must never contain '<'.
+    text = a85encode(block).replace(b'z', b'!!!!!').replace(b'<', b'v')
+    return '~' + text.decode('ascii')
+
+
 def payload(obj):
     raw=compact(obj).encode()
     enc=zlib.compressobj(9,zlib.DEFLATED,-15)
@@ -297,6 +306,22 @@ def reader_sections(data):
     return {key:payload(obj) for key,obj in [('lookups',names),('briefs',notes),('data',rest)]}
 
 
+@contextmanager
+def write_page(path):
+    # A reader can open the previous file while the next one is being built.
+    # Close the complete page before swapping it in, including on Windows.
+    # Create the file in the destination folder. A private temporary
+    # directory can give the moved page owner-only permissions on Windows.
+    staged=path.with_name('.'+path.name+'.'+uuid4().hex+'.tmp')
+    stream=staged.open('x',encoding='utf8',newline='\n')
+    try:
+        with stream:
+            yield stream
+        staged.replace(path)
+    finally:
+        staged.unlink(missing_ok=True)
+
+
 def build():
     data=metadata()
     # Keep the exact fit of every itinerary even when only the stations
@@ -367,12 +392,12 @@ def build():
     local_tail=''.join(line for line in tail.splitlines(keepends=True) if not line.rstrip().endswith('// @site'))
     local_tail=re.sub(r'/\*@site\*/.*?/\*@end\*/','',local_tail)
     # The website may read just the visible interval of a packed file.
-    # The portable edition continues to use the original local decoder.
+    # The portable edition decodes individual inline blocks.
     web_js=text(SRC/'ranges.js')+'\n'+own.replace('/*@site*/','').replace('/*@end*/','')
     web=ROOT/'index.html'
     offline=ROOT/'dist/aztec-immortal-map.html'
     offline.parent.mkdir(exist_ok=True)
-    with web.open('w',encoding='utf8',newline='\n') as wp,offline.open('w',encoding='utf8',newline='\n') as op:
+    with write_page(web) as wp,write_page(offline) as op:
         remote={group:parts for group,parts in index.items() if parts[0][0] not in EMBED}
         blocks=dict(assets(index))
         blocks['water_0_0'],today,east=split_water(blocks['water_0_0'])
@@ -411,14 +436,16 @@ def build():
         for name,key,*_ in sorted(records(),key=order):
             k=name+'_'+key
             b=blocks.pop(k)
-            line='<script type="application/octet-stream" id="'+k+'">'+b64encode(b).decode()+'</script>\n'
+            # The two small startup assets remain shared with the web edition.
+            content=b64encode(b).decode() if k in EMBED else travel_block(b)
+            line='<script type="application/octet-stream" id="'+k+'">'+content+'</script>\n'
             op.write(line)
             if k in EMBED:wp.write(line)
             elif k in initial:
                 stage=1 if k.startswith('ocean_') else 0
                 batches[stage].append('<script type="application/x-atlas-first" id="first_'+k+'">'+b64encode(b).decode()+'</script>\n')
         for key,block in extras.items():
-            op.write('<script type="application/octet-stream" id="'+key+'">'+b64encode(block).decode()+'</script>\n')
+            op.write('<script type="application/octet-stream" id="'+key+'">'+travel_block(block)+'</script>\n')
         wp.write(tail.replace(js,web_js,1).removesuffix('</body></html>'))
         print('Viewer available after',wp.tell(),'HTML bytes')
         for batch in batches:

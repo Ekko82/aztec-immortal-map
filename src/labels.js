@@ -170,7 +170,7 @@ function layoutLabels(c,v){
    drawn??=place(title,positions,7,5);
    // A narrow screen may leave only staggered gaps between the rings.
    // Find the closest free baseline rather than omitting a guide name.
-   if(tight&&!drawn)drawn=place(title,staggeredNames(x,sy),4,3);
+   if(!drawn&&(tight||figure.term))drawn=place(title,staggeredNames(x,sy),4,3);
    if(drawn){
     const [l,t,r,b]=drawn.rect,px=clamp(x,l,r),py=clamp(sy,t,b);
     if(shore){

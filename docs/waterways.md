@@ -12,6 +12,16 @@
 
 再往西，沿[裕溪河](https://ekko82.github.io/aztec-immortal-map/#landmark=yuxi-river)从巢湖东口经运漕读到裕溪口。旧图八个点只画出中间一段。按[安徽地方史资料](https://ls.anhuinews.com/lsqywh/202501/t20250107_8155818.html)辨认南股，参照 2021 年的常水面重画。细线取样约 99.7% 在该水面内。这条线包含与图上长江干流相接的一段，无法用来量航道里程。
 
+## 从太湖到吴淞口
+
+[从吴淞江顺流看](https://ekko82.github.io/aztec-immortal-map/#landmark=wusong&downstream=1)，在今外白渡桥附近汇入黄浦江。点「看黄浦江」继续到[吴淞口](https://ekko82.github.io/aztec-immortal-map/#landmark=huangpu-lower&downstream=1)，这里才接上长江。[苏州市水务局](https://water.suzhou.gov.cn/slj/hhjj/201711/49f2c9df1e8142e8b1dec452347ca712.shtml)与[《上海概览》](https://www.shanghai.gov.cn/shanghai/newshanghai/%E4%B8%8A%E6%B5%B7%E6%A6%82%E8%A7%88.pdf#page=42)可用来辨认今天的河名和汇流关系。吴淞口与吴淞江今天的终点相隔一段黄浦江。
+
+[苏州地方志](https://dfzb.suzhou.gov.cn/dfzb/szdq/202610/a47561cd6e0e42c8b8cdfbc91d83cc5f.shtml)记载永乐初年已有分流，隆庆年间又整治过下游。两期底图都沿用现代水道来辨认方向。追踪从图中河名标记起算，下游距离不能当作全长。
+
+旧线在东太湖一端伸入图中湖面约 376 米，吴淞口一端穿过岸线后又回到陆地。1.5.1 从东太湖沿 ESA WorldCover 的水面选线，到黄浦江改用 SWORD 河段，第一次接触图岸即止。量化后的两端伸入水面约 1.7 米和 3.5 米。这两个数字只衡量线与本图岸线的贴合程度。
+
+按近景绘制所用的投影和圆角在线上取 80,624 个样本，约 98.4% 落在 2021 年 ESA 明水像元中。再查 EC JRC/Google 的 1984–2024 年记录，至少一份资料有水迹的占约 99.7%。两份合看，最长连续缺口约 50 米。狭窄河段、桥面与河网分汊仍需留意，水面吻合也不能证明每条支汊在明代的位置。[数据与许可](../SOURCES.md) · [复现方法](development.md#重制水域和下游追踪线)
+
 ## 两湖的颜色怎么看？
 
 - [鄱阳湖](https://ekko82.github.io/aztec-immortal-map/#landmark=lake-poyang)的北端经湖口接入长江。可以从赣江入湖处向北看，分辨湖区的开阔水面和狭窄出口。

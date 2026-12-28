@@ -141,7 +141,7 @@ python tests/water.py
 
 ## 重制水域和下游追踪线
 
-普通维护可直接从当前图包重新生成追踪线。脚本校验河段编号和整数接点，保留原折线的分段信息。改过河线排序、海岸或地名点时需重新核对 [12 条路径](downstream.md)。
+普通维护可直接从当前图包重新生成追踪线。脚本校验河段编号和整数接点，保留原折线的分段信息。改过河线排序、海岸或地名点时需重新核对 [14 条路径](downstream.md)。
 
 ```sh
 python tools/build.py --unpack-to work/tiles
@@ -150,6 +150,15 @@ python tools/rivers_check.py --base work/tiles
 python tools/build.py
 python tests/downstream.py
 ```
+
+重制吴淞江与黄浦江时需 NumPy、SciPy、scikit-image、Shapely 2、pyshp、Rasterio、tifffile、requests。普通构建直接使用已核对的图包，不需要下载这些原始资料。需从源数据重做时，在项目根目录运行下列命令。已有东太湖和 SWORD 资料时，两个命令都可加 `--tai-dir`、`--sword-dir` 指向缓存目录。
+
+```sh
+python tools/wusong.py fetch work/wusong
+python tools/wusong.py build work/wusong work/wusong-check
+```
+
+先对照 `work/wusong-check/report.json` 和项目中的图包。使用 1.5.1 原数据应复现 `river-62e43e6da49e7aff.bin`。若更换上游资料，复核新旧结果后再合并输出的 `data` 目录，按报告中的 `retire` 处理已失效的包。河线顶点或汇流点变更时同查 `tools/downstream.py` 和 `tests/ming.py`，再按照本节开头步骤重建追踪线。
 
 下列操作专供复现 1.1 到 1.2 的水面改绘。需要 NumPy、Shapely 2.1 以上、Rasterio、SciPy 和 Requests。先在 [v1.1.0](https://github.com/Ekko82/aztec-immortal-map/tree/v1.1.0) 的工作副本用当时的构建器解包，把所得的图层目录放到当前项目的 `work/v11-tiles`。以下三步使用同一输出位置，按顺序准备概览、圣劳伦斯河和湖际水道。
 
@@ -234,7 +243,9 @@ python tests/hydro_accuracy.py work/dlr work/hydro/selected-na.npz work/cover wo
 需要 Python 的 Playwright、Pillow、psutil 以及 Playwright 支持的 Chromium 和 WebKit。测试使用临时浏览器上下文。默认运行 Chromium，可把环境变量 `CHANNEL` 设为 `msedge` 切换到本机 Edge。测试记录写入 `qa/`，不进入网站。
 
 ```sh
+python tests/portable.py
 python tests/web.py
+python tests/polities.py
 python tests/entry.py
 python tests/early_names.py
 python tests/range_web.py
@@ -275,6 +286,24 @@ python tests/seasonal.py
 ```
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，按上文先解包、再用 `--pack-from` 重新分组，最后运行 `python tests/web.py`。
+
+### 读者版 1.5.1 的验收记录
+
+地形和水面内容按压缩后的数据逐块核对。离线文件改用避开 HTML 起始符的 Ascii85 表示大部分图块，保留早期网页和已有 Base64 数据的读取能力。网页另存的副本与构建文件对照检查了全部 12,569 块。[离线文件校验](../tests/portable.py)把每一块还原成字节，再与打包源、分期湖面和独立图层核对。
+
+| 打开方式 | 视口 | 读取字节数 |
+|---|---|---:|
+| 仅网页入口 | 各尺寸共用 | 1,948,089 |
+| 网页与默认视野所需数据 | WebKit 390 × 844 | 2,946,615 |
+| 网页与默认视野所需数据 | Edge 1,440 × 876 | 7,882,640 |
+| 完整单文件 | 断网打开 | 94,933,403 |
+
+按本地冷启动、服务器返回完整分包时的文件字节数统计。结果含第一行的入口，四行不相加。公网对部分视野可只读所需的文件片段。手机尺寸使用浏览器模拟，未在 iPhone 实机上测量。
+
+- 打开 668 处地点与区域、993 条方位资料和 167 张地理卡。检查 1,661 个地点与方位主名、4,487 对中文名称或别名与目标。查第 1 至 1798 章，1,794 个章号有条目，1,789 个有章节地图，核对 794 对章号与站次。命中结果里有回忆、转述和提议，详见[地名对照手册](atlas-151.md)。
+- 在 1,320 × 798、320 × 568、667 × 375 和 390 × 844 四种视口逐一切换 15 组城邦等地名。检查视角、参照名、标签可点位置、分享链接与恢复状态。另在桌面和触控尺寸逐一走完 29 条路线的 306 个站次，同一视角的路线开关未减少地名。用旧链接和已存行程核对新站序。
+- 检查离线打开、查询、拖动、缩放、行程接续、备用文件下载，再断网打开副本。导出宽 4,096 和 6,144 像素的 PNG，解码检查。画布图块缓存与浏览器进程总占用分开理解。
+- 逐级检查[江淮及长江口](waterways.md)，核对 20 个衔接点、两湖、辽河等局部。吴淞江和黄浦江使用同一汇流点。按下列方法从原始水面和河段重制，得到相同的水系包和索引。[地形覆盖表](accuracy.md)更新了 7,291 块陆地网格，核对近景 3,077 条同级共边，786,949 对样本一致。
 
 ### 1.5.0 网页补充
 

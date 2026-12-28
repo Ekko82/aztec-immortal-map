@@ -205,10 +205,17 @@ function requestDepth(key){
  }).finally(()=>depthRequests.delete(key));
 }
 function encodeBlock(bytes){
- if(bytes.toBase64)return bytes.toBase64();
- let s='';
- for(let i=0;i<bytes.length;i+=0x6000)s+=String.fromCharCode(...bytes.subarray(i,i+0x6000));
- return btoa(s);
+ // Match tools/build.py, including the one- to three-byte tail.
+ const out=new Uint8Array(5*Math.ceil(bytes.length/4));
+ for(let i=0,j=0;i<bytes.length;i+=4,j+=5){
+  let x=bytes[i]*16777216+((bytes[i+1]<<16)|(bytes[i+2]<<8)|bytes[i+3]);
+  for(let k=j+4;k>=j;k--){
+   const v=33+x%85;
+   out[k]=v===60?118:v;
+   x=Math.floor(x/85);
+  }
+ }
+ return '~'+new TextDecoder().decode(out.subarray(0,Math.ceil(bytes.length*5/4)));
 }
 async function packForTravel(parts){
  if(!webEdition)return;

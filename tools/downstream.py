@@ -5,7 +5,8 @@ python tools/downstream.py work/mobile data/downstream.json
 Input: atlas river and coast tiles, both already at 1e-4 degrees. Only
 explicitly reviewed chains are supported. The direction of an arbitrary
 packed line is NOT a reliable indicator of river flow. See downstream.md.
-Data: HydroSHEDS v2.0 RIV, North America (CC BY 4.0), coast as in SOURCES.md.
+Data: HydroSHEDS v2.0 RIV (North America), WorldCover and SWORD v17c
+(Shanghai), CC BY 4.0. See SOURCES.md for geometry and shore credits.
 """
 import argparse
 import json
@@ -109,6 +110,29 @@ def shoreline_cut(path, coast):
     raise ValueError('No coastline intersection in the reviewed tile')
 
 
+def shanghai_reaches(features, rows):
+    """Split the reviewed, upstream-ordered Taihu line at the modern confluence."""
+    marks = {a['id']: a for a in features}
+    key, lower = 'wusong', 'huangpu-lower'
+    def anchor(k):
+        f = marks[k]
+        return round(f['lon']*10000), round(f['lat']*10000)
+    start, join = anchor(key), anchor(lower)
+    line, = [row[::-1] for tag, row in rows if tag == 806 and
+             row[0] == (1214994, 313656) and row[-1] == (1205795, 311638)]
+    if line.count(start) != 1 or line.count(join) != 1 or line.index(start) >= line.index(join):
+        raise ValueError('Expected the two label vertices in downstream order')
+    mid = line.index(join)
+    return {
+        key: dict(end='黄浦江 · 今外白渡桥附近', into=lower, coords=line[line.index(start):mid+1],
+                  breaks=[], source=marks[key]['source'], geometry='https://doi.org/10.5281/zenodo.7254221',
+                  note='从苏州以东沿吴淞江进入上海。苏州河在外白渡桥附近注入黄浦江，接下来可以顺黄浦江到吴淞口。弘治年间另有分流，这里追踪的是现代水系。'),
+        lower: dict(end='吴淞口 · 汇入长江', into='yangtze-mouth', coords=line[mid:],
+                    breaks=[], source=marks[lower]['source'], geometry='https://doi.org/10.5281/zenodo.23870877',
+                    note='从吴淞江与黄浦江交汇处顺流到吴淞口。最后一点接在底图的长江南岸，河口沙洲和江岸随时间移动。')
+    }
+
+
 def build(tiles, features):
     if SCALES['river'] != 10000 or SCALES['coast'] != 10000:
         raise ValueError('Unexpected coordinate grid')
@@ -161,6 +185,7 @@ def build(tiles, features):
         output[key] = dict(end=end,note=note,coords=coords,breaks=turns,source=source)
         if into:
             output[key]['into'] = into
+    output.update(shanghai_reaches(features,lines('river','120_30_3')))
     return output
 
 

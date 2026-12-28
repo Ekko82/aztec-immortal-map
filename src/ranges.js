@@ -37,17 +37,3 @@ function sliceBlock(b,off,n){
  const pos=off-(b.span?.start||0);
  return b.subarray(pos,pos+n);
 }
-
-// A neighbour's top or bottom row may already have been blended with
-// another tile. Copy the original corner colours so the arrival order
-// cannot move a speck of shade at the junction of four tiles.
-function originalCorners(ctx,side,x,y,h,dx,dy){
- const sw=side.width-2,start=dx<0?(sw-1)*4:0;
- const cell=ctx.createImageData(1,1);
- function put(row,at){
-  cell.data.set(side.rims[row].subarray(start,start+4));
-  ctx.putImageData(cell,x,at);
- }
- if(dy)put(dy<0?1:0,y);
- else{put(0,1);put(1,h)}
-}

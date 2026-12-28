@@ -220,6 +220,19 @@ function lightMesh(b,n,dz,height,forest,ground) {
  ctx.putImageData(pixels,0,0);
  return img;
 }
+// A neighbour's top or bottom row may already have been blended with
+// another tile. Copy the original corner colours so the arrival order
+// cannot move a speck of shade at the junction of four tiles.
+function originalCorners(ctx,side,x,y,h,dx,dy){
+ const sw=side.width-2,start=dx<0?(sw-1)*4:0;
+ const cell=ctx.createImageData(1,1);
+ function put(row,at){
+  cell.data.set(side.rims[row].subarray(start,start+4));
+  ctx.putImageData(cell,x,at);
+ }
+ if(dy)put(dy<0?1:0,y);
+ else{put(0,1);put(1,h)}
+}
 function linkEdges(b,item){
  if(item.joined===255)return;
  const img=item.img, w=img.width-2,h=img.height-2;
@@ -249,7 +262,7 @@ function linkEdges(b,item){
   }
   ctx.clearRect(x,y,dx?1:w,dy?1:h);
   ctx.drawImage(side,dx<0?sw:1,dy<0?sh:1,dx?1:sw,dy?1:sh,x,y,dx?1:w,dy?1:h);
-  if(dx&&side.rims)originalCorners(ctx,side,x,y,h,dx,dy); // @site
+  if(dx&&side.rims)originalCorners(ctx,side,x,y,h,dx,dy);
   item.joined|=flag;
  }
 }

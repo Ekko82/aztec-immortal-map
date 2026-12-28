@@ -2,7 +2,26 @@
 function bytes(key){
  return parseBlock($(key).textContent);
 }
+// Only portable binary tiles have the ~ prefix. Ascii85 uses an extra
+// digit per byte group, so the final short group is padded with digit 84.
+function travelBytes(raw){
+ const bytes=new Uint8Array(Math.floor((raw.length-1)*4/5));
+ let out=0;
+ for(let i=1;i<raw.length;i+=5){
+  let x=0;
+  for(let k=i;k<i+5;k++){
+   const c=k<raw.length?raw.charCodeAt(k):117;
+   x=x*85+(c===118?27:c-33);
+  }
+  bytes[out++]=x>>>24;
+  if(out<bytes.length)bytes[out++]=x>>>16;
+  if(out<bytes.length)bytes[out++]=x>>>8;
+  if(out<bytes.length)bytes[out++]=x;
+ }
+ return bytes;
+}
 function parseBlock(raw){
+ if(raw[0]==='~')return travelBytes(raw);
  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(raw);
  const bin=atob(raw), arr=new Uint8Array(bin.length);
  for(let i=0;i<arr.length;i++)arr[i]=bin.charCodeAt(i);
@@ -664,7 +683,7 @@ function paintBackground(v){
  if(exportLock)return;
  const active=quick||panActive;
  // A temporary modern lake or delta can change the basemap without changing L.
- const key=JSON.stringify(L)+(figure?.compare&&!figure.regional?figure.compare:'')+modern()+(L.roads&&gradedView());
+ const key=JSON.stringify(L)+overlayComparison()+modern()+(L.roads&&gradedView());
  const scale=buffer?2**(v.z-buffer.z):0;
  const dx=buffer?(v.w-buffer.w*scale)/2+(near(buffer.x,v.x)-v.x)*v.k:0;
  const dy=buffer?(v.h-buffer.h*scale)/2+(v.y-buffer.y)*v.k:0;

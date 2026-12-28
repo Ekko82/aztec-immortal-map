@@ -9,7 +9,7 @@ from huanghuai import river_variants
 
 def vectors():
     index=jread(DATA/'pack-index.json')
-    targets={'river_'+key+'_3' for key in ('100_25','110_20','110_25','110_30','110_35','115_25','115_30','115_35')}|{'rworld_0_0'}
+    targets={'river_'+key+'_3' for key in ('100_25','110_20','110_25','110_30','110_35','115_25','115_30','115_35','120_30')}|{'rworld_0_0'}
     groups={k:v for k,v in index.items() if any(n in targets for n,s in v)}
     ext=jread(DATA/'river-extents.json')
     basin=jread(DATA/'huanghuai.json')
@@ -23,6 +23,14 @@ def vectors():
         kind,tile=key.split('_',1)
         scale=SCALES[kind]
         rows=list(decode(b))
+        if key=='river_120_30_3':
+            from downstream import shanghai_reaches
+            route=shanghai_reaches(jread(DATA/'landmarks.json'),rows)
+            shared=jread(DATA/'downstream.json')
+            for k,row in route.items():
+                assert shared[k]==json.loads(json.dumps(row)), k
+            assert shared['wusong']['coords'][-1]==shared['huangpu-lower']['coords'][0]
+            assert shared['huangpu-lower']['coords'][-1]==[1214994,313656]
         assert meta[key]==[len(b),sum(len(p) for tag,p in rows)],key
         if kind=='river':
             x,y=zip(*(pt for t,p in rows for pt in p))

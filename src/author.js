@@ -52,6 +52,10 @@ function figureSubtitle(f){
  const current=f.compare&&f.compare!=='base'?(f.regional?f.when+' · ':'')+f.compareViews.find(t=>t[0]===f.compare)[1]:f.when;
  return current+' · 作者地图对照';
 }
+function figureTabs(f){
+ return f.compareViews?'<div class="figureCompare" role="group" aria-label="'+(f.regional?'分区查看':'同一视野对照')+'">'+
+  f.compareViews.map(([key,text])=>'<button data-viewtheme="'+key+'" aria-pressed="'+(key===f.compare)+'">'+esc(text)+'</button>').join('')+'</div>':'';
+}
 function figureArticle(){
  const f=figure,count=D.figures.length;
  if(f.readingChapter)return chapterArticle(f);
@@ -61,8 +65,7 @@ function figureArticle(){
  const item=id=>f.affiliations?
   '<button data-spot="'+id+'"><b>'+esc(figureAffiliation(f,id))+'</b> '+esc(P[id].t)+'</button>':
   chip(figureNames(f,id),'data-spot="'+id+'"');
- const tabs=f.compareViews?'<div class="figureCompare" role="group" aria-label="'+(f.regional?'分区查看':'同一视野对照')+'">'+
-  f.compareViews.map(([key,text])=>'<button data-viewtheme="'+key+'" aria-pressed="'+(key===f.compare)+'">'+esc(text)+'</button>').join('')+'</div>':'';
+ const tabs=figureTabs(f);
  const compare=f.compareViews?'<div class="compareNote" aria-live="polite">'+esc(f.compareViews.find(t=>t[0]===f.compare)[2])+'</div>':'';
  const list=ids=>'<div class="'+(f.affiliations?'figurePairs':'wrap figPlaces')+'">'+ids.map(item).join('')+'</div>';
  const groups=f.sections&&f.compare==='base'?f.sections.map(([name,ids])=>'<section class="figureBand"><h3>'+esc(name)+'</h3>'+list(ids)+'</section>').join(''):list(f.points);
@@ -108,6 +111,7 @@ function showFigure(id,instant=false,stay=false,compare='base',road=-1){
  if(f.compareViews){
   const view=f.compareViews.find(t=>t[0]===compare)||f.compareViews[0];
   figure.compare=view[0];
+  if(f.term&&figure.compare==='names')figure.names=f.term.labels;
   // A geographical subsection has its own sites and fits those coordinates.
   // Other comparisons (Yucatán) intentionally keep the same camera.
   if(view[3]){figure.points=view[3];delete figure.frame}
@@ -166,8 +170,12 @@ function figureTheme(key){
   return;
  }
  figure.compare=key;
- drawer.querySelector('.guideHeader .panelTop small').textContent=figureSubtitle(figure);
  for(const el of drawer.querySelectorAll('[data-viewtheme]'))el.setAttribute('aria-pressed',String(el.dataset.viewtheme===key));
+ if(figure.term){
+  figure.names=key==='names'?figure.term.labels:null;
+  invalidate();return;
+ }
+ drawer.querySelector('.guideHeader .panelTop small').textContent=figureSubtitle(figure);
  drawer.querySelector('.compareNote').textContent=view[2];
  for(const b of drawer.querySelectorAll('.figurePairs button'))
   b.querySelector('b').textContent=figureAffiliation(figure,b.dataset.spot);
