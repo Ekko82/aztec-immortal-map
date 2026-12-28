@@ -12,7 +12,15 @@
 
 **站点的章号有几种用途。** 有些章节写实地行动，有些是作战计划、事后回顾或使者对道路的说明。遇到后一种情形，导读会交代是谁在何时讲述。地点卡也记录别的年份出现的同一座城。无名村寨、军营以及只知道所属邦的地点，图上只能给出大致方位。
 
+## 道路为什么会换等级？
+
+[王国分级道路](roads.md)按路段链接回各章。搜[第 667 章](https://ekko82.github.io/aztec-immortal-map/#chapter=667)看早期四段规划。第 767 章可看紫草港新路，第 900–901 章可看驿站，第 905、912 章分别对应上丘陵和下丘陵。
+
+从[第 1225 章](https://ekko82.github.io/aztec-immortal-map/#chapter=1225)进入阿帕城，点路牌看三条石道出城后各自通向哪里。第 1226–1227 章连起来读运灰队进山的路。第 1282、1285 章可对比进王都和信使离城的路面顺序。[第 1285 章](https://ekko82.github.io/aztec-immortal-map/#chapter=1285)的陆路在湖边收住，后面一段乘船。
+
 ## 容易读混的地方
+
+[第 377 章](https://ekko82.github.io/aztec-immortal-map/#chapter=377)可查南下所经的帕茨夸罗、奥拓和库拉莫。东探返程在[第 858 章](https://ekko82.github.io/aztec-immortal-map/#chapter=858)商议去水獭城，第 859 章启航，第 919 章是回顾。三处叙述没有重复增加靠港次数。读到[第 1124 章](https://ekko82.github.io/aztec-immortal-map/#chapter=1124)的留船安排或[第 1290 章](https://ekko82.github.io/aztec-immortal-map/#chapter=1290)的北航补给时，可从章号查看相关港口，提及某港不等于当次到访。
 
 | 情节 | 核对章节与地点 |
 | --- | --- |

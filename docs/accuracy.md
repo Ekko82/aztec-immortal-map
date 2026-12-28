@@ -140,6 +140,19 @@
 
 校核采用本图的岸线及圆滑显示后的轮廓，检查线路中心有没有越岸。岸边的水陆换乘仍可能横跨一小段滩地，河口、沙洲和码头在五百年间也会改变。船道与靠岸位置都属读图推定。黑龙江上的第 2、4 条线另消除了相邻河段重复采样造成的四处尖折。
 
+### 王都周边的湖泊
+
+| 地点 | 地图上看到的水面 | 读图提示 |
+| --- | --- | --- |
+| [帕茨夸罗湖](https://ekko82.github.io/aztec-immortal-map/#place=164&lake=story) | 2040 米高水位情景与 2021 年常年水面可互换 | 没有天然地表出水河道。湖底和湖岸的地下水交换也会影响盐分收支。[现代水质研究](https://boletinsgm.igeolcu.unam.mx/bsgm/index.php/353-sitio/articulos/cuarta-epoca/6902/1744-6902-3-sigala)将样本列为微咸水，不能由此反推十五世纪的盐度。 |
+| [奎采奥湖](https://ekko82.github.io/aztec-immortal-map/#place=165&lake=story) | 1835 米高水位情景与[现代常年水面](https://ekko82.github.io/aztec-immortal-map/#place=165&lake=modern)差别很大 | 湖盆天然封闭。书中的水路设定与当代河网分开。季节水面、湿地和浅滩可能未被常年水体分类覆盖。 |
+| [查帕拉湖](https://ekko82.github.io/aztec-immortal-map/#place=166) | 两个年代都借用现代轮廓 | 勒曼河注入，圣地亚哥河流出，最后通向太平洋。没有可靠的逐年古岸，地点卡仅提供一幅水面。 |
+| [尤里里亚湖](https://ekko82.github.io/aztec-immortal-map/#place=167&lake=story)与[阿托亚克湖](https://ekko82.github.io/aztec-immortal-map/#place=168&lake=story) | 历史图只标小说方位，现代图显示后世的水面 | 英菲耶尼略水库与阿托亚克湖的书中位置分开。点「看水库深浅」在[现代水库](https://ekko82.github.io/aztec-immortal-map/#place=168&lake=modern)内取一个示例点，图钉与测距起点保持原位。 |
+
+点「对照今貌」时地图保持同一视角。分享地点链接也会记住正在看的水面。水深按钮显示的相对等级只能在同一湖内比较。高水位图使用地形推演，现代图按数据可用情况使用湖盆模型或岸距示意。具体来源显示在读数下方。[水系与盐度资料](../SOURCES.md#其他湖泊与海洋)
+
+**岛上短河是怎么来的？** 由地形计算出的汇流线会穿过湖盆。以前湖面盖住了线，但露在水面之上的小岛又让线露了出来。1.4.2 在绘制和点选时使用同一时期的岛岸，两种水位分别判断。帕茨夸罗湖现代水面 1 段、奎采奥湖高水位 5 段及现代水面 5 段的复查点现均显示陆地。可放大到[帕茨夸罗湖南岸](https://ekko82.github.io/aztec-immortal-map/#view=-101.65812,19.54535,15.2&era=modern)或[奎采奥湖东侧](https://ekko82.github.io/aztec-immortal-map/#view=-100.99688,19.92546,15.2&era=1495)检查。关闭湖泊水面时仍可查看原始汇流线。
+
 ### 古湖与城址
 
 在[天火一岛](https://ekko82.github.io/aztec-immortal-map/#place=101&valley=historic)点「对照今貌」，可以保持当前比例尺和中心，比较约 1519 年的湖岸推绘与现代水面。卡片沿用小说所写的方位，岛址未能精确考定。比较会切换整张地图的古今水系，点「看古湖与堤道」即可切回。

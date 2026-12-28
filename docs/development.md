@@ -33,6 +33,22 @@ python -m http.server 8000 --bind 127.0.0.1
 - `data/author-views.json` 和 `src/author.js` 定义 17 幅导览。公开网址可以用 `#figure=landfall`、`#figure=clans&compare=clans`。四段规划县道在 `data/county-roads.json` 中独立维护，`#figure=roads&road=4` 聚焦南线。族群对读页中的 `affiliations` 按地点下标索引，三列按 `compareViews` 顺序对应。
 - `data/huanghuai.json` 保存弘治时期的节点和方向。构建时由 `tools/huanghuai.py` 按两端的源坐标识别两级黄河下游和四条淮河水段。更新河网时，需要复查这些接点。历史层保留原河网中可复用的上游段。用 `#area=huanghuai&era=1492`、`#area=huanghuai&era=1495` 与 `#area=huanghuai&era=modern` 对照。
 
+## 重建王国分级道路
+
+旧版的四个规划序号 1–4 保持不变。后期路段从 5 开始，顺序取自 `data/kingdom-roads.json`，链接示例为 `#figure=roads&compare=network&road=10`。打开 `#figure=roads&compare=apa` 近看阿帕城。单独的图层参数为 `grades=1`，与 `county=1` 互斥。
+
+普通构建直接读项目里的线形。只有修改道路控制点、相关湖岸或地形后才需要运行选线工具。使用 Python 3.10 或更高版本，另需 NumPy、SciPy、scikit-image 和 Shapely 2。
+
+```sh
+python tools/kingdom_roads.py data/kingdom-paths.json
+python tools/build.py
+python tests/roads.py
+```
+
+`tools/kingdom_roads.py` 从现有地形、湖岸、县道和剧情线提取所需数据，按坡度和控制点找通路，不请求外部服务。湖面用各自年代的外环和内环合成，通常同时避开两期湖面。仅紫草港用历史湖面约束，现代对照隐藏这条短道。输出前检查自交、湖面相交、非节点交叉和重复线段。
+
+`surface` 每项的第一位是路面级别，0 代表尚在续修、未定级。可选第二位是沿折线起点累计的示意公里数。只知道先后顺序时，分界仅供绘图。`src/roads.js` 在累计距离上分段，保留折点，不用直线代替整段道路。构建时按原坐标的五位小数无损差分编码。地理数据包和旧版进度无需迁移。
+
 ## 重制局部高程
 
 运行 `python tests/terrain.py` 可直接检查图包。它核对新增/重制分块的采样密度与源产品，并从压缩块解出共边，逐点比较高度、林木覆盖与地表类别。
@@ -217,6 +233,7 @@ python tests/chapter_check.py
 python tests/reader_check.py
 python tests/continuity.py
 python tests/guides.py
+python tests/roads.py
 python tests/details.py
 python tests/rotation.py
 python tests/voyage.py
@@ -227,6 +244,26 @@ python tests/motion.py
 ```
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，按上文先解包、再用 `--pack-from` 重新分组，最后运行 `python tests/web.py`。
+
+### 读者版 1.4.2 的验收记录
+
+入口网页 1,985,652 字节，离线文件 68,297,752 字节。地理资料仍为 345 组、10,060 块。去掉未使用的目录字段，县道线形按差值编码。下表按各入口独立启动时实际请求的本地文件字节数统计，1 MB 按一百万字节计。浏览器缓存、传输压缩和后续移动都会改变实际流量。
+
+| 打开的区域 | WebKit 390 × 844 | Edge 1440 × 876 |
+|---|---:|---:|
+| 默认地图 | 2.98 MB | 7.75 MB |
+| 早期规划 | 7.37 MB | 7.04 MB |
+| 分级道路 | 3.15 MB | 5.83 MB |
+| 阿帕城郊 | 3.68 MB | 3.68 MB |
+| 帕茨夸罗湖 | 4.17 MB | 4.17 MB |
+| 古巴全岛 | 3.57 MB | 4.68 MB |
+| 辽东 | 3.33 MB | 4.40 MB |
+
+- 重新生成后期 10 段、629 个折点，输出与仓库文件逐字节一致。按地图现有水面核对，历史图 10 段均未进入湖面，现代图隐藏被水库覆盖的紫草港短道，其余 9 段未进入湖面。选线未判定过河处是否有桥。
+- 桌面和手机分别打开 4 段规划、10 段分级道路，测试 3 块指路牌、章节互跳、关闭图层、截图、跨屏链接和继续东探第 35 站。320 × 568 与 844 × 390 核实三路均可读。
+- 逐个检索 478 个地点，逐站检查 29 条剧情路线的 290 个站次和同一视野的地名。网页与独立版均检查 1–1795 的章号检索，空缺章节给出提示，不代表已取得每章正文。
+- 完全断网打开独立版，检查桌面 45、手机 58、窄屏 34 个视图，未出现网络请求或脚本错误。另复测古今水面下 11 处穿岛误判、5 个内陆湖的读数、慢网恢复、书签、触摸缩放和 4096、6144 像素图片导出。
+- 手机使用 Playwright 的触摸模拟与 WebKit，尚无 iPhone 真机数据。定位、选线与古水位的依据见[分级道路](roads.md)和[水系核验](accuracy.md)。
 
 ### 读者版 1.4.1 的验收记录
 

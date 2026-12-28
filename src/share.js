@@ -188,10 +188,12 @@ function readerLink(){
  // A complete guide or itinerary may require a different zoom on a phone.
  // Do not reframe a close-up that was deliberately shared.
  if(figure||overview&&rid>=0&&!minimized&&selected<0){
-  const v=screenCamera(),ids=figure?.road!=null?D.countyRoads[figure.road].stops:figure?figure.points:routes[rid].pts;
-  if(ids.every(id=>inView(v,...xy(v,P[id].co))))q.set('screen',[W,H].join(','));
+  const v=screenCamera(),coords=figure?.road!=null?D.countyRoads[figure.road].path:
+   figure?.frame||(figure?figure.points:routes[rid].pts).map(i=>P[i].co);
+  if(coords.every(co=>inView(v,...xy(v,co))))q.set('screen',[W,H].join(','));
  }
  if(L.county)q.set('county','1');
+ if(L.grades)q.set('grades','1');
  if(reach)q.set('downstream','1');
  // Retain an intentional pan away from a feature. Otherwise the point
  // should remain readable on a differently shaped recipient's screen.
@@ -208,7 +210,9 @@ function readerLink(){
  if(layers.length)q.set('layers',layers.join(','));
  if(figure?.compare&&figure.compare!=='base')q.set('compare',figure.compare);
  eraLink(q);
+ if((L.grades||roadGuiding())&&modern())q.set('era','modern');
  if(valleySite(selected)&&(modern()||ancient()))q.set('valley',modern()?'modern':'historic');
+ if(lakeSite(selected)&&L.waters)q.set('lake',modern()?'modern':'story');
  q.set('view',[fix(cam.x,5),fix(latOf(cam.y),5),fix(cam.z,3)].join(','));
  if(minimized)q.set('small','1');
  return readerURL+'#'+q.toString().replaceAll('%2C',',');
@@ -238,13 +242,16 @@ function openReaderLink(hash=location.hash){
   recentChapter=chapter;openChapter(chapter);return true;
  }
  const area=params.get('area'),page=params.get('figure');
- const county=params.get('county')==='1';
+ const grades=params.get('grades')==='1',county=!grades&&params.get('county')==='1';
  const district=params.get('district'),feature=params.get('landmark');
  if(Object.prototype.hasOwnProperty.call(areas,area)){
   pause();finishMeasure(false);endDepth(false);clearSearch();trailViews.length=0;
   rid=leg=selected=-1;minimized=overview=false;
-  L.county=county;setThemeFlags(params.get('layers'),area);waterLink(params,area);
-  if(area==='valley'||area==='dike'){setValleyWater(false);if(area==='valley')L.streams=true}
+  L.grades=grades;L.county=county;setThemeFlags(params.get('layers'),area);waterLink(params,area);
+  if(['valley','dike','capital'].includes(area)){
+   setValleyWater(params.get('era')==='modern');
+   if(area==='valley')L.streams=true;
+  }
   closePanel();region(area,true);invalidate();return true;
  }
  const ordinal=(name,list)=>{
@@ -256,7 +263,7 @@ function openReaderLink(hash=location.hash){
  const view=(params.get('view')||'').split(',').map(Number);
  const manual=view.length===3&&view.every(Number.isFinite)&&Math.abs(view[0])<=180&&Math.abs(view[1])<=85.052&&view[2]>=0&&view[2]<=15.5;
  if(r<0&&spot<0&&!manual&&!figures.has(page)&&!districtById.has(district)&&!landmarks.has(feature))return false;
- L.county=county;setThemeFlags(params.get('layers')||'');waterLink(params);
+ L.grades=grades;L.county=county;setThemeFlags(params.get('layers')||'');waterLink(params);
  pause();stopMotion();finishMeasure(false);endDepth(false);clearSearch();trailViews.length=0;
  rid=r;leg=i;minimized=params.get('small')==='1';overview=r>=0&&(i<0||params.get('overview')==='1');
  // A stop without an explicit view is a station shortcut. When a reader
@@ -279,7 +286,9 @@ function openReaderLink(hash=location.hash){
  }else if(selected>=0){
   const era=params.get('valley');
   if(valleySite(selected)&&['modern','historic'].includes(era))setValleyWater(era==='modern');
-  if(era)renderCard();
+  const lake=params.get('lake');
+  if(lakeSite(selected)&&['modern','story'].includes(lake))setLakeWater(lake==='modern');
+  if(era||lake)renderCard();
   if(!manual)focus(selected,true);
   else if(params.get('free')!=='1')revealSelection();
  }else if(r>=0&&(!manual||overview&&reframe))fitRoute(routes[r],true);

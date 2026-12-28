@@ -2,6 +2,8 @@
 function switchLayer(k){
  if(!(k in layerDefaults)||k==='base')return;
  L[k]=!L[k];
+ if(L[k]&&k==='county')L.grades=false;
+ if(L[k]&&k==='grades')L.county=false;
  if(k==='contours'&&L[k]&&cam.z<8.65)toast('放大至 8.7 级以上，可查看有高程覆盖的地区。');
  if(k==='modern')toast(L[k]?'正在显示现代地名、行政界线与现代水面':'');
  if(themeList.includes(k)){
@@ -41,7 +43,12 @@ function perform(key){
   case 'related':panel('related');break;
   case 'measure':startMeasure();break;
   case 'soundings':beginDepth();break;
-  case 'probePlace':if(selected>=0)beginDepth(P[selected].co);break;
+  case 'probePlace':{
+   const p=P[selected];
+   // The story pin can be on dry land even when the reservoir is full.
+   if(p)beginDepth(modern()&&L.waters&&p.modernSample||p.co);
+   break;
+  }
   case 'focusLandmark':focusLandmark();break;
   case 'geoBack':if(landmarkOrigin)previousPlace(landmarkOrigin);break;
   case 'traceRiver':traceRiver();break;
@@ -81,7 +88,7 @@ atlas.addEventListener('click',e=>{
  else if(d.bookmark)toggleBookmark(d.bookmark);
  else if(d.year)switchWaterEra(d.year);
  else if(d.waters)basinJump(d.waters);
- else if(d.figure)showFigure(d.figure,false,false,d.part);
+ else if(d.figure)showFigure(d.figure,false,false,d.part,roadIndex(d.focusroad));
  else if(d.fitfig)locateFigure();
  else if(d.road!=null)showRoad(+d.road);
  else if(d.viewtheme)figureTheme(d.viewtheme);
@@ -201,7 +208,7 @@ function hover(x,y){
   $('tip').hidden=quiet||!h;
   if(h&&hoverKey!==(h.road!=null?'road'+h.road:h.territory||h.landmark||h.hydro||h.id)){
    hoverKey=h.road!=null?'road'+h.road:h.territory||h.landmark||h.hydro||h.id;
-   if(h.road!=null)$('tip').textContent=D.countyRoads[h.road].name+' · 点击看规划';
+   if(h.road!=null)$('tip').textContent=D.countyRoads[h.road].name+(D.countyRoads[h.road].surface?' · 查看路面与章节':' · 点击看规划');
    else if(h.hydro)$('tip').textContent=huangTopics[h.hydro][0]+' · 点击读图';
    else if(h.landmark){
     const f=landmarks.get(h.landmark);
@@ -222,10 +229,10 @@ function mapClick(x,y,touch=false){
   if(measure||soundings)toast('请点选地图内的位置');
   return;
  }
- if(soundings){depthPoint=geoAt(screenCamera(),x,y);depthVersion=-1;updateSounding();return}
+ if(soundings){depthPoint=geoAt(screenCamera(),x,y);depthVersion=-1;updateSounding();invalidate(2);return}
  if(measure){taps.push(geoAt(screenCamera(),x,y));meterInfo();return}
  const h=hitAt(x,y,touch);
- if(h?.road!=null){if(quiet)readingMode(false);if(figure?.id!=='roads')showFigure('roads',true,true);showRoad(h.road);return}
+ if(h?.road!=null){if(quiet)readingMode(false);if(figure?.id!=='roads')showFigure('roads',false,false,D.countyRoads[h.road].surface?'network':'base',h.road);else showRoad(h.road);return}
  if(h?.hydro){if(quiet)readingMode(false);huangTopic=h.hydro;panel('huang');return}
  if(h?.landmark){if(quiet)readingMode(false);inspectLandmark(h.landmark);return}
  if(h?.territory){if(quiet)readingMode(false);inspectField(h.territory,h.at,true);return}

@@ -87,12 +87,18 @@ function decodePaths(b,kind,modernOnly){
    }
    if(kind==='contour'&&tag%500===0&&len>15&&i%66===9)row.marks.push([a,u,tag]);
   }
-  if(curve&&nearLakes&&area2>0){
-   // Counterclockwise interior rings are islands. Use these same paths
-   // when clipping thick river strokes and when testing a sounding.
+  // The Great Lakes have opposite island winding. In Pátzcuaro and
+  // Cuitzeo the enclosing ring instead precedes each island in
+  // both lake scenarios. The rings share a winding, so use the preceding
+  // even-odd fill to distinguish an island from an outer shore.
+  const seasonal=kind==='water'&&(tag===1||tag===2)&&x/factor>-101.75&&x/factor<-100.82&&
+    y/factor>19.51&&y/factor<20.10&&checkWater.isPointInPath(row.p,x/factor,-merc(y/factor),'evenodd');
+  if(curve&&(seasonal||nearLakes&&area2>0)){
    const p=new Path2D();
    bankCurve({p},curve,area,limit);
-   row.p.addPath(p);lakeIslands.addPath(p);
+   row.p.addPath(p);
+   if(seasonal)(row.islands??=new Path2D()).addPath(p);
+   else lakeIslands.addPath(p);
   }else if(curve)bankCurve(row,curve,area,limit);
   else if(area)row.p.closePath();
   if(world&&!split)row.edge.closePath();
@@ -366,15 +372,20 @@ function drawContext(c,v){
   c.setLineDash([6,3]);c.strokeStyle='#956944cd';c.lineWidth=1.8;
   // 0–1 are replaced by the four county-road plans. 5 follows the
   // Balsas river and belongs exclusively to the river itinerary.
-  for(const p of (D.guides?.roads||D.roads).slice(2,5))c.stroke(polyPath(v,p));
+  // The Colima supply road already includes the segment to 手蛇城.
+  for(const i of (gradedView()?[2,4]:[2,3,4]))c.stroke(polyPath(v,D.guides.roads[i]));
   c.setLineDash([]);
  }
 }
 function drawRivers(c,v,groups){
  const islands=groups.length&&v.n>merc(41)&&v.s<merc(49.1)?copies(v,-93,-75):[];
- if(islands.length){
+ const seasonal=groups.length&&L.waters&&v.n>merc(19.51)&&v.s<merc(20.10)&&
+   globalPaths.water.rows[modern()?2:1]?.islands;
+ const local=seasonal?copies(v,-101.75,-100.82):[];
+ if(islands.length||local.length){
   const view=new Path2D();view.rect(0,0,v.w,v.h);
   for(const off of islands)view.addPath(lakeIslands,new DOMMatrix([v.k,0,0,v.k,(off-v.l)*v.k,v.n*v.k]));
+  for(const off of local)view.addPath(seasonal,new DOMMatrix([v.k,0,0,v.k,(off-v.l)*v.k,v.n*v.k]));
   c.save();c.clip(view,'evenodd');
  }
  for(const [rows,offset] of groups)if(rows){
@@ -393,7 +404,7 @@ function drawRivers(c,v,groups){
    if(key>=2000&&v.z>=10)c.setLineDash([]);
   }
  }
- if(islands.length)c.restore();
+ if(islands.length||local.length)c.restore();
  resetTransform(c,v);
 }
 // The schematized streams end on the same historic bank that clips the lake
@@ -590,7 +601,7 @@ function paintBackground(v){
  if(exportLock)return;
  const active=quick||panActive;
  // A temporary modern lake or delta can change the basemap without changing L.
- const key=JSON.stringify(L)+(figure?.compare&&!figure.regional?figure.compare:'')+modern();
+ const key=JSON.stringify(L)+(figure?.compare&&!figure.regional?figure.compare:'')+modern()+(L.roads&&gradedView());
  const scale=buffer?2**(v.z-buffer.z):0;
  const dx=buffer?(v.w-buffer.w*scale)/2+(near(buffer.x,v.x)-v.x)*v.k:0;
  const dy=buffer?(v.h-buffer.h*scale)/2+(v.y-buffer.y)*v.k:0;

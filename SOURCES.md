@@ -12,6 +12,8 @@
 
 ### 读者版 1.4 增补资料
 
+- [湖中王国分级道路](docs/roads.md)先对照[挥剑斩云梦的修路图](https://www.bilibili.com/opus/740823477262483473)与第 667–668 章，再按第 691、762、767、900–901、905、912、1225–1227、1282、1285 章整理港道、矿路、县道、驿站和石道。核对[起点国际中文目录](https://www.webnovel.com/book/17872379708599604/catalog)时用章名中的数字。路面分界和地形选线由本项目推绘，原帖图片及小说正文不随地图分发。
+
 - 古巴本岛部名、周边岛屿和墨西哥高地城镇按[作者图集](https://www.bilibili.com/opus/740823477262483473)的图签与小说章节互校。现地核对沿用 GeoNames 的地名数据和所属许可，参考[古巴东部矿带研究](https://revistagi.geofisica.unam.mx/index.php/RGI/article/download/258/247/242#page=4)。争议位置与异名见[读图说明](docs/author.md)。
 - 水獭城附近的湖岸使用 [ESA WorldCover 10 m 2021 v200](https://doi.org/10.5281/zenodo.7254221) 的 N21W099，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 提取水面、筛选、简化和设色。原署名见下文。帕努科河沿用下列 HydroSHEDS v2 北美 RIV，近海接点与航迹按本图岸线调整。
 - 湖名和水陆核对参考 [INEGI 帕努科概览](https://www.inegi.org.mx/contenidos/app/mexicocifras/datos_geograficos/30/30123.pdf#page=3)、[墨西哥水产部门资料](https://www.imipas.gob.mx/portal/documentos/normateca/acuerdo-manejo-lisa-y-lebrancha.pdf#page=11)、[墨西哥岛屿名录](https://sig.conanp.gob.mx/storage/iin/Acuerdo_14_III_2022/catal_insular_terri_mexicano.pdf#page=140)及[塔梅西河湖群研究](https://ponce.sdsu.edu/pmi_slrt_2004.pdf#page=11)。[水面范围与局限](docs/accuracy.md#水獭城与坦彭河口)列出季节影响。
@@ -41,6 +43,9 @@
 - [三条堤道](https://deas.inah.gob.mx/pdf/biblioteca/repositorio/repositorio%2821040%29-4563.pdf#page=277)和[防洪堤](https://publish.illinois.edu/valleyofpeace/files/2019/07/6and7-LuceroUncorrected.pdf#page=173)按历史方向绘制。内萨瓦尔科约特尔长堤按[两岸地名](https://historicas.unam.mx/publicaciones/publicadigital/libros/indiosciudades/indiosciudad006.pdf#page=5)和复原湖岸定位。[水利史料提及水闸](https://www.agua.unam.mx/sacmex/assets/docs/granreto_sacmex.pdf#page=15)，具体闸位未标出。
 
 ### 其他湖泊与海洋
+
+- 帕茨夸罗湖的南岸泉水、蒸发和地下排水参照 [USGS 收录的水盐平衡研究](https://www.usgs.gov/publications/springs-lake-patzcuaro-chemistry-salt-balance-and-implications-water-balance-lake)。[Sigala 等对墨西哥中部 30 处水体的研究](https://boletinsgm.igeolcu.unam.mx/bsgm/index.php/353-sitio/articulos/cuarta-epoca/6902/1744-6902-3-sigala)把其样本归入微咸水组，见[附表 A1-18](https://www.scielo.org.mx/pdf/bsgm/v69n2/1405-3322-bsgm-69-02-313-sa3-supl.pdf#page=18)。湖水偏碱与盐度是不同指标。现代水样不能确定十五世纪的盐度。
+- 奎采奥湖的水面变化参考 [INEGI 湖区湿地技术报告](https://www.inegi.org.mx/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/nueva_estruc/702825197094.pdf#page=34)和[莫雷利亚流域管理资料](https://morelos.morelia.gob.mx/ArchivosTranspMorelia/Art3522/Norm/FraccI/216_plan_gestion_in_renat_cuenca_lago_cuitzeo.pdf#page=29)。查帕拉湖与勒曼河、圣地亚哥河的连通关系见[哈利斯科州水委会](https://www.ceajalisco.gob.mx/contenido/chapala/)和[墨西哥国家水委会流域报告](https://files.conagua.gob.mx/conagua/riosprioritarios/Diagn%C3%B3stico_R%C3%ADo_Lerma-Santiago_2012-2024.pdf#page=6)。
 
 - 帕茨夸罗湖与奎采奥湖按连通低地模拟[约 2040 米](https://doi.org/10.1073/pnas.0630493100)与[约 1835 米](https://doi.org/10.1002/hyp.70548)的高水位情景。查帕拉湖用现代水体轮廓近似。华盛顿湖的水面和出水口受到 [1916 年水系改造](https://www.historylink.org/File/686)影响。
 - 北美五大湖以外的部分湖泊参考 Khazaei 等的 [GLOBathy v1](https://doi.org/10.6084/m9.figshare.13404635.v1)（[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)），结合岸距表达同一湖内的相对深浅。帕茨夸罗湖另参考[北深南浅的研究](https://doi.org/10.1080/07438149309354457)。古湖及缺少模型的水域仅按岸距示意，颜色不代表实测水深。

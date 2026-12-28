@@ -47,6 +47,7 @@ function figureAffiliation(f,id){
  return f.affiliations[id][f.compareViews.findIndex(v=>v[0]===f.compare)];
 }
 function figureSubtitle(f){
+ if(f.id==='roads'&&f.compare!=='base')return f.compare==='apa'?'第 1225 章 · 出城十里内外':'章节对读 · 第 691–1285 章';
  const current=f.compare&&f.compare!=='base'?(f.regional?f.when+' · ':'')+f.compareViews.find(t=>t[0]===f.compare)[1]:f.when;
  return current+' · 作者地图对照';
 }
@@ -62,21 +63,23 @@ function figureArticle(){
  const list=ids=>'<div class="'+(f.affiliations?'figurePairs':'wrap figPlaces')+'">'+ids.map(item).join('')+'</div>';
  const groups=f.sections&&f.compare==='base'?f.sections.map(([name,ids])=>'<section class="figureBand"><h3>'+esc(name)+'</h3>'+list(ids)+'</section>').join(''):list(f.points);
  const route=f.route&&routes[f.route-1];
- const road=f.id==='roads',colors=road?'<i class="figLegend road"></i>规划县道':f.id==='gold-bay'?'<span class="armyKey">黑狼</span><span class="aidKey">托托纳克联军</span>':f.id==='portage'?'<i class="figLegend road"></i>越岭转运':'';
+ const road=f.id==='roads',later=road&&gradedView(),colors=road?'<i class="figLegend road"></i>规划县道':f.id==='gold-bay'?'<span class="armyKey">黑狼</span><span class="aidKey">托托纳克联军</span>':f.id==='portage'?'<i class="figLegend road"></i>越岭转运':'';
  return '<div class="guideHeader">'+head(f.title,figureSubtitle(f))+
   '<div class="figDetail"><div class="figNav"><button data-open="figures">'+icon('grid')+'图集　'+pad2(f.i+1)+' / '+count+'</button>'+
   '<button data-fitfig="1">'+icon('target')+'全览</button>'+step(-1,'left','上一幅')+step(1,'right','下一幅')+'</div>'+(f.regional?tabs:'')+'</div></div>'+
   '<article class="fieldDetail figDetail">'+(f.regional?compare:'<p>'+esc(f.note)+'</p>'+tabs+compare)+
-  '<div class="figKey"><i></i>'+(f.regional?'金圈标出大致方位 · '+f.points.length+' 处':f.affiliations?'地名与对应势力或地区':'本图地点　')+colors+'</div>'+
-  (road?'<div class="roadList">'+D.countyRoads.map((r,j)=>'<button data-road="'+j+'"><span><b>'+esc(r.name)+'</b><small>'+r.stops.map(i=>esc(P[i].t)).join(' → ')+'</small></span><span>'+r.li+' 里</span>'+icon('right')+'</button>').join('')+'</div>':'')+
+  (later?'':'<div class="figKey"><i></i>'+(f.regional&&!road?'金圈标出大致方位 · '+f.points.length+' 处':f.affiliations?'地名与对应势力或地区':'本图地点　')+colors+'</div>')+
+  (road?roadList():'')+
   groups+
   (f.related?'<div class="guideRelated"><h3>周边参照</h3>'+list(f.related)+'</div>':'')+
   '<div class="wrap fieldActions">'+
   (route?'<button class="smallAction action" data-route="'+(f.route-1)+'"'+(f.stop?' data-start="'+(f.stop-1)+'"':'')+'>'+icon('route')+(f.stop?esc(route.title.split(' · ').at(-1))+' · 第 '+f.stop+' 站':esc(f.routeLabel||'查看'+route.title))+'</button>':'')+
   (f.chapter?'<button class="smallAction soft" data-chapter="'+f.chapter+'">'+icon('book')+'第 '+f.chapter+' 章</button>':'')+
   (rid>=0?action('resume','route','继续行程','soft'):'')+'</div>'+
-  '<aside class="basisNote">'+ext(referenceURL,'对照作者原帖')+' · '+ext('https://github.com/Ekko82/aztec-immortal-map/blob/main/docs/author.md','定位说明')+
-  (road?'　关闭导览后，可在图层中单独打开规划县道。':'　金圈表示关联地点，未推定精确边界。')+'</aside></article>';
+  '<aside class="basisNote">'+(later?
+   ext('https://www.webnovel.com/book/17872379708599604/catalog','核对章节')+' · '+ext('https://github.com/Ekko82/aztec-immortal-map/blob/main/docs/roads.md','绘制说明')+'　按各章行文推绘，路面分界和驿站均无精确定位。':
+   ext(referenceURL,'对照作者原帖')+' · '+ext('https://github.com/Ekko82/aztec-immortal-map/blob/main/docs/author.md','定位说明')+
+   (road?'　关闭导览后，可在图层中单独打开规划县道。':'　金圈表示关联地点，未推定精确边界。'))+'</aside></article>';
 }
 function locateFigure(instant=false){
  const f=figure;
@@ -103,7 +106,21 @@ function showFigure(id,instant=false,stay=false,compare='base',road=-1){
   // Other comparisons (Yucatán) intentionally keep the same camera.
   if(view[3]){figure.points=view[3];delete figure.frame}
  }
- if(id==='roads'&&Number.isInteger(road)&&D.countyRoads[road])figure.road=road;
+ if(id==='roads'){
+  const r=Number.isInteger(road)&&D.countyRoads[road];
+  if(gradedView()){
+   figure.title=apaView()?'阿帕城郊的三条石道':'王国分级道路';
+   figure.chapter=apaView()?1225:null;
+   delete figure.names;
+   if(r?.historical&&modern()){
+    setLakeWater(false);
+    toast('紫草港旧路有一段已被水库淹没，切回历史水面。');
+   }
+   if(modern())figure.points=figure.points.filter(i=>i!==13);
+   roadFrame(figure);
+  }
+  if(r&&roadVisible(r)&&!apaView())figure.road=road;
+ }
  panel('figure');
  if(!stay){
   if(figure.road!=null)fitLine(D.countyRoads[road].path,instant);
@@ -112,7 +129,8 @@ function showFigure(id,instant=false,stay=false,compare='base',road=-1){
  invalidate();
 }
 function showRoad(index){
- const r=D.countyRoads[index];if(!r||figure?.id!=='roads')return;
+ const r=D.countyRoads[index];if(!r||!roadGuiding()||!roadVisible(r))return;
+ if(apaView())return showFigure('roads',false,false,'network',index);
  if(pane!=='figure')panel('figure');
  figure.road=index;
  roadNote(index);
@@ -123,7 +141,12 @@ function roadNote(index){
  if(!list)return;
  for(const b of list.querySelectorAll('button'))b.setAttribute('aria-pressed',String(+b.dataset.road===index));
  let note=list.parentElement.querySelector('.roadNote');
- if(!note){note=document.createElement('p');note.className='roadNote'}
+ const r=D.countyRoads[index];
+ if(!note){note=document.createElement(r.surface?'div':'p');note.className='roadNote'}
+ if(r.surface){
+  note.innerHTML=roadDetail(r);list.parentElement.prepend(note);
+  drawer.scrollTop=0;return;
+ }
  list.querySelector('[aria-pressed=true]').after(note);
  note.textContent=D.countyRoads[index].note;
  note.scrollIntoView({block:'nearest',behavior:reduce.matches?'instant':'smooth'});
@@ -145,10 +168,12 @@ function figureTheme(key){
  invalidate();
 }
 function countyLabels(v,place,label,around){
+ if(gradedView())return gradeLabels(v,place,label,around);
  // The author view also shows the outlying lake district. Keep the
  // four mileages visible when the complete page fits on a phone.
  if(figure?.id==='roads'?v.z<6.5:!L.county||v.z<7.45)return;
  for(const [i,r] of D.countyRoads.entries()){
+  if(!roadVisible(r))continue;
   const t=label(r.li+' 里',11.8,'650','#874919',{road:i});
   const path=r.path.map(p=>xy(v,p));
   // Work outwards from the middle. Dense bends must not concentrate
@@ -171,10 +196,12 @@ function countyLabels(v,place,label,around){
  }
 }
 function roadAt(x,y,touch){
- if((figure?.id!=='roads'&&!L.county)||cam.z<=5.9)return;
+ if(!onRoads()||cam.z<=5.9)return;
  const v=screenCamera();
+ if(!nearRoads(v))return;
  let best=touch?10:6,index;
  for(const [i,r] of D.countyRoads.entries()){
+  if(!roadVisible(r))continue;
   let [a,b]=xy(v,r.path[0]);
   for(let j=1;j<r.path.length;j++){
    const [u,w]=xy(v,r.path[j]),dx=u-a,dy=w-b;
@@ -270,8 +297,9 @@ function clanOffset(v,i){
 function drawReferenceInk(c,v,layout){
  if(!figure&&!L.county)return;
  c.save();
- if((L.county||figure?.id==='roads')&&v.z>5.9&&v.n>merc(18)&&v.s<merc(21)&&copies(v,-104,-100).length){
+ if(onRoads()&&!gradedView()&&v.z>5.9&&v.n>merc(18)&&v.s<merc(21)&&copies(v,-104,-100).length){
   for(const [i,r] of D.countyRoads.entries()){
+   if(!roadVisible(r))continue;
    const active=figure?.road===i;
    const p=polyPath(v,r.path),wide=clamp((v.z-6)*.48+1,1.55,3.35)+(active?1.6:0);
    c.strokeStyle='#fff7eae3';c.lineWidth=wide+2.6;c.stroke(p);

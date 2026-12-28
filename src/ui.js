@@ -102,7 +102,7 @@ let family=-1, searchLimit=40;
 function clueBox(q){
  const [a,b,title,info,ids,basis,guide]=q;
  const map=guide&&figures.get(guide[0]);
- const link=map?chip(guide[2],figureLink(map,guide[1])):'';
+ const link=map?chip(guide[2],figureLink(map,guide[1])+roadFocus(guide[3])):'';
  return '<div class="inset divider"><div class="suptitle">第 '+a+(a!==b?'–'+b:'')+' 章 · '+esc(basis)+'</div><h2>'+esc(title)+'</h2><p class="intro">'+esc(info)+'</p><div class="wrap" style="margin-top:9px">'+link+ids.map(id=>chip(map?figureNames(map,id):P[id].t,'data-spot="'+id+'"')).join('')+'</div></div>';
 }
 function matchedRoute(id,n,q){
@@ -193,9 +193,10 @@ function results(){
  const names=n>=0?[]:D.landmarks.filter(f=>[f.name,f.en,f.aliases].some(s=>normalize(s).includes(q)));
  const refs=rowGroup('山川与岛屿 · 现代参照',names.map(landmarkRow).join(''));
  const exact=names.some(f=>normalize(f.name)===q||normalize(f.en)===q);
- const basin=n<0?huangResults(q):'',maps=n<0?figureMatches(q):'';
+ const basin=n<0?huangResults(q):'',maps=n<0?figureMatches(q):'',paving=n<0?roadResults(q):'';
  const counts=[[items,'个地点'],[names,'处地貌'],[rs,'条路线'],[as,'个地区'],[fields,'个区域'],[cs,'条线索']]
   .filter(([list])=>list.length).map(([list,unit])=>list.length+' '+unit);
+ if(paving)counts.push('王国道路');
  if(basin)counts.push('黄淮水系');
  if(maps)counts.push('作者地图对照');
  let out=head(n>=0?'第 '+n+' 章':'搜索结果',counts.join(' · '),n>0&&n<=D.version?bookmarkButton('c-'+n):'');
@@ -203,6 +204,7 @@ function results(){
   out+=chapterNav(n);
   if(!indexedChapters.includes(n))return out+'<div class="empty">本章暂无可靠记录。<br>点上方章号可跳到前后有记录的章节。</div>';
  }
+ if(paving)out+=paving;
  if(basin)out+=basin;
  const guideFirst=maps&&(atlasQueries.has(q)||islandQueries.has(q)||D.figures.some(f=>normalize(f.title)===q));
  if(guideFirst)out+=maps;
@@ -237,7 +239,7 @@ function menuHTML(){
  return head('阿兹特克的永生者','15 世纪末至 16 世纪初 · 读者地图')+
  '<div class="list">'+row('data-open="catalog"','grid','地点索引',P.length+' 处小说与地理标记','teal')+
  row('data-open="routes"','route','剧情路线',routes.length+' 条路线 · '+routes.reduce((m,r)=>m+r.pts.length,0)+' 个行程站次','ocean')+
- bookmarksLink()+atlasShelf()+
+ bookmarksLink()+atlasShelf()+roadEntry()+
  row('data-open="regions"','globe','地区总览','从米却肯湖区到辽东')+
  row('data-open="landmarks"','waves','山川与岛屿',D.landmarks.length+' 处地貌 · 对照当地名称与位置','teal')+
  row('data-open="territories"','map','政区与族群','叠加小说势力、历史政区与语言分布','teal')+
@@ -298,7 +300,7 @@ function layersHTML(){
   rowGroup('地名与标记',sw('names','小说地名与标记','pin')+sw('more','增加地名密度','text',null,!L.names)+sw('region','区域与山海名称','globe')+
   sw('landmarks','山川与岛屿 · 可点击查资料','waves'))+
   rowGroup('历史与现代', (nearHuang(screenCamera())?row('data-open="huang"','waves','黄淮水系与漕运',eraTitles[waterEra()]+' · 阅读图例','ocean'):'')+sw('modern','现代地理对照','city',null,sat,modern())+sw('ancient','墨西哥谷地古湖 · 1519','history',null,modern()||!L.waters,ancient())+
-  sw('dikes','岛城堤道与防洪堤','route',null,!ancient(),ancient()&&L.dikes)+sw('county','湖中王国规划县道','route')+sw('roads','其他小说陆路示意','map'));
+  sw('dikes','岛城堤道与防洪堤','route',null,!ancient(),ancient()&&L.dikes)+sw('county','早期规划县道','route')+sw('grades','后期分级道路','route')+roadEntry()+sw('roads','其他小说陆路示意','map'));
  return head('图层',sourceAt(cam.x,latOf(cam.y))+(D.mesh?' · 中心点可用精度':' · 中心点最高离线精度'))+
  '<div class="bases">'+[['terrain','地形'],['plain','简洁'],['satellite','卫星 · 在线']].map(([k,t])=>'<button class="base" data-base="'+k+'" aria-pressed="'+(k===L.base)+'"><canvas data-preview="'+k+'" width="194" height="112"></canvas>'+t+'</button>').join('')+'</div>'+
  '<div class="inside"><button class="switch" role="switch" data-base="'+(L.base==='online'?'terrain':'online')+'" aria-checked="'+(L.base==='online')+'">'+icon('mountain')+'<span class="grow">在线高程地形 · Mapterhorn</span><i></i></button>'+
@@ -401,14 +403,22 @@ function summitNote(p){
 // Lake outlines are interpretive. Changing the water layer must not move
 // the reader, advance a route or silently move a historical pin.
 const valleySite=id=>!!P[id]?.ancient||(id>=171&&id<=175)||[36,95,375].includes(id);
+const lakeSite=id=>[35,39,73,163,164,166,167,13,79,357,358,359,360,361,362,364,365,366,367,368].includes(id);
+function setLakeWater(now){
+ if(!now&&L.base==='satellite')L.base='terrain';
+ L.waters=true;L.modern=now;
+}
 function setValleyWater(now){
- if(now)L.modern=true;
- else{
-  if(L.base==='satellite')L.base='terrain';
-  Object.assign(L,{ancient:true,modern:false,waters:true,dikes:true});
- }
+ setLakeWater(now);
+ if(!now)L.ancient=L.dikes=true;
 }
 function valleyCard(id){
+ if(lakeSite(id)){
+  const now=modern(),novel=[13,79,166,167,368].includes(id);
+  const label=!L.waters?'湖泊水面已关闭':now?(id===167?'英菲耶尼略水库 · 2021':'2021 年 · 常年水面'):novel?'小说方位 · 古岸待考':'高水位 · 湖岸推绘';
+  const text=!L.waters?'显示水面':!now?'对照今貌':novel?'回到小说图':'看高水位';
+  return '<div class="valleyCard"><span>'+label+'</span>'+action('valleyWater','layers',text,'soft')+'</div>';
+ }
  if(!valleySite(id))return '';
  const old=ancient();
  const caption=old?'约 1519 年 · 湖岸推绘':modern()?'现代地表 · 古址示意':'古湖水面已关闭';
@@ -416,9 +426,11 @@ function valleyCard(id){
    action('valleyWater','layers',old?'对照今貌':'看古湖与堤道','soft')+'</div>';
 }
 function compareValley(){
- if(!valleySite(selected))return;
  const scroll=travel.scrollTop;
- setValleyWater(ancient());toast('');renderCard();travel.scrollTop=scroll;invalidate();
+ if(lakeSite(selected))setLakeWater(L.waters?!modern():modern());
+ else if(valleySite(selected))setValleyWater(ancient());
+ else return;
+ toast('');renderCard();travel.scrollTop=scroll;invalidate();
 }
 function spotHTML(id,small=false){
  const p=P[id], [kind]=kindInfo[p.kind];
@@ -438,13 +450,15 @@ function spotHTML(id,small=false){
   '<div class="actions">'+(rcount?action('related','route','相关路线 · '+rcount):'')+
   (p.summit||[23,201,202,203,204].includes(id)?mountainLink:'')+
   (id===418?'<button class="soft smallAction" data-area="mississippi">看河口与海湾</button>':'')+
-  (L.base==='satellite'?'':id>=188&&id<=192?action('probePlace','waves','查湖深','soft'):
+  (L.base==='satellite'?'':L.waters&&id>=188&&id<=192?action('probePlace','waves','查湖深','soft'):
+   L.waters&&p.shoreFrame&&(modern()||id<=165)?action('probePlace','waves',p.modernSample?'看水库深浅':'看相对深浅','soft'):
    finestMesh(...p.co)?.size<=1?action('probePlace','target','查地形','soft'):'')+
   action('fromHere','ruler','从这里测距','soft')+'</div>'+contextPlaces(id)+
-  localGeography(p)+pointFigures(id)+nearbyPlaces(id)+'<p class="small">'+esc(p.geo)+'</p>'+
+  placeRoads(id)+localGeography(p)+pointFigures(id)+nearbyPlaces(id)+'<p class="small">'+esc(p.geo)+'</p>'+
   (additional?'<details class="details"><summary>地名、参照与章节线索</summary>'+
   (p.aliases?'<b>别名与检索词</b>　'+esc(p.aliases)+'<br>':'')+'<b>类别</b>　'+kind+'<br>'+
   (p.summit?'<b>位置来源</b>　'+ext(p.summit.source,p.summit.credit)+'<br>':'')+
+  (id===163?'<b>湖水资料</b>　'+ext('https://www.usgs.gov/publications/springs-lake-patzcuaro-chemistry-salt-balance-and-implications-water-balance-lake','泉水与地下排水')+' · '+ext('https://www.scielo.org.mx/pdf/bsgm/v69n2/1405-3322-bsgm-69-02-313-sa3-supl.pdf#page=18','湖水分类')+'<br>':'')+
   (id===40?'<b>古城定位</b>　'+ext('https://whc.unesco.org/en/list/414/maps/','联合国教科文组织 · 古城登记点')+'<br>':'')+
   (p.geoid?'<b>今地查考</b>　'+ext('https://www.geonames.org/'+p.geoid, p.ref+' · GeoNames')+'<br>':'')+
   (p.ref&&!p.geoid?'<b>地名参照</b>　'+esc(p.ref)+'<br>':'')+
@@ -556,7 +570,7 @@ function jump(key){
  if(!Object.prototype.hasOwnProperty.call(areas,key))return;
  if(key==='yucatan'&&!thematicLayers()){L.clans=true;districtTopic='clans'}
  if(key==='heartlands'){L.peoples=true;districtTopic='peoples'}
- if(key==='valley'){setValleyWater(false);L.streams=true;invalidate()}
+ if(key==='valley'||key==='capital'){setValleyWater(false);if(key==='valley')L.streams=true;invalidate()}
  if(key==='valley')toast('箭头示意来水方向 · 盆地没有天然地表出水口');
  if(key==='dike'&&(!ancient()||!L.dikes)){
   setValleyWater(false);

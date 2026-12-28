@@ -259,6 +259,7 @@ function readingAt(point,v){
  if(L.waters)for(const m of waterModes()){
   const row=globalPaths.water.rows[m];
   if(row&&c.isPointInPath(row.p,x,-y,'evenodd'))return lakeReading(m,x,y);
+  if(row?.islands&&c.isPointInPath(row.islands,x,-y,'evenodd'))return landReading(x,point[1],true);
  }
  if(c.isPointInPath(lakeIslands,x,-y,'evenodd'))return landReading(x,point[1],true);
  if(L.streams)for(const tolerance of [1,5,11]){

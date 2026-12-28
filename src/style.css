@@ -225,7 +225,7 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
  #travel{max-height:calc(100% - 110px);top:68px;bottom:auto;width:min(325px,53%)}#atlas.detail #tools{bottom:27px}#atlas.detail #layers{display:none}#atlas.detail #foot{bottom:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
-.spot .chapters svg,.suptitle svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;vertical-align:text-bottom}
+.spot .chapters svg,.suptitle svg,.roadNote .chapters svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;vertical-align:text-bottom}
 #travel .spot .chapters{display:flex;gap:5px;align-items:baseline}
 #travel .spot .chapters svg{flex:none;transform:translateY(2px)}
 .routeMin .grow{max-width:calc(100% - 85px)}
@@ -676,3 +676,27 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
 #worldGuide button{pointer-events:auto;padding:7px;min-width:72px;flex-direction:column;gap:5px;color:var(--deep);font-size:13px}
 #worldGuide button:hover{background:#e1ebfa}
 #worldGuide button svg{width:24px;height:24px}
+
+/* Kingdom roads. Keep surface names visible when colour alone is ambiguous. */
+.pavingKey,.pavingKey span,.surfaceRun,.roadEra{display:flex;align-items:center}
+.pavingKey{flex-wrap:wrap;gap:6px 13px;margin:10px 0;color:#55442f;font-size:12.5px}
+.pavingKey span{gap:5px;white-space:nowrap}
+.pavingKey i{width:19px;border-top:3px solid var(--road)}
+.pavingKey i.broken{border-top-style:dashed}
+.pavingKey b{font-weight:400;color:#826d52}
+.surfaceRun{gap:3px}
+.roadList .surfaceRun em{color:color-mix(in srgb,var(--road) 79%,#2c1803);background:color-mix(in srgb,var(--road) 13%,white);font-size:12px;font-style:normal;padding:3px 5px;border-radius:5px}
+.roadList svg{flex:none}
+.roadEra{color:#785933;font-size:12px;gap:4px;flex-wrap:wrap;margin-bottom:9px}
+div.roadNote{padding:12px;margin:10px 0;background:#fff8ef;border-radius:12px;color:#553b20;font-size:14px}
+div.roadNote .pavingKey{gap:4px 8px;margin:6px 0}
+div.roadNote .chapters{color:#345f98;font-size:13px}
+.figDetail div.roadNote p{font-size:13.5px;line-height:1.58;margin:7px 0}
+.figDetail:has(>div.roadNote)>:is(.compareNote,.pavingKey,.roadEra){display:none}
+@media(max-width:420px){
+ .pavingKey{font-size:12px;gap:6px 9px}
+ .pavingKey i{width:16px}
+ .roadList button{gap:5px}
+ div.roadNote{padding:9px 11px;margin:7px 0}
+ .roadList .surfaceRun em{padding:3px 4px}
+}

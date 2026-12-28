@@ -13,6 +13,7 @@ function routeLine(delta,scale=1e5){
 for(const r of D.guides.routes)r.path=r.path.map(p=>routeLine(p));
 for(const aux of D.guides.aux)aux.p=aux.p.map(p=>routeLine(p));
 D.guides.roads=D.guides.roads.map(p=>routeLine(p));
+for(const r of D.countyRoads)r.path=routeLine(r.path);
 const openingGuide=$('start-page')?.outerHTML||'';
 document.body.append($('shell').content.cloneNode(true));
 const atlas=$('atlas'), map=$('map'), ink=$('ink'), drawer=$('drawer'), travel=$('travel'), input=$('search');
@@ -35,7 +36,7 @@ let placeOnly=false;
 const atVisit=()=>!placeOnly&&rid>=0&&leg>=0&&routes[rid].pts[leg]===selected;
 let pane='', selected=-1, rid=-1, leg=-1, minimized=false, playing=false, overview=false, measure=false, taps=[];
 let hits=[], labels=[], stations=[], lastPos=null, pointerXY=null, hoverKey=null;
-const layerDefaults={base:'terrain',modern:false,ancient:true,contours:false,roads:false,county:false,
+const layerDefaults={base:'terrain',modern:false,ancient:true,contours:false,roads:false,county:false,grades:false,
  dikes:true,streams:true,waters:true,bathymetry:true,more:false,names:true,region:true,spur:false,kingdom:false,alliance:false,maya:false,tlax:false,liao:false,
  clans:false,polities:false,peoples:false,landmarks:true,breach:false,canal:true};
 const L={...layerDefaults};
@@ -264,7 +265,11 @@ function region(key,instant=false){
  fly(aimed(lon,merc(lat),z+offset,f),instant);
 }
 function focus(k,instant=false){
- const p=P[k],z=Math.max(p.target,Math.min(cam.z,p.target+1.45));
+ const p=P[k];
+ // On a direct visit use the same frame for both shorelines. A shared
+ // close-up carries its own view and bypasses focus().
+ if(p.shoreFrame)return fitLine(p.shoreFrame,instant,compact()?15:38);
+ const z=Math.max(p.target,Math.min(cam.z,p.target+1.45));
  fly(aimed(p.co[0],merc(p.co[1]),z-(compact()?.32:0)),instant);
 }
 const resolvePoint=t=>typeof t==='number'?P[t].co:t;

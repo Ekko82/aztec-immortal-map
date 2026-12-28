@@ -57,6 +57,7 @@ function layoutLabels(c,v){
  const crowded=v.z<7.9&&!L.more;
  // Reserve the fixed toolbar. A floating itinerary must never change this mask.
  if(v.footerHeight)grid.add([0,v.h-v.footerHeight,v.w,v.h]);
+ if(soundings&&depthPoint)grid.add(box(...xy(v,depthPoint),25,25));
  if(!quiet){
   grid.add([0,0,v.w,v.h<441||shortGuide()?60:small?105:72]);
   if(!(figure&&pane==='figure'&&sheet()))grid.add([v.w-64,v.h-(v.h<441?198:small?298:320),v.w,v.h]);
@@ -150,7 +151,7 @@ function layoutLabels(c,v){
   }else{
    const guess=p.basis==='小说水域';
    if(guess)title.str+='¹';
-   if(!focus)drawn=place(title,around(x,y,3,'osnef'),8,6);
+   if(!focus)drawn=place(title,around(x,y,soundings?17:3,'osnef'),8,6);
   }
   if(focus){
    const order=figure.sections?(i===421?'fnsebdac':y<v.h/2?'nsabefcd':'sncdefab'):i===421?'fnsebdac':city?'nfesabcd':'efnsabcd';
@@ -285,8 +286,8 @@ function lettering(c,t){
  if(t.road!=null){
   const [l,n,r,b]=t.rect,active=figure?.road===t.road;
   c.beginPath();c.roundRect(l+.5,n+.5,r-l-1,b-n-1,6);
-  c.fillStyle=active?'#97410c':'#fffcf5f5';c.fill();
-  c.strokeStyle=active?'#fff':'#c79359';c.lineWidth=1;c.stroke();
+  c.fillStyle=active?(t.grade!=null?t.color:'#97410c'):'#fffcf5f5';c.fill();
+  c.strokeStyle=active?'#fff':(paving[t.grade]?.tone||'#c79359');c.lineWidth=1;c.stroke();
   c.fillStyle=active?'#fff':t.color;c.fillText(t.str,t.a,t.b+.4);return;
  }
  c.lineJoin='round';c.strokeStyle=t.region?'#ffffffbb':t.contour?'#fff8e7dc':'#ffffffef';
@@ -516,7 +517,7 @@ function highlightName(c,rect){
  c.fillStyle='#ffffffef';c.fill();c.strokeStyle='#1767be';c.lineWidth=1.5;c.stroke();
 }
 function chosen(c,v,layout){
- const p=P[selected];if(!p)return;
+ const p=P[selected];if(!p||soundings)return;
  const [x,y]=xy(v,p.co);
  if(!inView(v,x,y,12))return;
  const ln=layout.hits.find(t=>t.id===selected);
@@ -546,6 +547,7 @@ function drawInk(c,v){
  if(c===fg)c.clearRect(0,0,v.w,v.h);
  c.lineJoin=c.lineCap='round';
  const layout=layoutLabels(c,v);
+ drawGradedRoads(c,v);
  routeLines(c,v);
  drawReferenceInk(c,v,layout);
  if(reach)drawReach(c,v,layout);
@@ -584,7 +586,7 @@ function hitAt(x,y,touch=false){
  if(ref)return {landmark:ref.landmark};
  const road=labels.find(t=>t.road!=null&&inside(t.rect,x,y,fuzz));
  if(road)return {road:road.road};
- if(figure?.id==='roads'||L.county){
+ if(onRoads()){
   const stroke=roadAt(x,y,touch);
   if(stroke)return stroke;
  }

@@ -37,6 +37,12 @@
 
 点赭色路线或里程牌可聚焦对应路段，例如[南线](https://ekko82.github.io/aztec-immortal-map/#figure=roads&road=4)。分享链接会保留所选路段。四段路径按地形推绘。图中里数沿用书中计划，不用折线长度反算，也不表示道路已经建成。县道可在图层中单独开关。塔尔萨斯河的一段旧航迹已从陆路图层移除，原剧情行程仍保留。
 
+### 跟进后来的路况
+
+点「分级道路」进入[十段道路的对读图](roads.md)。第 905 章，北上部队在丘陵中离开了二级县道。到第 912 章，过了丘陵才重新接回县道。点[河口县驿路](https://ekko82.github.io/aztec-immortal-map/#figure=roads&compare=network&road=10)，可以沿着二级、一级、二级的顺序找这一段。
+
+点「阿帕城郊」看[第 1225 章的三条石道](https://ekko82.github.io/aztec-immortal-map/#figure=roads&compare=apa)。这两页按后续章情补绘，保留了原图的规划页和里数。
+
 ## 从高原到海岸
 
 | 对照页 | 可在地图上查什么 |

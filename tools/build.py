@@ -139,6 +139,10 @@ def metadata():
     data['huang']=jread(DATA/'huanghuai.json')
     data['figures']=jread(DATA/'author-views.json')
     data['countyRoads']=jread(DATA/'county-roads.json')
+    traces=jread(DATA/'kingdom-paths.json')
+    for road in jread(DATA/'kingdom-roads.json'):
+        data['countyRoads'].append({**road, 'path':traces.pop(road['id'])})
+    if traces:raise ValueError('Unexpected road geometry')
     data['modernReaches']=river_variants(jread(INDEX), assets, data['huang'])
     data['landmarks']=jread(DATA/'landmarks.json')
     data['downstream']=jread(DATA/'downstream.json')
@@ -150,14 +154,18 @@ def metadata():
         data[key]=jread(DATA/(name+'.json'))
     data['license']=text(ROOT/'licenses/GSHHG-license.txt')
     data['scales']=jread(MOBILE/'scales.json')
-    data['mesh']=jread(MOBILE/'mesh/index.json')
+    # The trailing byte length belongs to the packer. File requests use
+    # the group manifest, and the portable reader uses embedded blocks.
+    data['mesh']=[r[:-1] for r in jread(MOBILE/'mesh/index.json')]
     data['tiles']=[];data['dem']=[]
-    data['ocean']=jread(MOBILE/'ocean/index.json')
-    data['basins']=jread(MOBILE/'basin/index.json')
+    data['ocean']=[r[:-1] for r in jread(MOBILE/'ocean/index.json')]
+    data['basins']=[r[:-1] for r in jread(MOBILE/'basin/index.json')]
     data['lakes']=[{k:v for k,v in lake.items() if k!='grid'} for lake in jread(DATA/'great-lakes.json')['lakes']]
     data['channels']=jread(DATA/'great-lakes-channels.json')
     data['detail']=[row[:4] for row in jread(DATA/'terrain-detail.json')['patches']]
-    data['vector']={name:['_'.join(map(str,row[:-2])) for row in jread(MOBILE/name/'index.json')] for name in data['scales']}
+    # The river keys are already present in riverExtents. Only the coast
+    # grid needs a separate lookup of populated cells.
+    data['vector']={'coast':['_'.join(map(str,row[:-2])) for row in jread(MOBILE/'coast/index.json')]}
     return data
 
 def pack_guides(data):
@@ -170,6 +178,7 @@ def pack_guides(data):
     if len(data['routes'])!=len(guides['routes']):raise ValueError('Regenerate guides')
     paths=[p for r in guides['routes'] for p in r['path']]
     paths.extend(guides['roads'])
+    paths.extend(r['path'] for r in data['countyRoads'])
     paths.extend(p for r in guides['aux'] for p in r['p'])
     for path in paths:
         deltas=[]
@@ -198,7 +207,7 @@ def build():
     js='/* Original atlas code only. Third-party material retains its own terms.\n'+text(ROOT/'LICENSE')+'\n*/\n'
     js+='/* tiny-inflate 1.0.3\n'+text(vendor/'tiny-inflate.LICENSE')+'*/\n'
     js+='const atlasInflate=(()=>{\n'+text(vendor/'tiny-inflate.js').replace('module.exports = tinf_uncompress;','return tinf_uncompress;')+'\n})();\n'
-    js+='\n'.join(text(SRC/(name+'.js')) for name in ['core','packs','mesh','depth','geo','labels','icons','credits','reader','ui','landmarks','territories','huanghuai','author','share','interaction'])
+    js+='\n'.join(text(SRC/(name+'.js')) for name in ['core','packs','mesh','depth','geo','labels','icons','credits','reader','ui','landmarks','territories','huanghuai','roads','author','share','interaction'])
     chapter_number=text(SRC/'chapter-number.js').rstrip()
     js=js.replace('// @chapter-number',chapter_number)
     assert '</script' not in js.lower()
