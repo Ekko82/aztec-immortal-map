@@ -33,7 +33,7 @@ def check_picker(p,press):
                 count++;
             }
         }
-        return pick.length===29&&count===290;
+        return pick.length===29&&count===306;
     }""")
     press('[data-cancel]')
     assert not p.evaluate('location.hash')

@@ -136,6 +136,10 @@ def unpack(dest):
 def metadata():
     from huanghuai import river_variants
     data=jread(DATA/'story.json')
+    data['gazetteer']=jread(DATA/'gazetteer.json')
+    data['mentions']=jread(DATA/'mentions.json')
+    data['reading']=jread(DATA/'reading.json')
+    data['chronology']=jread(DATA/'chronology.json')
     data['huang']=jread(DATA/'huanghuai.json')
     data['figures']=jread(DATA/'author-views.json')
     data['countyRoads']=jread(DATA/'county-roads.json')
@@ -162,7 +166,9 @@ def metadata():
     data['basins']=[r[:-1] for r in jread(MOBILE/'basin/index.json')]
     data['lakes']=[{k:v for k,v in lake.items() if k!='grid'} for lake in jread(DATA/'great-lakes.json')['lakes']]
     data['channels']=jread(DATA/'great-lakes-channels.json')
-    data['detail']=[row[:4] for row in jread(DATA/'terrain-detail.json')['patches']]
+    detail={tuple(row[:3]):row[3] for row in jread(DATA/'terrain-detail.json')['patches']}
+    data['detail']=[detail.pop(tuple(r[:3]),0) for r in data['mesh']]
+    if detail:raise ValueError('Terrain source with no mesh')
     # The river keys are already present in riverExtents. Only the coast
     # grid needs a separate lookup of populated cells.
     data['vector']={'coast':['_'.join(map(str,row[:-2])) for row in jread(MOBILE/'coast/index.json')]}
@@ -196,9 +202,91 @@ def pack_guides(data):
         path=reach['coords']
         reach['coords']=[v for (x,y),(a,b) in zip([(0,0)]+path,path) for v in (a-x,b-y)]
 
+def split_water(raw):
+    # The editable packet keeps its stable ring order for the geography tools.
+    # The browser needs modern shores only when comparing the two periods.
+    from vectors import decode, encode
+    west,modern,east=[],[],[]
+    for mode,points in decode(raw):
+        if mode in (2,4):
+            modern.append((mode,points))
+            continue
+        # Keep an entire lake, including all its islands, on one side.
+        # No water ring in this edition crosses Greenwich.
+        lo,hi=min(points)[0],max(points)[0]
+        if lo<0<hi:raise ValueError('Choose a split outside this water body')
+        (east if lo>=0 else west).append((mode,points))
+    return encode(west),encode(modern),encode(east)
+
+
+def index_columns(rows, scales):
+    """Store consecutive grid offsets as small exact integers."""
+    out=[]
+    for values, scale in zip(zip(*rows,strict=True), scales, strict=True):
+        if not scale:
+            out.append(list(values))
+            continue
+        column=[]
+        last=0
+        for v in values:
+            value=round(v*scale)
+            if value/scale!=v:raise ValueError(f'Grid precision too low for {v}')
+            column.append(value-last)
+            last=value
+        out.append(column)
+    return out
+
+
+def address_keys(data):
+    # Both arrays are already decoded when the web loader starts.
+    # Refer to their positions rather than storing thousands of names twice.
+    keys=['mesh_'+'_'.join(f'{x:g}' for x in row[:3]) for row in data['mesh']]
+    keys.extend('river_'+k for k in data['riverExtents'])
+    return {key:i for i,key in enumerate(keys)}
+
+
+def pack_manifest(groups,keys):
+    packed={}
+    for group,parts in groups.items():
+        ids=[]
+        previous=0
+        for k,n in parts:
+            if k in keys:
+                k,previous=keys[k]-previous,keys[k]
+            ids.append([k,n])
+        packed[group]=ids
+    return payload(packed)
+
+
+def pack_indexes(data):
+    # Reuse the stable place and dictionary order instead of storing over a
+    # thousand duplicate string keys. The browser restores the same mapping.
+    keys=[str(p['index']) for p in data['P']]+[t['id'] for t in data['gazetteer']]
+    mentions=data['mentions']
+    if mentions.keys()-set(keys):raise ValueError('Orphan chapter mention')
+    data['mentions']=[mentions.get(k,'') for k in keys]
+    # Eighth-degree mesh boundaries and 1e-4 degree river bounds
+    # already use these grids in the source; no vertices are resampled.
+    data['mesh']=index_columns(data['mesh'],(8,8,8,None,None,None,None))
+    bounds=[[*map(int,k.split('_')),*box] for k,box in data['riverExtents'].items()]
+    data['riverExtents']=index_columns(bounds,(1,1,1,10000,10000,10000,10000))
+
+
 def build():
     data=metadata()
+    # Keep the exact fit of every itinerary even when only the stations
+    # have arrived. World copies are chosen relative to the first vertex.
+    for route in data['guides']['routes']:
+        line=[p for leg in route['path'] for p in leg]
+        if not line:continue
+        start=line[0][0]
+        def west(p):
+            return p[0]+360*floor((start-p[0])/360+.5)
+        route['extent']=[line[0],min(line,key=west),max(line,key=west),
+                         min(line,key=lambda p:p[1]),max(line,key=lambda p:p[1])]
     pack_guides(data)
+    tracks=b64decode(payload([r.pop('path') for r in data['guides']['routes']]))
+    cities=b64decode(payload(data.pop('modern')))
     index=jread(INDEX)
     expected={name+'_'+k for name,k,*_ in records()}
     keys=[key for parts in index.values() for key,_ in parts]
@@ -207,9 +295,17 @@ def build():
     js='/* Original atlas code only. Third-party material retains its own terms.\n'+text(ROOT/'LICENSE')+'\n*/\n'
     js+='/* tiny-inflate 1.0.3\n'+text(vendor/'tiny-inflate.LICENSE')+'*/\n'
     js+='const atlasInflate=(()=>{\n'+text(vendor/'tiny-inflate.js').replace('module.exports = tinf_uncompress;','return tinf_uncompress;')+'\n})();\n'
-    js+='\n'.join(text(SRC/(name+'.js')) for name in ['core','packs','mesh','depth','geo','labels','icons','credits','reader','ui','landmarks','territories','huanghuai','roads','author','share','interaction'])
+    own='\n'.join(text(SRC/(name+'.js')) for name in ['core','packs','mesh','depth','geo','labels','icons','credits','reader','names','ui','landmarks','territories','huanghuai','roads','chapters','author','share','interaction'])
     chapter_number=text(SRC/'chapter-number.js').rstrip()
-    js=js.replace('// @chapter-number',chapter_number)
+    own=own.replace('// @chapter-number',chapter_number)
+    # Compact only our single-line source. Keep the licenses, vendor files,
+    # inline site markers, and the line breaks used by JavaScript intact.
+    lines=own.splitlines()
+    if not any(('`' in line or line.endswith('\\')) and
+               not line.lstrip().startswith('//') for line in lines):
+        own='\n'.join(line.lstrip() for line in lines
+                      if line.strip() and not line.lstrip().startswith('//'))
+    js+=own
     assert '</script' not in js.lower()
     counts=f"{len(data['P'])} 处地点　{len(data['routes'])} 条路线　{sum(len(r['pts']) for r in data['routes'])} 站"
     title='阿兹特克的永生者 · 交互式历史地图'
@@ -230,6 +326,8 @@ def build():
         journeys.append([r['title'],stops,r.get('turn')])
     cards='<script type="application/json" id="journeys">'+compact(journeys).replace('<','\\u003c')+'</script>'
     common=head+splash+'\n<template id="shell">'+text(SRC/'shell.html')+cards+'</template>\n'
+    keys=address_keys(data)
+    pack_indexes(data)
     encoded=payload(data)
     common+='<script type="application/x-atlas-deflate" id="data">'+encoded+'</script>\n'
     common+='<script type="application/json" id="state">null</script>\n'
@@ -243,11 +341,19 @@ def build():
     offline.parent.mkdir(exist_ok=True)
     with web.open('w',encoding='utf8',newline='\n') as wp,offline.open('w',encoding='utf8',newline='\n') as op:
         remote={group:parts for group,parts in index.items() if parts[0][0] not in EMBED}
-        manifest=payload(remote)
+        blocks=dict(assets(index))
+        blocks['water_0_0'],today,east=split_water(blocks['water_0_0'])
+        extras={'water_1_0':today,'water_2_0':east,'tracks_0_0':tracks,'cities_0_0':cities}
+        for key,block in extras.items():
+            overlay='overlays/'+key.split('_')[0]+'-'+sha256(block).hexdigest()[:16]
+            file=DATA/(overlay+'.bin')
+            file.parent.mkdir(exist_ok=True)
+            if not file.exists() or file.read_bytes()!=block:file.write_bytes(block)
+            remote[overlay]=[(key,len(block))]
+        manifest=pack_manifest(remote,keys)
         # Stream the first chapter cards before the much larger base map.
         # The portable HTML and its no-script file preview stay unchanged.
-        total=len(encoded)+len(manifest)+sum(4*((size+2)//3) for members in index.values()
-            for key,size in members if key in EMBED)
+        total=len(encoded)+len(manifest)+sum(4*((len(blocks[k])+2)//3) for k in EMBED)
         pos,r=next((i,r) for i,r in enumerate(data['routes']) if r.get('series')=='黑狼东征玛雅')
         entry=(text(SRC/'entry.html').replace('// @chapter-number',chapter_number)
                .replace('{{total}}',str(total)).replace('{{version}}',str(data['version']))
@@ -258,7 +364,6 @@ def build():
         wp.write('<script type="application/json" id="initial">'+compact(sorted(initial))+'</script>\n')
         batches=[[],[]]
         # Keep the portable HTML byte-for-byte stable across web regrouping.
-        blocks=dict(assets(index))
         for name,key,*_ in sorted(records(),key=order):
             k=name+'_'+key
             b=blocks.pop(k)
@@ -268,6 +373,8 @@ def build():
             elif k in initial:
                 stage=1 if k.startswith('ocean_') else 0
                 batches[stage].append('<script type="application/x-atlas-first" id="first_'+k+'">'+b64encode(b).decode()+'</script>\n')
+        for key,block in extras.items():
+            op.write('<script type="application/octet-stream" id="'+key+'">'+b64encode(block).decode()+'</script>\n')
         wp.write(tail.removesuffix('</body></html>'))
         print('Viewer available after',wp.tell(),'HTML bytes')
         for batch in batches:

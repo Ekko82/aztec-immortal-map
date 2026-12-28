@@ -8,13 +8,15 @@ function parseBlock(raw){
  for(let i=0;i<arr.length;i++)arr[i]=bin.charCodeAt(i);
  return arr;
 }
-const lakeIslands=new Path2D();
-// These two existing through-reaches (St Marys and Detroit) are entirely
-// inside the new water polygons. Keep them for the rivers-only layer.
-// Match the upstream node in each of the two integer coordinate grids.
+const lakeIslands=new Path2D(),amurWater=new Path2D(),amurIsland=new Path2D();
+// St Marys, Detroit and the Amur at its generalized floodplain island.
+// Match the exact start nodes in both grids. These reaches are for the
+// rivers-only view. With the water layer on, leave all islands unpainted.
 function submerged(x,y,overview){
- return overview?x===-170661&&y===94264||x===-165403&&y===84822:
-  x===-853307&&y===471321||x===-827015&&y===424110;
+ return overview?x===-170661&&y===94264||x===-165403&&y===84822||
+     x===273823&&y===100343||x===273933&&y===100386:
+  x===-853307&&y===471321||x===-827015&&y===424110||
+     x===1369114&&y===501714||x===1369665&&y===501931||x===1370624&&y===502111;
 }
 // Round only the inside of a bend. Keep every confluence and the endpoints
 // of each shoreline tile cut exact. Fill, outline and hit testing share a path.
@@ -54,24 +56,34 @@ function decodePaths(b,kind,modernOnly){
  const factor=D.scales?.[kind]||1e5;
  const rows={}, coast=kind==='coast', world=kind==='world'||kind==='ice', area=coast||world||kind==='water';
  const polarEdge=world&&Math.round(-85.05112878*factor);
- const read=()=>{let n=0,shift=0;for(;;){const t=b[ptr++];n|=(t&127)<<shift;if(t<128)return n;shift+=7}};
+ const read=()=>{
+  let n=0;
+  for(let shift=0;shift<=28&&ptr<b.length;shift+=7){
+   const t=b[ptr++];n|=(t&127)<<shift;
+   if(t<128)return n;
+  }
+  throw Error('Incomplete vector coordinate');
+ };
  const signed=()=>{const n=read();return (n>>>1)^-(n&1)};
  // Whole land cells and water bodies retain their interior rings.
  while(ptr<b.length){
   const tag=read()+(modernOnly?.includes(record++)?100:0), len=read();
   const lakes=kind==='water'&&tag===0;
   let row=rows[tag]??={p:new Path2D(),edge:coast||world?new Path2D():null,marks:[]};
-  let x=0,y=0,split=false,area2=0,nearLakes=false;
+  let x=0,y=0,split=false,area2=0,nearLakes=false,signedRegion=false;
   const limit=coast?.00135:kind==='river'?.00040:kind==='water'&&tag!==3?.00021:0;
   const curve=limit>0&&len>2?[]:null;
   for(let i=0;i<len;i++){
    const prevX=x,prevY=y;
    x+=signed();y+=signed();const a=x/factor,u=y===polarEdge?180:-merc(y/factor);
-   if(!i&&tag===1003&&(kind==='river'||kind==='rworld')&&submerged(x,y,kind==='rworld')){
+   if(!i&&(kind==='river'||kind==='rworld')&&submerged(x,y,kind==='rworld')){
     row=(row.channel??={p:new Path2D()});
    }
    if(lakes&&!i)nearLakes=a>-93&&a<-75&&y>41*factor&&y<49.1*factor;
-   if(curve&&nearLakes){
+   if(!i&&kind==='water'&&(tag===0||tag===2))
+    signedRegion=a>-98.45&&a<-97.80&&y>22*factor&&y<22.55*factor||
+      tag===2&&a>126.65&&a<127.31&&y>43.11*factor&&y<43.82*factor;
+   if(curve&&(nearLakes||signedRegion)){
     area2+=prevX*y-prevY*x;
     curve.push([a,u]);
    }else if(curve)curve.push([a,u,coast&&x%(5*factor)===0,coast&&y%(5*factor)===0]);
@@ -87,17 +99,28 @@ function decodePaths(b,kind,modernOnly){
    }
    if(kind==='contour'&&tag%500===0&&len>15&&i%66===9)row.marks.push([a,u,tag]);
   }
-  // The Great Lakes have opposite island winding. In Pátzcuaro and
+  // Two floodplain rings conflate the Amur with adjoining lakes. Reuse
+  // shore vertices up to each narrow neck. Clip against the full water
+  // path below, keeping the island and all three side lobes separate.
+  if(lakes&&curve){
+   let part;
+   if(len===138&&x===14074741&&y===5165837)part=curve.slice(43,67);
+   if(len===214&&x===13744494&&y===5037053)part=[...curve.slice(31,85),...curve.slice(158,204)];
+   if(part)bankCurve({p:amurWater},[...part,part[0]],true,limit);
+   if(len===20&&x===13709406&&y===5024601)bankCurve({p:amurIsland},curve,true,limit);
+  }
+  // Great Lakes, Pánuco and Songhua islands have opposite winding. In Pátzcuaro and
   // Cuitzeo the enclosing ring instead precedes each island in
   // both lake scenarios. The rings share a winding, so use the preceding
   // even-odd fill to distinguish an island from an outer shore.
   const seasonal=kind==='water'&&(tag===1||tag===2)&&x/factor>-101.75&&x/factor<-100.82&&
     y/factor>19.51&&y/factor<20.10&&checkWater.isPointInPath(row.p,x/factor,-merc(y/factor),'evenodd');
-  if(curve&&(seasonal||nearLakes&&area2>0)){
+  const regional=seasonal||signedRegion&&area2>0;
+  if(curve&&(regional||nearLakes&&area2>0)){
    const p=new Path2D();
    bankCurve({p},curve,area,limit);
    row.p.addPath(p);
-   if(seasonal)(row.islands??=new Path2D()).addPath(p);
+   if(regional)(row.islands??=new Path2D()).addPath(p);
    else lakeIslands.addPath(p);
   }else if(curve)bankCurve(row,curve,area,limit);
   else if(area)row.p.closePath();
@@ -110,6 +133,8 @@ const globalPaths={};
 for(const name of ['world','water'])globalPaths[name]=decodePaths(D.mesh?expand(name+'_0_0'):bytes(name+'_0_0'),name);
 const channelPaths=decodePaths(expand('',parseBlock(D.channels.grid)),'water').rows;
 const channels=D.channels.areas.map(({id,name,bounds:[w,s,e,n]})=>({p:channelPaths[id].p,name,w,e,s:merc(s),n:merc(n)}));
+channels.push({p:amurWater,name:'黑龙江水系',w:136.69,e:140.12,s:merc(49.75),n:merc(51.77),
+ note:'江面与汊道 · 岸线和通湖水口均为概略位置，未套用湖泊深浅示意'});
 const vectorKeys=Object.fromEntries(Object.entries(D.vector).map(([name,arr])=>[name,new Set(arr)]));
 const tiles=D.tiles.map(([w,s,e,n,d,pad,key])=>({w,s:merc(s),e,n:merc(n),d,pad,key}));
 const rawGrids=new Map(D.dem.map(([x,y,d])=>[x+','+y,d]));
@@ -121,7 +146,9 @@ function cacheTrim(){
  const max=memoryCap();
  if(totalPixels<=max&&totalPoints<=maxPoints())return;
  for(const [key,item] of cache){
-  if(needed.has(key))continue;
+  // This single global shoreline is reused on every comparison. Keep it
+  // within the same total point budget after its first request.
+  if(needed.has(key)||key==='water_1_0')continue;
   if(item.img&&totalPixels>max){
    totalPixels-=item.img.width*item.img.height;item.img.close?.();cache.delete(key);
   }else if(item.rows&&totalPoints>maxPoints()){
@@ -145,6 +172,24 @@ function asset(key,priority=10,url=null){
 async function decodeAsset({key,url},signal){
  if(D.mesh&&!url){
   const block=webEdition?await loadBlock(key):null;
+  if(key==='water_2_0'){
+   // Merge the eastern rings once. The small cache entry has no rows
+   // to evict, so revisiting a lake cannot add an even-odd path twice.
+   const extra=decodePaths(expand(key,block),'water');
+   if(!extra.rows[0]||!extra.rows[1])throw Error('Incomplete eastern shores');
+   const rows=globalPaths.water.rows;
+   for(const [mode,row] of Object.entries(extra.rows)){
+    if(!rows[mode]){rows[mode]=row;continue}
+    rows[mode].p.addPath(row.p);
+    if(row.islands)(rows[mode].islands??=new Path2D()).addPath(row.islands);
+   }
+   return {count:extra.count};
+  }
+  if(key==='cities_0_0'){
+   const names=JSON.parse(new TextDecoder().decode(expand(key,block)));
+   if(!Array.isArray(names))throw Error('Invalid city labels');
+   return {names,count:0};
+  }
   if(key.startsWith('survey_'))return decodeLake(key,block);
   if(key.startsWith('ocean_'))return unpackMesh(oceanBlocks.get(key),0,false,block);
   if(key.startsWith('basin_'))return unpackMesh(basinBlocks.get(key),0,false,block);
@@ -202,7 +247,8 @@ function pump(){
     onlineFailed=true;
    }else if(webEdition){
     const name=locations.get(originalKey(key))?.[0];
-    if(name&&!groupCache.has(name))for(const [k] of groupIndex[name])if(!groupBlock(k))failures.add(k);
+    if(name&&groupCache.has(name))rejectGroup(name);
+    if(name)for(const [k] of groupIndex[name])if(!groupBlock(k)&&!cache.has(k))failures.add(k);
     groupError();
    }else {console.error('地图数据解码失败',key,err);toast('本机未能解码部分数据，请用新版 Edge 或 Chrome 打开。')}
   }).finally(()=>{
@@ -220,7 +266,7 @@ function submit(){
  if(webEdition)atlas.classList.toggle('loading',!!(queue.length||running.size));
  cacheTrim();pump();
 }
-function readyMap(){return !incoming.size&&!depthRequests.size&&!frameID&&!refreshID&&!running.size&&!queue.length&&!anim&&!dirty&&!panActive}
+function readyMap(){return !(rid>=0&&tracksPending)&&!incoming.size&&!depthRequests.size&&!frameID&&!refreshID&&!running.size&&!queue.length&&!anim&&!dirty&&!panActive}
 function sourceAt(lon,lat){
  if(lat<-60)return '南极陆岸与冰架 · 现代轮廓示意';
  if(D.mesh)return meshSource(lon,lat);
@@ -309,6 +355,11 @@ function netList(v){
 }
 function wantMap(v){
  needed=new Map();
+ // Modern reservoirs and present-day shores also travel inside the offline file.
+ D.modern=modern()?asset('cities_0_0',-48)?.names||[]:[];
+ if(L.waters&&copies(v,0,180).length)asset('water_2_0',-63);
+ const now=modern()&&L.waters?asset('water_1_0',-62)?.rows:null;
+ for(const mode of [2,4])globalPaths.water.rows[mode]=now?.[mode];
  const worlds=copies(v,-180,180).map(offset=>[globalPaths.world.rows,offset]);
  const shores=v.z>=5.27?groups(v,'coast'):null;
  const coastPending=shores?.some(([p])=>!p);
@@ -379,13 +430,18 @@ function drawContext(c,v){
 }
 function drawRivers(c,v,groups){
  const islands=groups.length&&v.n>merc(41)&&v.s<merc(49.1)?copies(v,-93,-75):[];
- const seasonal=groups.length&&L.waters&&v.n>merc(19.51)&&v.s<merc(20.10)&&
-   globalPaths.water.rows[modern()?2:1]?.islands;
- const local=seasonal?copies(v,-101.75,-100.82):[];
+ const local=groups.length&&L.waters&&v.n>merc(19.51)&&v.s<merc(22.55)?
+   copies(v,-101.75,-97.8):[];
+ if(groups.length&&L.waters&&modern()&&v.n>merc(43.11)&&v.s<merc(43.82)){
+  for(const off of copies(v,126.65,127.31))if(!local.includes(off))local.push(off);
+ }
  if(islands.length||local.length){
   const view=new Path2D();view.rect(0,0,v.w,v.h);
   for(const off of islands)view.addPath(lakeIslands,new DOMMatrix([v.k,0,0,v.k,(off-v.l)*v.k,v.n*v.k]));
-  for(const off of local)view.addPath(seasonal,new DOMMatrix([v.k,0,0,v.k,(off-v.l)*v.k,v.n*v.k]));
+  for(const off of local)for(const mode of waterModes()){
+   const holes=globalPaths.water.rows[mode]?.islands;
+   if(holes)view.addPath(holes,new DOMMatrix([v.k,0,0,v.k,(off-v.l)*v.k,v.n*v.k]));
+  }
   c.save();c.clip(view,'evenodd');
  }
  for(const [rows,offset] of groups)if(rows){
@@ -394,14 +450,19 @@ function drawRivers(c,v,groups){
    const weight=riverWidth(v.z,key);if(!weight)continue;
    const flow=Math.floor(key/200)%10,{p,channel}=rows[key];
    const draw=()=>{c.stroke(p);if(channel&&!L.waters)c.stroke(channel.p)};
-   if(key>=2000&&v.z>=10)c.setLineDash([7/v.k,6/v.k]);
+   const liao=+key===3004;
+   if(!liao&&key>=2000&&v.z>=10)c.setLineDash([7/v.k,6/v.k]);
    if(flow&&weight>2.2){
     c.strokeStyle='#5aabca91';c.lineWidth=(weight+.88)/v.k;draw();
    }
    c.lineWidth=weight/v.k;
    c.strokeStyle=weight<1.55?'#73bdd9':riverTint;
    draw();
-   if(key>=2000&&v.z>=10)c.setLineDash([]);
+   if(liao&&v.z>=4.15){
+    c.strokeStyle='#2d83a6';c.lineWidth=Math.max(.95,weight*.42)/v.k;
+    c.setLineDash([6.5/v.k,4.5/v.k]);draw();
+   }
+   if(key>=2000)c.setLineDash([]);
   }
  }
  if(islands.length||local.length)c.restore();
@@ -520,8 +581,7 @@ function renderMap(c,v,job){
     c.save();c.clip(r.p,'evenodd');resetTransform(c,v);
     imageTiles(c,v,lakes.filter(t=>t[1]===off));c.restore();
    }
-   // Both connecting rivers have sloping local datums. Even the last
-   // filtered lake pixel must stop at the river, including at an island.
+   // Connecting rivers and the Amur must not inherit lake depth tints.
    if(key===0)for(const b of channels){
     if(b.w+off>v.e||b.e+off<v.l||b.s>v.n||b.n<v.s)continue;
     c.save();c.clip(r.p,'evenodd');c.fillStyle=riverTint;c.fill(b.p,'evenodd');c.restore();

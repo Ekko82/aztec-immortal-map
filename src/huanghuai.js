@@ -68,34 +68,41 @@ function huangLine([type,name,min,raw]){
    add(mix(0),mix(1));
   }
  }
- return {type,name,min,p,samples};
+ const trunk=['main','shared','bay','huai','breach','trace','low'].includes(type);
+ return {type,name,min:trunk?0:min,p,samples};
 }
 const hPaths=[...huang.lines,
  ['low','淮河上游',3.2,huang.upper],
  ['trace','淮河至盱眙',3.2,huang.turn]
-].map(huangLine);
-const todayHuai=huangLine(['trace','淮河 · 入江方向',3.2,[...huang.upper,...huang.today]]);
+].flatMap(([type,name,min,raw])=>{
+ const line=huangLine([type,name,min,raw]);
+ if(raw.at(-1)!=='guazhou')return [line];
+ // The two Yangtze polylines have different rounding. Meet each centreline
+ // at the same longitude. Neither intersection locates the old bank.
+ const coarse=huangLine([type,name,min,[...raw.slice(0,-1),'guazhouWorld']]);
+ return [{...line,world:false},{...coarse,world:true}];
+});
+const todayHuai=huangLine(['trace','淮河 · 入江方向',0,[...huang.upper,...huang.today.slice(1)]]);
 function visibleHuang(line,v){
  if(!L.streams||modern()||v.z<line.min)return false;
  switch(line.type){
   case 'low':return v.z<5.98;
   case 'branch':return !L.breach;
-  case 'canal':return L.canal;
+  case 'canal':return L.canal&&(line.world===undefined||line.world===(v.z<5.98));
   case 'breach':return L.breach;
  }
  return true;
 }
 function historicalDeltas(c,v,off){
- if(v.z<4.42)return;
  // A soft footprint over today's land identifies two changed coasts.
  // Leave the modern shoreline legible. Never derive a hard 1495 shoreline.
  for(const [,x,y,rx,ry,angle] of huang.zones){
   const cx=(x+off-v.l)*v.k,cy=(v.n-merc(y))*v.k;
   if(!inView(v,cx,cy,rx*v.k*1.4))continue;
-  c.save();c.translate(cx,cy);c.rotate(angle*rad);c.scale(rx*v.k,ry*v.k/Math.cos(y*rad));
+  c.save();c.translate(cx,cy);c.rotate(angle*rad);c.scale(Math.max(rx*v.k,1.35),Math.max(ry*v.k/Math.cos(y*rad),.9));
   const fill=c.createRadialGradient(0,0,0,0,0,1);
-  fill.addColorStop(0,'#b9ebf5');fill.addColorStop(.53,'#b6e9f3f8');
-  fill.addColorStop(.72,'#a8e1eacb');fill.addColorStop(1,'#b5e4e000');
+  fill.addColorStop(0,'#9bdcf1');fill.addColorStop(.58,'#a5e0f2');
+  fill.addColorStop(.77,'#abe2f2f5');fill.addColorStop(1,'#b5e4e000');
   c.fillStyle=fill;c.fillRect(-1,-1,2,2);c.restore();
  }
 }
@@ -132,16 +139,9 @@ function drawHuang(c,v){
  if(!L.streams||v.n<merc(32)||v.s>merc(38.85))return;
  for(const off of copies(v,113,121)){
   if(modern()){
-   // Small quantisation gaps between existing reaches at the confluences.
-   if(v.z>=2.84){
+   if(v.z<5.98){
     worldTransform(c,v,off);c.strokeStyle=riverTint;
-    if(v.z>=todayHuai.min&&v.z<5.98){
-     c.lineWidth=(riverWidth(v.z,806)||1.2)/v.k;c.stroke(todayHuai.p);
-    }
-    for(const [x,y,u,w,key] of [[114.8308,35.0198,114.8376,35.0198,1003],[118.7418,33.0948,118.7437,33.095,806],[117.7626,33.0533,117.7636,33.0541,806]]){
-     const size=riverWidth(v.z,key);if(!size||v.z<5.98&&key===806)continue;
-     c.lineWidth=size/v.k;c.beginPath();c.moveTo(x,-merc(y));c.lineTo(u,-merc(w));c.stroke();
-    }
+    c.lineWidth=(riverWidth(v.z,806)||Math.min(1.2,.46+v.z*.2))/v.k;c.stroke(todayHuai.p);
     resetTransform(c,v);
    }
    continue;
@@ -152,16 +152,17 @@ function drawHuang(c,v){
    c.lineWidth=w/v.k;c.strokeStyle=tint;c.setLineDash(dash.map(n=>n/v.k));c.stroke(p);
   };
   const active=hPaths.filter(r=>visibleHuang(r,v));
-  const width=clamp(1.8+(v.z-5)*.56,1.1,5.2);
+  const width=clamp(1.8+(v.z-5)*.56,Math.min(1.1,.54+v.z*.215),5.2);
   for(const {p,type} of active){
    const flood=type==='breach',canal=type==='canal',ref=type==='low'||type==='trace';
    if(L.breach&&type==='main'){draw(p,'#76baca',Math.max(1.3,width*.68),[4,4]);continue}
    const major=['main','bay','shared','huai'].includes(type);
-   const w=ref?riverWidth(v.z,806)||1.2:major||flood?width:width*.7;
+   const w=ref?riverWidth(v.z,806)||Math.min(1.2,.46+v.z*.2):major||flood?width:width*.7;
    if(ref){draw(p,riverTint,w);continue}
    if(v.z>=5.1)draw(p,'#ffffffbf',w+1.85);
    draw(p,canal?'#efd9ab':flood?'#f4c2a5':major?'#8ed3ed':'#a6d5e5',w);
-   if(v.z>=4.15)draw(p,canal?'#a06b2e':flood?'#ad4b20':major?'#2d83a6':'#438baa',Math.max(.95,w*.42),canal?[3,5]:[6.5,4.5]);
+   if(v.z>=4.15)draw(p,canal?'#a06b2e':flood?'#ad4b20':major?'#378db4':'#438baa',
+     Math.max(.95,w*.42),canal?[3,5]:major?[]:[6.5,4.5]);
    if(type==='shared'&&L.canal&&v.z>=5.15)draw(p,'#a77028',1.25,[2.1,8.9]);
   }
   c.setLineDash([]);
@@ -203,10 +204,10 @@ const huangTopics={
  history:['弘治八年，河水怎样入海？','刘大夏等人疏浚南路、堵筑黄陵冈等处。黄河分流南下，经淮河下游入黄海。图中只取几支可辨的流向，河槽、宽度和水量均有不确定性。'],
  flood:['洪水到了山东，就从东营入海吗？','1492 年黄河决口，洪水冲入山东张秋的漕河，与汶水合而北行。1494 年再决。淡蓝虚线仅作南路方位参照。橙线止于临清一带，只追踪这一段险情，不能据此认定当时的海口在今天东营。'],
  modern:['今天为什么在山东入海？','1855 年，黄河在今河南兰考铜瓦厢决口，转向东北，夺山东大清河入渤海。蓝线采用现代河网，今天的口门也经历过多次摆动。'],
- coast:['古河口为什么落在今天的陆地上？','云梯关在今江苏响水。泥沙淤积使苏北海岸向外伸展。北面的黄河口三角洲也在 1855 年以后向海生长。浅青晕染提示海陆变迁，细线保留现代岸线，未划定某一年的潮滩边界。'],
- canal:['运粮船为什么朝上游走？','运粮船从扬州北上，过清江浦，在清口转入黄河，逆流经宿迁至徐州，再经沛县、济宁、张秋到临清。赭色箭头指船行方向。明代这段借黄行运，不能沿用后来开挖的中运河。'],
+ coast:['古河口为什么落在今天的陆地上？','云梯关在今江苏响水。泥沙淤积使苏北海岸向外伸展。北面的黄河口三角洲也在 1855 年以后向海生长。浅青色示意古河口附近的滩涂和近海。细线保留概化的现代岸线，不能据此确定古代潮滩边界或今天黄河口门的精确位置。'],
+ canal:['运粮船为什么朝上游走？','浙西漕粮由瓜洲转运到扬州，再向北运。另一路经今仪征。漕船过清江浦，在清口转入黄河，逆流经宿迁至徐州，再经沛县、济宁、张秋到临清。当时还没有后来的中运河。赭色箭头指船行方向。瓜洲旧城后来坍江，图上只示通江方向。'],
  huai:['清口与清江浦口在哪里？','淮河流经泗州、盱眙一带，北折至清口与黄河会合。南岸另有清江浦口，通往淮安与扬州。合流后的山阳湾在 1589 年才裁弯。图上暂留弯道，未沿用今天的洪泽湖水面。'],
- split:['黄河为什么分成几条？','治河时疏导了多条旧水道。黄陵冈以南的一支经曹地至徐州。另一路经陈留到归德，分别通向宿迁和亳州涡河。虚线表示史料载明的去向，不能沿线推断古村落的准确位置。'],
+ split:['黄河为什么分成几条？','治河时疏导了多条旧水道。黄陵冈以南的一支经曹地至徐州。另一路经陈留到归德，分别通向宿迁和亳州涡河。蓝色实线连起主要河段，虚线表示分流方向。线条示意史料中的走向，不能沿线推断古村落的准确位置。'],
  north:['当年的山东也有一条大河','来自东平一带的大清河经济南、利津一带入渤海。铁门关是当时河口附近的盐运关津。黄河改道后借用了部分旧河道。']
 };
 const huangViews={
@@ -214,7 +215,8 @@ const huangViews={
  north:['山东大清河',117.8,37.18,7.5,'铁门关 利津 东平 济南 渤海 三角洲'],
  zhang:['张秋决口',116.02,36.04,8.12,'山东张秋 阳谷 安平镇 北决 汶水 洪水 临清 弘治五年'],
  south:['开封与归德',115.7,34.41,7.79,'黄陵冈 古黄河 陈留 亳州 涡河 曹县 分流 商丘'],
- canal:['运河与漕运',117.22,34.76,7.23,'大运河 京杭大运河 会通河 里运河 南旺 沛县 济宁 徐州 宿迁 扬州 高邮 宝应 漕船'],
+ canal:['运河与漕运',117.6,34.6,7.23,'大运河 京杭大运河 会通河 里运河 南旺 沛县 济宁 徐州 宿迁 扬州 高邮 宝应 漕船'],
+ guazhou:['瓜洲口与扬州',119.43,32.34,9.35,'瓜洲 瓜洲坝 瓜州坝'],
  huai:['清口与淮安',119.06,33.6,9.66,'淮河口 淮河下游 淮安府 清江浦口 山阳湾 安东 涟水 泗州 盱眙 洪泽湖'],
  mouth:['云梯关古河口',119.81,34.13,8.37,'古黄河口 黄海 盐城 响水 黄河古河口 苏北海岸'],
  today:['今日黄河口',118.98,37.74,8.38,'现代黄河口 东营 利津 山东黄河口 铜瓦厢']
@@ -267,12 +269,13 @@ function topicFor(text,kind){
  if(/淮|清口|清江浦|山阳湾|安东|泗州|盱眙/.test(text))return 'huai';
  return 'split';
 }
-function huangLabels(v,place,label,around,points){
+function huangLabels(v,place,label,around,points,storyCities){
  if(!L.region||!L.streams||v.z<4.24||v.n<merc(32)||v.s>merc(39)||!copies(v,113,122).length)return;
  const era=waterEra(),allowed=['both',era==='modern'?'modern':'old',era==='1492'?'flood':era==='1495'?'south':''];
+ const named=new Set();
  for(const [text,loc,level,kind,when,order] of huang.labels){
-  if(!allowed.includes(when)||level>v.z+.01||kind==='canal'&&(!L.canal||v.z<5.15))continue;
-  if(kind==='canal'&&L.breach&&text==='北上漕运')continue;
+  if(named.has(text)||!allowed.includes(when)||level>v.z+.01||kind==='canal'&&(!L.canal||v.z<5.15))continue;
+  if(kind==='canal'&&L.breach&&text==='北上漕运'||kind==='city'&&storyCities.has(text))continue;
   const [x,y]=xy(v,hPoint(loc));
   if(!inView(v,x,y,1))continue;
   const city=kind==='city',featured=kind==='mouth'||kind==='breach';
@@ -280,6 +283,7 @@ function huangLabels(v,place,label,around,points){
   const size=kind==='sea'?15.3:featured?14:city?13:12.8;
   const t=label(text,size,featured?'650':city?'550':'500',color,{hydro:topicFor(text,kind),water:!city});
   const result=place(t,around(x,y,city?7:6,order),9,5);
+  if(result)named.add(text);
   if(result&&city)points.push([x,y]);
  }
 }

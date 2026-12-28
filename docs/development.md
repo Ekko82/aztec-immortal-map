@@ -9,7 +9,7 @@ python tools/paths.py
 python tools/build.py
 ```
 
-用浏览器打开生成的 `dist/aztec-immortal-map.html` 即可离线阅读。网页入口为 `index.html`，请连同 `data/packs/` 一起部署。开发时可选用以下命令在本机预览网页，使用结束后按 Ctrl+C 关闭。
+用浏览器打开生成的 `dist/aztec-immortal-map.html` 即可离线阅读。网页入口为 `index.html`，请连同 `data/packs/` 和 `data/overlays/` 一起部署。开发时可选用以下命令在本机预览网页，使用结束后按 Ctrl+C 关闭。
 
 ```sh
 python -m http.server 8000 --bind 127.0.0.1
@@ -21,6 +21,8 @@ python -m http.server 8000 --bind 127.0.0.1
 
 - `src/` 保存界面、绘制、按需加载、交互与导出逻辑。网页和独立文件共用同一套代码。网页只加载当前地区需要的包，下载带进度的 HTML 时会取回整套资源。
 - `data/story.json` 保存地点、章号和站序。地点及路线数组下标也用于旧版本的阅读进度，请保留已有下标，在末尾添加新记录。
+- `data/gazetteer.json` 记录方位词条，`anchors` 引用小说地点。保留词条的稳定 ID。地点证据不足时，写清楚可确定的附近参照。不要给它复用参照点的坐标。按章提及、重号篇与选景由 `data/mentions.json`、`data/reading.json` 和 `data/chronology.json` 提供。若有自己的 EPUB，可以先[在本地检查篇序](book-audit.md)。
+- 新链接中 `#route=9&stop=10&edition=3` 使用本版站序。第 8、9、18、19 条路线有插入的中途站，旧链接和书签按 `src/chapter-number.js` 迁移。仅在末尾追加站点时原编号不变。若以后在行程中间插站，请保留旧版映射和测试。
 - `episodes` 与各路线的 `pts` 逐项对应。同一地点的去程和回程可以有不同章号与摘要。构建时 `journeys` 先到达浏览器，地图与预读共用这一份文字。网站链接支持 `#chapter=835`。阅读进度从同一来源的旧版本迁入，书签另存于当前浏览器。书签不写入分享链接与导出的地图。
 - `data/landmarks.json` 用稳定的地貌 ID，独立于剧情序号。试用 `#landmark=eyak-lake` 和 `#route=29&stop=7&landmark=rio-madre-vieja&downstream=1`。进入现代专属卡片只临时开启对照。关卡片时保留读者原先的图层偏好。
 - `data/territories.json` 保存三组示意范围、标签锚点、地点索引和来源。网址中的 `#district=feather` 用稳定的区域 ID。用 `#area=yucatan&layers=clans,polities` 显示两组图层，或用 `#route=29&stop=5&layers=clans` 恢复到尾村。图层值为 `clans`、`polities`、`peoples`。路线中的 `readingLinks` 指同时发生的战场间无方向的读图连线。
@@ -29,6 +31,7 @@ python -m http.server 8000 --bind 127.0.0.1
   - `retraces` 只处理同一条航线上两次方向相反的重合段。下标从零起，`first` 和 `back` 是两段路径，`turn` 指从哪一站起使用后一次的箭头。`points` 限定上一段末尾与下一段开头共有多少个点，省略表示整段重走。保存和缩放仍使用完整行程。
   - `tools/paths.py` 的常规检查不重绘这些海段，也不逐点判定水陆。修改后应放大看进出港弯道、往返共用站和接岸线。
 - `data/mobile/` 是图层索引，`data/pack-index.json` 记录资源名和长度，`data/packs/` 存放压缩图层。每包的文件名带内容摘要，便于浏览器复用未变动部分。用 `python tools/build.py --unpack-to work/tiles` 可取出独立分块。湖岸和海岸的编辑方法见 [GSHHG 说明](gshhg.md)。
+- 同一版本的 `python tools/build.py` 会生成网站需要的四个附加包，供现代水面、东半球水面、现代城市和剧情路段按需加载。网站更新时同时部署新版入口与这些包。离线构建已经内嵌它们。
 - 地形、海深和湖盆已经过制图处理。发行库提供三角网、解码器、渲染器和图层打包器。常规构建无需下载全球 DEM。完整的上游栅格档案及最初制备它们的环境未随仓库分发。
 - `data/author-views.json` 和 `src/author.js` 定义 17 幅导览。公开网址可以用 `#figure=landfall`、`#figure=clans&compare=clans`。四段规划县道在 `data/county-roads.json` 中独立维护，`#figure=roads&road=4` 聚焦南线。族群对读页中的 `affiliations` 按地点下标索引，三列按 `compareViews` 顺序对应。
 - `data/huanghuai.json` 保存弘治时期的节点和方向。构建时由 `tools/huanghuai.py` 按两端的源坐标识别两级黄河下游和四条淮河水段。更新河网时，需要复查这些接点。历史层保留原河网中可复用的上游段。用 `#area=huanghuai&era=1492`、`#area=huanghuai&era=1495` 与 `#area=huanghuai&era=modern` 对照。
@@ -121,6 +124,8 @@ python tools/shelves.py work/ne_10m_antarctic_ice_shelves_polys.zip work/tiles/i
 
 两份输出依次为 181 个陆岸环和 205 个冰架环（含 59 个内环）。原先按 80 平方公里门槛省略的 60 个小岛保留源图轮廓，避免冰架内露出错误水面。输入若有变化，按输出文件字节数和顶点数更新 `data/mobile/ice/index.json` 后再打包。修改完成后运行 `python tools/build.py --pack-from work/tiles`，核对新增及退役的文件，再运行 `python tests/terrain.py` 与 `python tests/guides.py`。重打包可以改变同一区域的分组和文件名。
 
+新增长江流域、沿海与远洋中景的工具 [world_relief.py](../tools/world_relief.py) 也读取上述 60 角秒网格，分别用普通选项和 `--rivers` 将两批结果写入工作目录。脚本保留当时选取的区域。不要用地点处当前的最密间距倒推选区。
+
 ## 重制五大湖水深
 
 普通构建直接读取随库发布的图包。需要改动水深数据时，在干净副本中安装 NumPy、Shapely 2、Rasterio 和 Requests，运行以下命令。NOAA 的源文件缓存在 `work/great-lakes/`，已下载的档案会复用。标准网格采用各湖的当地低水位基准。
@@ -184,7 +189,20 @@ python tools/panuco_lakes.py work/N21W099.npz work/panuco
 
 古巴与初登古巴两页各自的 compareViews 中，第四项若存在，列出这一分区的地点下标。切换时按这些点自动取景。族群和政区的比较不设第四项，保持固定视野。names 保存本幅特有的题名，related 仅列出用于对读的周边参照。图钉位置只在 story.json 中维护，文字避让的像素偏移另在 src/author.js 中调整。
 
+## 水系局部修订与复核
+
+已发布版本的修改在 `data/packs` 中，普通打包无需重复处理。下列脚本各自使用特定阶段的输入，修改某个水系时应先在工作副本中对照现图。保留原索引与关联分块，输出后共同更新包清单、对应图层索引和河流范围。不要把早期阶段的整份清单覆盖在后期成果上。
+
+| 区域 | 处理顺序与核查 |
+|---|---|
+| 黄、淮、长江与沿海 | [近海河段](../tools/ming_rivers.py)、[分期河道](../tools/huanghuai.py)、[崇明岛](../tools/chongming.py)。核查分别见 `tests/ming.py`、`tests/guazhou.py`、`tools/check_chongming.py`。 |
+| 辽东与黑龙江 | [黑龙江](../tools/amur.py)、[同江](../tools/tongjiang.py)、[辽河](../tools/liao.py)、[长白山两江上游](../tools/tumen.py)、[松花湖](../tools/songhua.py)。地理分期与河线在 `tests/amur.py`、`tests/tongjiang.py`、`tests/liao.py` 中复核。 |
+| 江南、两湖与火山湖 | [火山湖](../tools/volcanic_lakes.py)、[太湖等水面](../tools/ming_lakes.py)、[裕溪河](../tools/yuxi.py)、[鄱阳湖与洞庭湖](../tools/seasonal_lakes.py)。[湖面颜色与边界](waterways.md)交代各期如何取舍。 |
+| 远洋岸线 | [GSHHG 改绘与替换](gshhg.md)、[大西洋河口](../tools/river_mouths.py)、[冈比亚等三处河段](../tools/river_tails.py)。用 `python tools/check_shores.py` 核对全图标记。 |
+
 ## 从上游河网重制
+
+下面的命令重做基础选线。随后仍需按区域恢复上述局部修订。只想复查本版成图时，可先 `python tools/build.py --unpack-to work/tiles`，再运行 `python tools/rivers_check.py --base work/tiles`。
 
 此步骤适合修改河道的维护者。先查阅[各项原始许可](../SOURCES.md)，另备足够空间存放原始数据库和工作文件。需要 Python 包 `numpy shapely scipy pyshp rasterio scikit-image requests pyogrio pyarrow`。读取北美 GDB 已用 pyogrio 0.13、Shapely 2 和 NumPy 2 验证。
 
@@ -241,9 +259,40 @@ python tests/retraces.py
 python tests/viewports.py
 python tests/scenes.py
 python tests/motion.py
+python tests/names.py --browser
+python tests/legacy_stops.py
+python tests/chronology.py
+python tests/late.py
+python tests/east_water.py
+python tests/retry_tracks.py
+python tests/ming.py --browser
+python tests/guazhou.py --browser
+python tests/amur.py --browser
+python tests/liao.py --browser
+python tests/seasonal.py
 ```
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，按上文先解包、再用 `--pack-from` 重新分组，最后运行 `python tests/web.py`。
+
+### 读者版 1.5.0 的验收记录
+
+[地名与篇目口径](atlas-150.md) · [地形精度](accuracy.md) · [沿江查断线](waterways.md) · [本机核对章号](book-audit.md)
+
+网页入口为 1,916,667 字节，完整独立文件为 99,653,168 字节。按文件字节数除以一百万统计 MB。网站首次打开只取当前视野需要的数据。下表是本地提供相同网页时的冷启动统计，不含网络压缩与缓存。
+
+| 首次打开 | 请求数 | 文件合计 |
+|---|---:|---:|
+| 390 × 844，WebKit 触控模拟，默认视野 | 6 | 2.92 MB |
+| 390 × 844，WebKit 触控模拟，直达辽东 | 19 | 3.80 MB |
+| 1440 × 876，桌面 Chromium，默认视野 | 36 | 7.85 MB |
+
+- 地名检索检查了 1,610 个主名称和 4,229 对别名与目标，也逐张打开了 943 条方位资料。姓名、地名和相邻地点可以有同一字形，命中列表中不保证都在第一位。另测 667 个地点与区域和 165 张地理卡。
+- 对 1–1798 章分别在网站构建和离线文件中搜索，1,794 个章号有索引，1,789 个有地图，794 个章号与站次组合。查到章节不等于读本中存在同号的完整正文。
+- 桌面和手机尺寸逐站检查 29 条路线、306 个站次。比对同一视野开关路线时的普通地名，检查离开路线、返回、切换与关闭。往返古巴的 37 个站号另以桌面、390 与 320 像素宽度复查。两种浏览器分别恢复了 41 个旧站链接、41 个旧站书签和 10 份进度。
+- 15 种视口的 105 项布局检查通过。用浏览器实测触控、双击、滚轮和移动。在 1280 × 800 画面逐个查看地点时，JavaScript 堆的最后一次采样为 24.7 MiB，采样最高 39.2 MiB。按末次缓存图像的像素数估算其占用约 28.4 MiB。以上均不能代替进程占用、显存或真机峰值。未使用实体 iPhone。
+- 关闭网络后打开独立文件，实测保存、重新打开行程并继续，另下载与解码 4,096 和 6,144 像素宽的 PNG。网站导出的带进度副本与离线构建的 12,536 个数据块逐个比对。人为损坏等长的东半球水面包，验证提示、重试、古今切换与重新到访。
+- 以打包的 2,224 组详细河网、75,108 条细线和 6,493 条概览线复查分级，未检出上下游显示等级倒置。东部重点水系检查 20 个接点和切换远近景前后的像素。两湖各 6 个取样点，在桌面、手机和两期底图中读取 48 次，并检查图层开关。667 个图钉另按近景、概览、现代检查水陆关系。海域、河口、湖面等有意设置的水上参照不作陆地要求。
+- 北美原始选线阶段沿用此前 422,026 条河段、419,398 个上下游连接的记录。本轮未保留重跑 `tests/drainage.py` 所需的整套上游数据库。上游选线、打包后河线连通与历史河道定位是三项不同的检查。这里的数字无法保证所有细小河段、古代汊道或沿岸聚落都已收全。
 
 ### 读者版 1.4.2 的验收记录
 

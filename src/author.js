@@ -2,6 +2,7 @@
 // published illustrations are linked, never bundled or used as map tiles.
 const referenceURL='https://www.bilibili.com/opus/740823477262483473';
 const figures=new Map(D.figures.map((f,i)=>[f.id,{...f,i,regional:!!f.compareViews?.some(t=>t[3])}]));
+const guideFor=id=>figures.get(id)||chapterGuide(id)||termGuide(id)||horseGuide(id);
 let figure=null;
 const figureLink=(f,part='base')=>'data-figure="'+f.id+'"'+(part==='base'?'':' data-part="'+part+'"');
 const figureNames=(f,i)=>f.names?.[i]||P[i].t;
@@ -53,6 +54,9 @@ function figureSubtitle(f){
 }
 function figureArticle(){
  const f=figure,count=D.figures.length;
+ if(f.readingChapter)return chapterArticle(f);
+ if(f.term)return termArticle(f);
+ if(f.horse)return horseArticle(f);
  const step=(n,icon,title)=>ico(icon,title,figureLink(D.figures[(f.i+count+n)%count]));
  const item=id=>f.affiliations?
   '<button data-spot="'+id+'"><b>'+esc(figureAffiliation(f,id))+'</b> '+esc(P[id].t)+'</button>':
@@ -84,6 +88,7 @@ function figureArticle(){
 function locateFigure(instant=false){
  const f=figure;
  if(!f)return;
+ if(f.readingChapter||f.term||f.horse)return fitChapter(f,instant);
  const bounds=f.frame||f.points.map(i=>P[i].co);
  delete f.road;
  if(f.id==='roads'){
@@ -94,7 +99,8 @@ function locateFigure(instant=false){
  fitLine(bounds,instant,f.sections&&f.compare==='base'&&sheet()?18:undefined);
 }
 function showFigure(id,instant=false,stay=false,compare='base',road=-1){
- const f=figures.get(id);if(!f)return;
+ const f=guideFor(id);if(!f)return;
+ if(f.readingChapter)recentChapter=f.readingChapter;
  pause();stopMotion();finishMeasure(false);endDepth(false);clearSearch();
  if(!stay)trailViews.length=0;
  selected=-1;minimized=rid>=0;
@@ -273,7 +279,7 @@ function islandCaption(v,i,x,y){
 // Separate the Jamapa mouth and the three forts into two short columns
 // when all four anchors fit in a few pixels on a portrait phone.
 const bayOffsets={48:[38,-9],344:[-39,0],345:[-38,8],346:[38,10],453:[53,-10]};
-const compactGuide=v=>figure&&(figure.points.length>=13&&(v.k<105||v.w<960)||figure.sections&&v.k<96);
+const compactGuide=v=>figure&&((figure.points.length>=13||figure.readingChapter&&figure.points.length>=5)&&(v.k<105||v.w<960)||figure.sections&&v.k<96);
 let spareOffsets;
 function staggeredNames(x,y){
  if(!spareOffsets){

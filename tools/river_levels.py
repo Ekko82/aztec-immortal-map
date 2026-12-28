@@ -30,6 +30,11 @@ def divide(src,dest,window):
             if tag==1004 and points[0]==(-978457,222068) and points[-1]==(-977877,222606):
                 stop=points.index((-978063,222549))
                 points=points[:stop+1]+[(-978062,222550)]
+            # Soto la Marina: the open inlet already carries the end of the
+            # river. Keep the last plotted vertex on route 28, before the
+            # downstream model line becomes two isolated strokes on the spit.
+            if tag==805 and points[0]==(-977751,237821) and points[-1]==(-977367,237743):
+                points=points[:points.index((-977485,237763))+1]
             if tag>=2000:tabasco+=1
             zoom=tag%100
             start,step=(3,5) if zoom<8 else (8,2) if zoom<10 else (10,1)

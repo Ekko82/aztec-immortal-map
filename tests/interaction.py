@@ -23,7 +23,7 @@ def run(p,br):
     assert not p.evaluate('navigator.onLine')
     assert not any([state(p)['states']['layers'][k] for k in ['modern','kingdom','alliance','maya']])
     ok('离线启动、无预选路线、无现代或势力叠色')
-    for a,found in [('Tzintzuntzan','钦聪灿'),('墨西哥城','湖中都城'),('神威湖','帕茨夸罗湖'),('第245章','河口要塞'),('第一千七百八十九章','开原卫'),('Patzcuaro','帕茨夸罗湖'),('海西','吉林乌拉')]:
+    for a,found in [('Tzintzuntzan','钦聪灿'),('墨西哥城','湖中都城'),('神威湖','帕茨夸罗湖'),('第244章','河口要塞'),('第245章','广东广州'),('第一千七百八十九章','开原卫'),('Patzcuaro','帕茨夸罗湖'),('海西','吉林乌拉')]:
         content=find(p,a)
         assert found in content,(a,found,content[:120])
     for name in ['第87章','115','咸水湖']:

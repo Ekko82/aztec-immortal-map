@@ -5,12 +5,22 @@ const D=JSON.parse(new TextDecoder().decode(expand('data'))), P=D.P, routes=D.ro
  const journeys=JSON.parse($('shell').content.querySelector('#journeys').textContent);
  routes.forEach((r,i)=>{r.episodes=journeys[i][1].map(([,...e])=>e)});
 }
+// The build stores the two largest numeric indexes by column. Restore
+// the original units once so all renderers use the same geographic bounds.
+function indexRows(columns,scales){
+ const sums=columns.map(()=>0);
+ return columns[0].map((_,i)=>columns.map((col,j)=>
+  scales[j]?(sums[j]+=col[i])/scales[j]:col[i]));
+}
+D.mentions=Object.fromEntries(D.mentions.map((ns,i)=>[i<P.length?i:D.gazetteer[i-P.length].id,ns]).filter(pair=>pair[1]));
+D.mesh=indexRows(D.mesh,[8,8,8]);
+D.riverExtents=Object.fromEntries(indexRows(D.riverExtents,[1,1,1,1e4,1e4,1e4,1e4])
+ .map(([x,y,zoom,...bounds])=>[x+'_'+y+'_'+zoom,bounds]));
 function routeLine(delta,scale=1e5){
  const line=[];let x=0,y=0;
  for(let i=0;i<delta.length;i+=2)line.push([(x+=delta[i])/scale,(y+=delta[i+1])/scale]);
  return line;
 }
-for(const r of D.guides.routes)r.path=r.path.map(p=>routeLine(p));
 for(const aux of D.guides.aux)aux.p=aux.p.map(p=>routeLine(p));
 D.guides.roads=D.guides.roads.map(p=>routeLine(p));
 for(const r of D.countyRoads)r.path=routeLine(r.path);
@@ -162,6 +172,12 @@ function safeFrame(){
  const top=H<=440||shortGuide()?70:compact()?116:84;
  const bottom=panel&&sheet()?panel.offsetHeight+(panel===travel?77:40):42;
  const right=shortGuide()||pane==='figure'&&sheet()?16:compact()?45:68;
+ // The chapter search drawer is anchored at the top on a phone.
+ if(panel===drawer&&sheet()&&pane==='search'){
+  const edge=drawer.offsetTop+drawer.offsetHeight+8;
+  const w=Math.max(75,W-left-right),h=Math.max(40,H-edge-40);
+  return {left,top:edge,right,bottom:40,w,h,cx:left+w/2,cy:edge+h/2};
+ }
  const w=Math.max(75,W-left-right),h=Math.max(65,H-top-bottom);
  return {left,top,right,bottom,w,h,cx:left+w/2,cy:top+h/2};
 }
@@ -274,12 +290,14 @@ function focus(k,instant=false){
 }
 const resolvePoint=t=>typeof t==='number'?P[t].co:t;
 function legsFor(r,extra){
- const segs=D.guides.routes[routes.indexOf(r)].path.slice();
+ const segs=D.guides.routes[routes.indexOf(r)].path?.slice()||[];
  if(extra)for(const b of D.guides.aux)if(routes[b.g]===r)segs.push(...b.p);
  return segs;
 }
 function fitRoute(r,instant=false){
- const coords=[...legsFor(r,L.spur).flat(),...r.pts.map(resolvePoint)];
+ const guide=D.guides.routes[routes.indexOf(r)];
+ const coords=[...(guide.extent||[]),...r.pts.map(resolvePoint)];
+ if(L.spur)for(const b of D.guides.aux)if(routes[b.g]===r)coords.push(...b.p.flat());
  fitLine(coords,instant);
 }
 function fitLine(coords,instant=false,padding){

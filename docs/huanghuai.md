@@ -20,8 +20,17 @@
 
 [放大云梯关](https://ekko82.github.io/aztec-immortal-map/#view=119.81,34.13,8.37&era=1495)时，细线保留现代海岸，浅青色晕染表示海陆变迁范围。海湾、滩地、潟湖和入海汊道的位置都可能变化。泗州、盱眙间也只标旧湖荡，不将[后期筑堤蓄水形成的高水面](https://www.zghy.gov.cn/col/939_464854/art/1558956763034IoxjQAog.html)倒推到弘治年间。
 
+## 沿江向海看
+
+[![黄河经清口借淮入海、瓜洲与长江入海口](jianghuai.jpg)](https://ekko82.github.io/aztec-immortal-map/#view=119.72,32.96,6.6&era=1495)
+
+1. 在[清口](https://ekko82.github.io/aztec-immortal-map/#view=119.06,33.6,9.66&era=1495)，从西南来的淮水与北面来的黄河接入同一段下游。沿蓝色箭头一直看到云梯关外。清口与南岸的清江浦口有别，可参看[《淮阴地名志》](https://zx.huaian.gov.cn/book/dfml.pdf#page=63)。
+2. 转到[瓜洲](https://ekko82.github.io/aztec-immortal-map/#view=119.395,32.3,9.6&era=1495)，沿赭色箭头经扬州往北读。这是一支漕粮运输路线，另有经仪真的走法。瓜洲旧城后来坍江。图中用今天的长江作接点，只表示通江方向。可参考[《扬州府志》](https://dfz.nanjing.gov.cn/ztzl/2025njdsqcsdfzgzlxhyjywpxhcgzs/202505/P020250523666412745042.pdf#page=132)与[镇江地方文史](https://www.jsw.com.cn/2022/1008/1728855.shtml)。
+3. 向东看[崇明岛和长江口](https://ekko82.github.io/aztec-immortal-map/#view=121.45,31.55,8.31&era=1495)。旧图为了概括曲流，在到达海岸前就停了笔。现以矢量河段接到图上相应水面。古今江口沙洲和主汊有变化，岛形借用现代资料。
+4. 切换[现代三江营](https://ekko82.github.io/aztec-immortal-map/#view=119.72,32.31,9.0&era=modern)。可看到[淮河入江水道](https://www.ndrc.gov.cn/fzggw/jgsj/njs/sjdt/201011/t20101126_1194612.html)接到长江。回到弘治层，别顺着现代水道推断当年的去向。
+
 ## 这张图能支持哪些判断？
 
 可以对照主要流向、运河利用的河段和相对方位。历史河线依据文字、地形和旧地名推绘，不能量出河槽宽度、分流比例、某一年的潮线、古代水深或精确航道。现代地形、海深与岸线仍作参照。图上的现代模式也只收录主要水系。
 
-[图层数据](../data/huanghuai.json) · [现代河段识别](../tools/huanghuai.py) · [地形精度](accuracy.md) · [回到项目主页](../README.md)
+[从长江口到洞庭湖、鄱阳湖](waterways.md) · [图层数据](../data/huanghuai.json) · [现代河段识别](../tools/huanghuai.py) · [地形精度](accuracy.md) · [回到项目主页](../README.md)

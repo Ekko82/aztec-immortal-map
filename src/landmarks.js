@@ -32,21 +32,26 @@ function landmarkHTML(){
    '</div><aside class="basisNote">从图上标注处起算。箭头表示现代河网的下游方向，距离按河线估算。'+
    ext(reach.source,'水系依据')+' · '+ext('https://a.geoservice.dlr.de/web/datasets/hydrosheds_v2','河网资料')+'</aside></article>';
  }
- const nearby=P.map(p=>[p,distance(p.co,co)])
-  .filter(([p,d])=>d<=130&&(!p.modern||modern())&&(!p.ancient||ancient()))
-  .sort((a,b)=>a[1]-b[1]).slice(0,3).map(([p])=>chip(p.t,'data-spot="'+p.index+'"')).join('');
+ // The label is a layout anchor. Along a river the linked town can
+ // be much further away than the three places nearest its label.
+ const sites=P.filter(p=>(!p.modern||modern())&&(!p.ancient||ancient()));
+ const linked=P.filter(p=>p.landmarks?.includes(f.id)&&(!p.ancient||ancient()));
+ const nearby=(linked.length?linked:sites.filter(p=>distance(p.co,co)<=130))
+  .sort((a,b)=>distance(a.co,co)-distance(b.co,co)).slice(0,linked.length||3)
+  .map(p=>chip(p.t,'data-spot="'+p.index+'"')).join('');
  const related=D.landmarks.filter(o=>o!==f&&o.group===f.group)
   .sort((a,b)=>distance(co,[a.lon,a.lat])-distance(co,[b.lon,b.lat])).slice(0,3)
   .map(o=>chip(o.name+(o.modern?' · 今':''),'data-landmark="'+o.id+'"')).join('');
  return head(f.name,f.en)+
   '<article class="fieldDetail"><div class="fieldLine"><b>'+(f.modern?'仅现代对照':'现代地理参照')+'</b><small>'+esc(f.group)+'</small></div>'+
   '<p>'+esc(f.note)+'</p><div class="wrap fieldActions">'+
+  (f.story?chip('读原著地名 · '+f.story,'data-figure="'+byName.get(f.story).id+'"'):'')+
   (D.downstream[f.id]?action('traceRiver','waves','沿河看下游','action'):'')+
   (rid>=0?action('resume','route','继续行程','action'):'')+
   back+action('focusLandmark','target','定位','soft')+
-  (f.basin&&L.base!=='satellite'?action('lakeShape','waves','查湖盆','soft'):'')+
+  (f.basin&&L.base!=='satellite'?action('lakeShape','waves',basinBlocks.get('basin_'+f.basin)?.kind==='occurrence'?'查水面涨落':'查湖盆','soft'):'')+
   '<button class="smallAction" data-open="landmarks">'+icon('globe')+'地貌索引</button></div>'+
-  (nearby?'<section><h3>附近地点</h3><div class="wrap">'+nearby+'</div></section>':'')+
+  (nearby?'<section><h3>'+(linked.length?'相关地点':'附近地点')+'</h3><div class="wrap">'+nearby+'</div></section>':'')+
   (related?'<section><h3>同一区域</h3><div class="wrap">'+related+'</div></section>':'')+
   '<aside class="basisNote">名称和排字位置用于辨认地貌。岸线与河道可能已有变化。'+
   ext(f.source,'查看参考资料')+(f.history?' · '+ext(f.history,'地理变迁'):'')+'</aside></article>';
@@ -147,12 +152,24 @@ function landmarkWords(v,place,label){
   // Never label a stream before its own scale is visible.
   const min=v.w<760&&f.overview!=null&&f!==landmark?f.overview:f.min;
   if(v.z<min||v.z>f.max)continue;
-  const [x,y]=xy(v,[f.lon,f.lat]);if(!inView(v,x,y))continue;
+  const [x,y]=xy(v,[f.lon,f.lat]);if(!f.labelAnchors&&!inView(v,x,y))continue;
   const sea=f.type==='water';
   const color=sea?'#236c99':f.type==='mountain'?'#765337':f.type==='ice'?'#456887':'#3e6251';
   const size=f.waterway==='river'?12.8:v.z<9?13.3:14;
   const t=label(f.name,size,'500',color,{landmark:f.id,water:sea});
-  const spots=[[x,y]];
+  // Long rivers can outgrow a view or compete with a nearby town.
+  // Try only other vertices of the same mapped channel.
+  const spots=inView(v,x,y)?[[x,y]]:[];
+  // Leave a visible channel through the junction, even with a short label.
+  if(f.captionOffsets)spots.unshift(...f.captionOffsets.map(([dx,dy])=>[x+dx,y+dy]));
+  if(f.labelAnchors){
+   for(const pos of f.labelAnchors){
+    const pt=xy(v,pos);
+    if(inView(v,...pt,-12))spots.push(pt);
+   }
+   if(!spots.length)continue;
+   if(f!==landmark)for(const [a,b] of spots.slice())spots.push([a,b+13],[a,b-13]);
+  }
   if(f===landmark){
    // The focused gulf can share its centre with an island name on a phone.
    const card=pane==='landmark'&&!v.footerHeight?drawer.getBoundingClientRect():null;

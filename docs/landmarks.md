@@ -1,8 +1,19 @@
 # 山川与岛屿
 
-在地图菜单打开「山川与岛屿」，也可以搜索中文、当地拼法或别名。每张卡都列出依据。图层开关可以同时隐去这些参照名，477 处小说地点与区域仍由各自的图层控制。
+在地图菜单打开「山川与岛屿」，也可以搜索中文、当地拼法或别名。每张卡都列出依据。图层开关可以同时隐去这些参照名，667 处小说地点与区域仍由各自的图层控制。
 
-**118 条地理参照**中，原有的 71 条涵盖中美洲的 20 个河名、不列颠哥伦比亚省的 16 个地名、铜河与西雅图附近的 22 处地貌、科尔多瓦一带的 8 座湖和五大湖区的 5 条水域说明。后来另补 [41 处地名](#新增地理参照)和下列 6 处潟湖与湿地。标注并不表示船队或军队曾经到访。译名便于中文读者辨认，位置以卡片所引的资料为准。完整字段和逐项链接见 [地名数据](../data/landmarks.json)。
+**165 条地理参照**分布在沿途山川、岛屿和水道。前 118 条包括中美洲、北美西岸、五大湖及加勒比等地。1.5 又加了 42 条东亚水系与湖泊、5 条欧洲、非洲和南美水系。可按中英文名或别名搜索，点卡片查看资料和附近的小说地点。船队不一定到过这些地方。[逐条记录和出处](../data/landmarks.json) · [怎样分辨地点与方位](atlas-150.md)
+
+## 从河口和湖岸辨路
+
+| 区域 | 从哪里看 | 应留意的差别 |
+|---|---|---|
+| 黑龙江 | [阿姆贡河](https://ekko82.github.io/aztec-immortal-map/#landmark=amgun) · [古尔河](https://ekko82.github.io/aztec-immortal-map/#landmark=gur-river) · [松花江](https://ekko82.github.io/aztec-immortal-map/#landmark=song-hua) | 满泾卫与哈儿蛮卫各借一段江岸辨位。黑龙江以江面和江岛示意宽阔汊道，松花湖水库仅在现代模式显示。 |
+| 辽东和长白山 | [大辽河](https://ekko82.github.io/aztec-immortal-map/#landmark=liao-estuary) · [鸭绿江](https://ekko82.github.io/aztec-immortal-map/#landmark=yalu-river) · [图们江](https://ekko82.github.io/aztec-immortal-map/#landmark=tumen-river) · [天池](https://ekko82.github.io/aztec-immortal-map/#landmark=changbai-tianchi) | 看旧辽河入海方向时切换年代。鸭绿江与图们江源区在山的不同侧，两条河都没有从天池水面直接引线。 |
+| 长江中游 | [洞庭湖](https://ekko82.github.io/aztec-immortal-map/#landmark=lake-dongting) · [鄱阳湖](https://ekko82.github.io/aztec-immortal-map/#landmark=lake-poyang) | 分别从城陵矶、湖口一带接长江。湖色按[水面出现频率](waterways.md)绘制。 |
+| 江南 | [长江口](https://ekko82.github.io/aztec-immortal-map/#landmark=yangtze-mouth) · [太湖](https://ekko82.github.io/aztec-immortal-map/#landmark=lake-tai) · [巢湖](https://ekko82.github.io/aztec-immortal-map/#landmark=lake-chao) · [裕溪河](https://ekko82.github.io/aztec-immortal-map/#landmark=yuxi-river) · [杭州西湖](https://ekko82.github.io/aztec-immortal-map/#landmark=west-lake-hangzhou) | 巢湖可沿裕溪河向东南接长江。弘治年间西湖只示意苏堤以东水面，西侧受后来的疏浚影响。 |
+| 日本 | [精进湖](https://ekko82.github.io/aztec-immortal-map/#landmark=lake-shoji) · [河口湖](https://ekko82.github.io/aztec-immortal-map/#landmark=lake-kawaguchi) · [洞爷湖](https://ekko82.github.io/aztec-immortal-map/#landmark=lake-toya) | 富士五湖彼此有陆地相隔。北海道的洞爷湖与支笏湖也可分查。 |
+| 远洋 | [刚果河](https://ekko82.github.io/aztec-immortal-map/#landmark=congo-river) · [冈比亚河](https://ekko82.github.io/aztec-immortal-map/#landmark=gambia-river) · [塔霍河](https://ekko82.github.io/aztec-immortal-map/#landmark=tagus) · [瓜达尔基维尔河](https://ekko82.github.io/aztec-immortal-map/#landmark=guadalquivir) · [奥里诺科河](https://ekko82.github.io/aztec-immortal-map/#landmark=orinoco) | 港城、河口湾和出海汊道分开辨认。三角洲只选主要水路，不按今日某条水道反推船只的具体走法。 |
 
 [佩滕的河网](https://ekko82.github.io/aztec-immortal-map/#area=peten) · [神贝鱼港以北](https://ekko82.github.io/aztec-immortal-map/#area=hardy) · [铜河三角洲](https://ekko82.github.io/aztec-immortal-map/#area=glaciers) · [沿马德雷别哈河看下游](https://ekko82.github.io/aztec-immortal-map/#landmark=rio-madre-vieja&downstream=1)
 

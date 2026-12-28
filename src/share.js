@@ -8,7 +8,7 @@ function cardState(){
   layers.base='terrain';
  }
  const v=screenCamera();
- return {version:D.version,routeSchema:2,cam:{...cam},route:rid,leg,selected,minimized,overview,layers,
+ return {version:D.version,routeSchema:3,cam:{...cam},route:rid,leg,selected,minimized,overview,layers,
   ...(placeOnly&&selected>=0?{placeOnly:true}:{}),
   ...(selected>=0&&!inView(v,...xy(v,P[selected].co))?{free:true}:{}),
   ...(inspected?{district:inspected.id,at:inspectedAt}:{}),
@@ -22,8 +22,7 @@ function readLocal(){
   if(current)return JSON.parse(current);
   // Stable IDs let readers keep a save across chapter updates. Never
   // overwrite an older edition's own progress when importing it.
-  for(const version of [1794,1793,1792,1791,1790,1789]){
-   if(version>=D.version)continue;
+  for(let version=D.version-1;version>=1789;version--){
    const legacy=JSON.parse(localStorage.getItem('aztec-reader-'+version)||'null');
    if(legacy?.version===version)return {...legacy,version:D.version,fromEdition:version};
   }
@@ -46,13 +45,15 @@ function restore(s){
   s={...s,route:eastVoyage,leg:Number.isInteger(s.leg)&&s.leg>=0?s.leg+offset:-1};
  }
  rid=Number.isInteger(s.route)&&routes[s.route]?s.route:-1;
- leg=rid>=0&&Number.isInteger(s.leg)&&routes[rid].pts[s.leg]!=null?s.leg:-1;
+ if(rid>=0)retryTracks();
+ const savedLeg=currentStop(rid,s.leg,s.routeSchema);
+ leg=rid>=0&&Number.isInteger(savedLeg)&&routes[rid].pts[savedLeg]!=null?savedLeg:-1;
  selected=Number.isInteger(s.selected)&&P[s.selected]?s.selected:-1;
  placeOnly=!!s.placeOnly&&selected>=0;
  minimized=!!s.minimized;overview=!!s.overview;closePanel();
  if(Array.isArray(s.taps)){
   startMeasure();taps=s.taps.filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));meterInfo();
- }else if(figures.has(s.figure)){
+ }else if(guideFor(s.figure)){
   showFigure(s.figure,true,!changedScreen(s.viewport),s.compare,s.road);
  }else if(landmarks.has(s.landmark)){
   inspectLandmark(s.landmark,!s.viewport||Math.abs(W-s.viewport[0])<=W*.25,true,s.downstream===true);
@@ -118,7 +119,8 @@ function pngCredits(w,h){
   bcCredit+(online?'  ·  在线图层与署名 mapterhorn.com/attribution/':''),
   'Raster Circumpolar Arctic Vegetation Map v1 · Raynolds & Walker (2019) · doi.org/10.17632/c4xj5rv6kv.1 · 改绘，限非商业使用 · CC BY-NC 3.0 · creativecommons.org/licenses/by-nc/3.0/',
   '北美河网改绘 · HydroSHEDS v2.0 RIV · WWF, McGill, DLR, Confluvio · Lehner et al. (2022) · doi.org/10.1029/2022EO220167 · hydrosheds.org · CC BY 4.0',
-  '亚洲河网改绘 · SWOT River Database (SWORD) v17c · Gearon et al. (2026) · doi.org/10.5281/zenodo.23870877 · Altenau et al. (2021) · CC BY 4.0',
+  '鄱阳湖、洞庭湖 · 水面出现频率（1984–2024） · Global Surface Water v1.5 · Source: EC JRC/Google · Pekel et al. (2016) · doi.org/10.1038/nature20584',
+  '亚洲与部分河口改绘 · SWOT River Database (SWORD) v17c · Gearon et al. (2026) · doi.org/10.5281/zenodo.23870877 · Altenau et al. (2021) · CC BY 4.0',
   glcnmoCredit,forestCredit,copCredit(30),copCredit(90)
  ];
  const rows=Math.ceil(lines.length/columns);
@@ -178,6 +180,7 @@ function readerLink(){
  if(rid>=0){
   q.set('route',rid+1);
   if(leg>=0)q.set('stop',leg+1);
+  if(leg>=0&&revisedTrip(rid))q.set('edition',3);
   if(overview)q.set('overview','1');
  }
  if(selected>=0)q.set('place',selected+1);
@@ -237,9 +240,14 @@ function openReaderLink(hash=location.hash){
  if(!hash)return false;
  const params=new URLSearchParams(hash.slice(1));
  const chapter=chapterNumber(params.get('chapter')||'');
- if(chapter>0&&chapter<=D.version){
-  if(!W||!lastData)region('mexico',true);
-  recentChapter=chapter;openChapter(chapter);return true;
+ if(chapter>=0){
+  const fresh=!lastData;
+  if(chapter>0&&chapter<=D.version){recentChapter=chapter;openChapter(chapter)}
+  else search('第 '+chapter+' 章');
+  const f=rid<0&&chapterGuide('chapter-'+chapter);
+  if(f)fitChapter(f,true);
+  else if(fresh)region('mexico',true);
+  return true;
  }
  const area=params.get('area'),page=params.get('figure');
  const grades=params.get('grades')==='1',county=!grades&&params.get('county')==='1';
@@ -259,12 +267,13 @@ function openReaderLink(hash=location.hash){
   if(!list||!/^[1-9]\d{0,4}$/.test(s)||+s>list.length)return -1;
   return +s-1;
  };
- const r=ordinal('route',routes),i=ordinal('stop',routes[r]?.pts),spot=ordinal('place',P);
+ const r=ordinal('route',routes),i=currentStop(r,ordinal('stop',routes[r]?.pts),params.get('edition')),spot=ordinal('place',P);
  const view=(params.get('view')||'').split(',').map(Number);
  const manual=view.length===3&&view.every(Number.isFinite)&&Math.abs(view[0])<=180&&Math.abs(view[1])<=85.052&&view[2]>=0&&view[2]<=15.5;
- if(r<0&&spot<0&&!manual&&!figures.has(page)&&!districtById.has(district)&&!landmarks.has(feature))return false;
+ if(r<0&&spot<0&&!manual&&!guideFor(page)&&!districtById.has(district)&&!landmarks.has(feature))return false;
  L.grades=grades;L.county=county;setThemeFlags(params.get('layers')||'');waterLink(params);
  pause();stopMotion();finishMeasure(false);endDepth(false);clearSearch();trailViews.length=0;
+ if(r>=0)retryTracks();
  rid=r;leg=i;minimized=params.get('small')==='1';overview=r>=0&&(i<0||params.get('overview')==='1');
  // A stop without an explicit view is a station shortcut. When a reader
  // shared a different view, the stop only marks where to resume.
@@ -274,7 +283,7 @@ function openReaderLink(hash=location.hash){
  if(manual)cam=limit({x:view[0],y:merc(view[1]),z:view[2]});
  const screen=(params.get('screen')||'').split(',').map(Number);
  const reframe=screen.every(n=>Number.isFinite(n)&&n>0)&&changedScreen(screen);
- if(figures.has(page)){
+ if(guideFor(page)){
   showFigure(page,true,manual&&!reframe,params.get('compare'),ordinal('road',D.countyRoads));
  }else if(landmarks.has(feature)){
   inspectLandmark(feature,manual,true,params.get('downstream')==='1');

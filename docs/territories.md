@@ -17,7 +17,7 @@
 | [9 火盐村](https://ekko82.github.io/aztec-immortal-map/#route=29&stop=9&layers=clans) | 第 1177、1275 章。奇金请求援军保护盐场，允许王国驻兵。 | 奇金切尔和西侧的阿金切尔是相邻的两个传统分区。 |
 | [10 埃卡布港](https://ekko82.github.io/aztec-immortal-map/#route=29&stop=10&layers=clans) · [11 燕岛](https://ekko82.github.io/aztec-immortal-map/#route=29&stop=11&layers=clans) · [12 图鲁姆](https://ekko82.github.io/aztec-immortal-map/#route=29&stop=12&layers=clans) | 第 1358、1439–1440 章。三路同时出击，北段夺港，燕湖在岛上得手，图鲁姆突袭失败。细虚线只串联三个战场。 | 东岸的埃卡布和对岸的科苏梅尔岛通常分列。沿海聚落也可能有各自的领主。 |
 
-想读更早的航海冲突，可另开[奇瓦科往返古巴的 36 站](https://ekko82.github.io/aztec-immortal-map/#route=28)。两次行动都经过尾村。
+想读更早的航海冲突，可另开[奇瓦科往返古巴的 37 站](https://ekko82.github.io/aztec-immortal-map/#route=28)。两次行动都经过尾村。
 
 ## 三层地图怎样对照
 

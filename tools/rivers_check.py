@@ -72,12 +72,16 @@ def check(base,work=None,dlr=None):
         assert len(coords)==count and np.array_equal(np.r_[coords.min(0),coords.max(0)],extents[key]),key
         rows.extend(batch)
     starts,ends=network(rows)
+    # The Tabasco alternative rejoins the modern river. The lower Liao
+    # shares the head but has a different outlet (see tests/liao.py).
     alternative=[(t,p) for t,p in rows if t>=2000]
-    if alternative:
-        assert len(alternative)==1
-        tag,hist=alternative[0]
-        latest=next(p for t,p in rows if t==tag-1900 and np.array_equal(p[0],hist[0]))
-        assert np.array_equal(latest[-1],hist[-1])
+    assert len(alternative)==len({t for t,_ in alternative})
+    for tag,hist in alternative:
+        latest,=[p for t,p in rows if t==tag-1900 and np.array_equal(p[0],hist[0])]
+        if tag==3004:
+            assert node(hist[-1])==(122.393,41.001) and not np.array_equal(latest[-1],hist[-1])
+        else:
+            assert np.array_equal(latest[-1],hist[-1])
     world=list(read_vectors(root,'rworld',(0,0)))
     network(world)
     def follow(here):

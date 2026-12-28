@@ -71,7 +71,7 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
  let source,first,positions,layers,step,offer;
  function reset(){
   source=location.hash;
-  const q=new URLSearchParams(source.slice(1)),area=q.get('area'),chapter=q.get('chapter');
+  const q=new URLSearchParams(source.slice(1)),area=q.get('area'),chapter=q.has('chapter')?chapterNumber(q.get('chapter')):null;
   lookup.hidden=false;query.value='';count.hidden=true;matches.replaceChildren();
   first=-1;offer=false;
   start.hidden=true;el('article').hidden=true;
@@ -80,9 +80,9 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
   trips.forEach(([name],i)=>pick.add(new Option(name,String(i))));
   if(!source||area==='yucatan'){
    first=wolf;start.textContent='等待时先读黑狼东征　›';
-  }else if(chapter){
+  }else if(chapter!=null){
    // Only explicitly named chapters, not broad ranges or background clues.
-   if(ordinal(chapter)<0)return;
+   if(chapter<1||chapter>{{version}})return;
    positions=trips.map(([,stops,turn])=>{
     const ranks=stops.map(([,ch],i)=>chapterRank(ch,+chapter,turn,i));
     return ranks.includes(0)?ranks.indexOf(0):ranks.indexOf(1);
@@ -93,7 +93,7 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
   }else{
    first=ordinal(q.get('route'));
    if(area||q.has('district')||q.has('landmark')||!trips[first])return;
-   const i=ordinal(q.get('stop')),stop=trips[first][1][i];
+   const i=currentStop(first,ordinal(q.get('stop')),q.get('edition')),stop=trips[first][1][i];
    if(q.has('stop')&&!stop)return;
    positions[first]=i;
    start.textContent=trips[first][0]+'\n'+(stop?'预读第 '+(i+1)+' 站 · '+stop[0]:'从第一站预读')+'　›';
@@ -108,7 +108,7 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
   el('.step-ch').textContent='第 '+stops[i][1]+' 章';
   el('p').textContent=stops[i][2];el('footer small').textContent=(i+1)+' / '+stops.length;
   const flags=r===first&&layers!=null?layers:r===wolf?'clans':'';
-  history.replaceState(null,'','#route='+(r+1)+'&stop='+(i+1)+(flags?'&layers='+encodeURIComponent(flags):''));
+  history.replaceState(null,'','#route='+(r+1)+'&stop='+(i+1)+(revisedTrip(r)?'&edition=3':'')+(flags?'&layers='+encodeURIComponent(flags):''));
  }
  function choose(r,at=Math.max(0,positions[r])){
   pick.value=String(r);select.replaceChildren();
@@ -126,7 +126,7 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
   }
   lookup.hidden=start.hidden=true;el('article').hidden=false;choose(r,at);
  }
- // This early index contains only the 290 visits already needed for reading.
+ // This early index contains only the visits already needed for reading.
  // Use text nodes so an unfinished query is never interpreted as markup.
  function findVisits(){
   const text=query.value.trim().normalize('NFKC'),n=chapterNumber(text);

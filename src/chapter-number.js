@@ -1,5 +1,5 @@
 function chapterNumber(str){
- let s=str.normalize('NFKC').replace(/\s/g,'').replace(/^(第|#)/,'').replace(/[章回]$/,'');
+ let s=str.normalize('NFKC').replace(/\s/g,'').replace(/^(第|#)/,'').replace(/^([\d,零〇一二两三四五六七八九十百千]+)[章回].*$/,'$1');
  if(/^\d{1,2},\d{3}$/.test(s))s=s.replace(',','');
  if(/^\d{1,5}$/.test(s))return +s;
  if(!/^[零〇一二两三四五六七八九十百千]+$/.test(s))return -1;
@@ -19,4 +19,16 @@ function chapterRank(text,n,turn,i){
   if(a<=n&&n<=b)best=Math.min(best,a===b?1:2);
  }
  return best<3&&n===835&&turn!=null&&i===turn+1?0:best;
+}
+
+// Preserve pre-1.5 links and local saves after restoring calls at Nassau,
+// Faial, Samaná, Borikén, the Orinoco, Otoro and Nexpa.
+function revisedTrip(r){return r===7||r===8||r===17||r===18}
+function currentStop(r,j,edition){
+ if(+edition>=3||j<0||!Number.isInteger(j))return j;
+ if(r===17&&j>=1&&j<=4)return j+1;
+ if(r===18&&j>=5&&j<=7)return j+1;
+ if(r===7&&j>=8&&j<=9)return j===8?9:11;
+ if(r===8&&j<18)return j+(j<9?1:j===9?2:4);
+ return j;
 }

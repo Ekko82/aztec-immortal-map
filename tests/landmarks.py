@@ -45,7 +45,8 @@ def run(br,phone):
             if f.get('basin'):
                 tap(p,'#drawer [data-do=lakeShape]')
                 title=p.locator('#depthName').inner_text()
-                assert f['name'] in title and '米' not in title and '岸距示意' in p.locator('#depthNote').inner_text(),(key,title)
+                expected='水面出现频率' if key in ('lake-poyang','lake-dongting') else '岸距示意'
+                assert f['name'] in title and '米' not in title and expected in p.locator('#depthNote').inner_text(),(key,title)
                 result=tap(p,'#depthBox [data-do=endDepth]')
                 assert result['pane']=='landmark' and result['states']['landmark']==key
         # Turn the reference text off without removing any of the story names.

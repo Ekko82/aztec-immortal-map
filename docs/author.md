@@ -83,7 +83,7 @@
 
 ### 一次东探，三处读图入口
 
-[第 28 条路线](https://ekko82.github.io/aztec-immortal-map/#route=28)从出发、过玛雅海岸到渡海返航，共 36 站。第 681–685 章与作者图帮助区分西长羽岛链末端的冲滩处和东侧鳞片大岛上的泰诺村。两者分处水道两岸，冲滩处作近岸参照，村庄仍用原第 18 站，之后的站号和读者进度保持不变。
+[第 28 条路线](https://ekko82.github.io/aztec-immortal-map/#route=28)从出发、过玛雅海岸到渡海返航，共 37 站。第 681–685 章与作者图帮助区分西长羽岛链末端的冲滩处和东侧鳞片大岛上的泰诺村。两者分处水道两岸，冲滩处作近岸参照，村庄仍用第 18 站，第 37 站回到金湾城。旧链接仍指向原来的停靠点。
 
 鳞片大岛以[青年岛及卡纳雷奥斯群岛](https://www.cuba.travel/destinos/isla-de-la-juventud/geografia)作参照。岛西侧小岛群参考 [NGA 加勒比海航路指南第 147 卷第 5.40 节](https://msi.nga.mil/api/publications/download?key=16694491%2FSFH00000%2FPub147bk.pdf&type=view#page=89)所载 Cayos los Indios。今镇 [La Demajagua](https://www.geonames.org/3554352/la-demajagua.html)在内陆，仅用于辨识方向。具体冲滩小岛、古村和航迹仍属推定。
 

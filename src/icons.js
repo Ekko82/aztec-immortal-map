@@ -47,7 +47,7 @@ for(const el of all('[data-icon]')){
 const ico=(type,title,attr)=>'<button class="icon smallIcon" title="'+title+'" aria-label="'+title+'" '+attr+'>'+icon(type)+'</button>';
 const action=(key,type,t,cl='soft',other='')=>'<button class="'+cl+' smallAction" data-do="'+key+'" '+other+'>'+icon(type)+t+'</button>';
 const row=(attr,glyph,txt,sub='',tone='',cls='')=>'<button '+attr+' class="item '+cls+'"><span class="dotIcon '+tone+'">'+icon(glyph)+'</span><span><b>'+esc(txt)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+icon('right')+'</button>';
-const head=(t,sub='',extra='')=>'<div class="panelTop"><div><h1>'+esc(t)+'</h1>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+extra+ico('close','关闭面板','data-do="close"')+'</div>';
+const head=(t,sub='',extra='',tools='')=>'<div class="panelTop"><div><h1>'+esc(t)+'</h1>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+extra+ico('close','关闭面板','data-do="close"')+tools+'</div>';
 const ext=(href,text)=>'<a href="'+esc(href)+'" rel="noreferrer noopener" target="_blank">'+esc(text)+'</a>';
 const chip=(t,attr,on=false)=>'<button class="token" '+attr+' aria-pressed="'+on+'">'+esc(t)+'</button>';
 const pad2=k=>String(k).padStart(2,'0');

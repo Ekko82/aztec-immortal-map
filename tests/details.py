@@ -27,7 +27,7 @@ def check_search(page):
                        ('月母部', 22), ('月母大部落', 22)]:
         query(term, f'[data-route="27"][data-start="{stop-1}"]')
     query('Trinidad', '[data-spot="152"]', '[data-spot="276"]',
-          '[data-route="27"][data-start="18"]', '[data-route="8"][data-start="1"]')
+          '[data-route="27"][data-start="18"]', '[data-route="8"][data-start="2"]')
     query('奇米村', '[data-spot="477"]', '[data-figure="trade"]')
     query('679', '[data-spot="477"]', '[data-spot="7"]', '[data-spot="14"]')
     for i, caption in [(7, '约雷姆部'), (9, '托尔潘部'), (14, '约梅部')]:
@@ -43,7 +43,9 @@ def check_search(page):
     query('荒谷城', '[data-spot="69"]', '[data-figure="crow"]')
     query('第 1201 章', '.inset h2', '[data-figure="cuba"]')
     hits = page.locator('#drawer [data-spot]').evaluate_all('els=>els.map(b=>+b.dataset.spot)')
-    assert set(hits) == {153,154,158,271,297,424,429,434,438,440,443}
+    # The 11 trading contacts and the island named as 古巴热土 in the chapter.
+    assert set(hits) == {59,153,154,158,271,297,424,429,434,438,440,443}
+    assert '古巴热土' in page.locator('#drawer [data-spot="59"]').inner_text()
     assert not page.locator('#drawer [data-visit],#drawer [data-start]').count()
     assert progress(enter(page, '东海探索')) == (27, -1, -1)
 

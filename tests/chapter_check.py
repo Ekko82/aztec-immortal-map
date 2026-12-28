@@ -28,7 +28,8 @@ def chapter(p, n, web=False):
 def check_chapters(p, web):
     # These anchor visits must survive additional places or clues in a chapter.
     for n, route, stops in [(835, 27, range(22,30)), (1439, 28, [1,9,10,11]),
-                            (1132, 28, [0,1,3]), (1791, None, []), (1792, None, []), (1793, None, []), (1794, None, []), (1795, None, [])]:
+                            (1132, 28, [0,1,3]), (1791, None, []), (1792, None, []), (1793, None, []), (1794, None, []), (1795, None, []), (1796, None, []),
+                            (1797, None, []), (1798, None, [])]:
         chapter(p, n, web)
         found = p.locator('.chapterStops [data-visit]').evaluate_all('xs=>xs.map(x=>x.dataset.visit)')
         assert all(f'{route},{i}' in found for i in stops), (n, found)
@@ -46,15 +47,125 @@ def check_chapters(p, web):
             assert progress(tap(p, '.chapterStops [data-visit="28,11"]')) == (28,11,307)
         elif n == 1132:
             assert p.locator('#drawer .inset h2').count() >= 2
-        elif n == STORY['version']:
+        elif n in (1795,1796,1797):
+            if n in (1795,1796):
+                assert '暂不落点' in p.locator('#drawer').inner_text()
+            assert not p.locator('#drawer [data-spot], #drawer [data-chapter-map]').count()
+        elif n == 1798:
+            assert '铁岭' in p.locator('#drawer').inner_text()
+            assert p.locator('#drawer [data-spot="260"]').count()
+        if n == STORY['version']:
             assert p.locator('.chapterNav button').last.is_disabled()
-            assert '暂不落点' in p.locator('#drawer').inner_text()
-            assert p.locator('#drawer [data-spot]').count()==0
     prev = int(p.locator('.chapterNav button').first.get_attribute('data-chapter'))
     tap(p, '.chapterNav button')
-    assert prev == 1794 and p.locator('.chapterNav [data-chapter="1795"]').count()
-    tap(p, '.chapterNav [data-chapter="1795"]')
-    assert p.locator('#search').input_value() == '第 1795 章'
+    latest = STORY['version']
+    assert prev == latest - 1
+    tap(p, f'.chapterNav [data-chapter="{latest}"]')
+    assert p.locator('#search').input_value() == f'第 {latest} 章'
+
+
+def index_check(p):
+    """Compare all search panels to the source, including gaps and repeated stops."""
+    from collections import defaultdict
+    import re
+
+    def numbers(text):
+        for a, b in re.findall(r'(\d+)(?:[-–](\d+))?', text or ''):
+            yield from range(int(a), int(b or a)+1)
+
+    routes, places = STORY['routes'], STORY['P']
+    covered, sites, visits = set(), defaultdict(set), defaultdict(set)
+    for a, b, _, _, ids, *_ in STORY['clues']:
+        for n in range(a, b+1):
+            covered.add(n)
+            sites[n].update(ids)
+    for place in places:
+        for n in numbers(place['n']):
+            covered.add(n)
+            sites[n].add(place['index'])
+    for i, trip in enumerate(routes):
+        covered.update(numbers(trip['chapters']))
+        for j, (at, episode) in enumerate(zip(trip['pts'], trip['episodes'], strict=True)):
+            for n in numbers(episode[0]):
+                covered.add(n)
+                visits[n].add(f'{i},{j}')
+                sites[n].add(at)
+    regions = json.loads((ROOT/'data/territories.json').read_bytes())
+    for row in regions['features']:
+        covered.update(numbers(row.get('chapters')))
+    hints = defaultdict(set)
+    for key, text in json.loads((ROOT/'data/mentions.json').read_bytes()).items():
+        for n in numbers(text):
+            covered.add(n)
+            if key.isdecimal():hints[n].add(int(key))
+    for n, ids in hints.items():
+        if not sites[n]:sites[n].update(ids)
+    for row in json.loads((ROOT/'data/gazetteer.json').read_bytes()):
+        covered.update(numbers(row['chapters']))
+    frames = {}
+    for a, b, primary, mode in json.loads((ROOT/'data/reading.json').read_bytes())['frames']:
+        assert len(set(primary)) == len(primary) > 0 and mode in (0,1,2)
+        assert all(0 <= i < len(places) for i in primary)
+        for n in range(a,b+1):
+            assert n in covered and n not in frames
+            frames[n] = set(primary)
+    for n,pin in [(98,36),(235,35),(368,60),(634,49),(927,48),(1035,211),
+                  (1042,211),(1047,211),(1059,211),(1442,284),(1495,228),(1660,13),
+                  (652,143),(653,54),(1114,202),(1254,212),(1288,160),
+                  (1475,479),(1476,480),(1696,262),(1798,260)]:
+        assert pin in frames[n]
+    for n,pin in [(1042,31),(1047,88),(1059,663)]:
+        assert pin in hints[n] and pin not in frames[n]
+    last = STORY['version']
+    assert all(0 < n <= last for n in covered)
+    ordered = sorted(covered)
+    # Click each map in the live UI. A synchronous batch tests the generated
+    # links without fetching tiles for intermediate views between two frames.
+    script = """([lo,hi])=>{
+      const input=document.querySelector('#search'), drawer=document.querySelector('#drawer');
+      const one=q=>drawer.querySelector(q), all=q=>[...drawer.querySelectorAll(q)];
+      const checked=[];
+      for(let n=lo;n<=hi;n++){
+        input.value='第 '+n+' 章';input.dispatchEvent(new Event('input',{bubbles:true}));
+        if(one('h1').textContent!==input.value)throw Error('chapter '+n);
+        const nav=all('.chapterNav button').filter(e=>!e.dataset.do);
+        const refs=all('[data-visit]').map(e=>e.dataset.visit);
+        for(const b of all('[data-route][data-start]'))refs.push(b.dataset.route+','+b.dataset.start);
+        const data=[!one('.empty'),nav.map(e=>+e.dataset.chapter||0),refs,[],[]];
+        const link=one('[data-chapter-map]');
+        const near={552:551,790:787,791:788,1133:1132}[n];
+        if(near){
+          const choices=all('.chapterParts [data-figure]').map(b=>b.dataset.figure);
+          if(!one('.empty')||link||choices.join()!==[1,2].map(j=>'chapter-'+near+'-'+j).join())
+            throw Error('skipped chapter '+n+' '+choices.join());
+        }
+        if(link){
+          if(+link.dataset.chapterMap!==n)throw Error('wrong map '+n);
+          link.click();
+          if(drawer.dataset.pane!=='figure')throw Error('no map '+n);
+          data[3]=all('.chapterPoints [data-spot]').map(e=>+e.dataset.spot);
+          data[4]=all('.chapterAside [data-spot]').map(e=>+e.dataset.spot);
+        }
+        checked.push(data);
+      }
+      return checked;
+    }"""
+    mapped = 0
+    for start in range(1, last+1, 100):
+        result = p.evaluate(script, [start, min(last, start+99)])
+        for n, (record, nav, stops, ids, related) in enumerate(result, start):
+            assert record == (n in covered), (n, record)
+            assert nav == [next((i for i in reversed(ordered) if i<n), 0),
+                           next((i for i in ordered if i>n), 0)], (n,nav)
+            assert set(stops) == visits[n], (n,stops,visits[n])
+            visible = {i for i in frames.get(n,sites[n]) if not places[i].get('modern')}
+            assert set(ids) == visible and len(ids) == len(visible), (n,ids,visible)
+            if ids:assert set(related)==(hints[n]|sites[n])-visible and len(set(related))==len(related),(n,related)
+            mapped += bool(ids)
+    ready(p)
+    print(last, 'chapters checked,', len(covered), 'indexed,', mapped, 'maps,',
+          sum(map(len,visits.values())), 'chapter/stop matches')
+
 
 def check_visits(p):
     chapter(p, 1184)
@@ -76,10 +187,12 @@ def check_visits(p):
         s = tap(p, f'.chapterStops [data-visit="28,{visit[1]}"]')
         assert progress(s) == visit, progress(s)
 
-def check_legacy(p):
-    # Model a v1790 save in this origin. The older key must remain untouched.
-    key = 'aztec-reader-1790'
-    old = json.dumps(dict(ready(p)['states'], version=1790))
+def check_legacy(p, version):
+    # Import the newest available save and leave older keys untouched.
+    key = f'aztec-reader-{version}'
+    current = 'aztec-reader-' + str(STORY['version'])
+    p.evaluate('k=>localStorage.removeItem(k)', current)
+    old = json.dumps(dict(ready(p)['states'], version=version))
     p.evaluate('([k,v])=>localStorage.setItem(k,v)', [key,old])
     assert progress(tap(p, '#travel [data-do=next]'))[:2] == (28,7)
     tap(p, '#share')
@@ -87,11 +200,12 @@ def check_legacy(p):
     tap(p, '#share')
     tap(p, '#drawer [data-do=save]')
     assert p.evaluate('k=>localStorage.getItem(k)', key) == old
-    assert p.evaluate('k=>!!localStorage.getItem(k)', 'aztec-reader-' + str(STORY['version']))
+    assert p.evaluate('k=>!!localStorage.getItem(k)', current)
+    tap(p, '#drawer [data-do=close]')
 
 def run():
     routes = STORY['routes']
-    assert (len(STORY['P']),len(routes),sum(len(r['pts']) for r in routes)) == (478,29,290)
+    assert len(STORY['P']) >= 656 and len(routes)==29 and sum(len(r['pts']) for r in routes)==306
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv('CHANNEL') or None, headless=True,
                                      args=['--disable-background-networking','--no-first-run'])
@@ -106,11 +220,13 @@ def run():
                 clip = 'undefined' if web else '{writeText:async v=>window.copied=v}'
                 ctx.add_init_script("window.__atlasProbe=f=>window.readAtlas=f;"
                                     "Object.defineProperty(navigator,'clipboard',{value:" + clip + "})")
-                p = open_map(ctx, WEB+'#chapter=835' if web else FILE, 360 if web else 320, 720)
+                p = open_map(ctx, WEB if web else FILE, 360 if web else 320, 720)
                 assert ready(p)['states']['version'] == STORY['version']
+                index_check(p)
                 check_chapters(p, web)
                 check_visits(p)
-                check_legacy(p)
+                check_legacy(p, 1790)
+                check_legacy(p, STORY['version'] - 1)
                 ctx.close()
                 print('PASS', STORY['version'], 'web' if web else 'offline', 'chapters, visits and legacy save')
         finally:

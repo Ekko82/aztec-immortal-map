@@ -43,6 +43,8 @@ def verify(br,phone):
                 assert p.locator(selector).inner_text()==NAMES[key]['name']
                 card=tap(p,selector)
                 assert card['states']['landmark']==key
+                if not (card['modern'] and spot.get('ancient')):
+                    assert drawer.locator(f'button[data-spot="{idx}"]').count(), (idx,key)
                 if idx==195:
                     card=tap(p,'#drawer [data-do=traceRiver]')
                     full_extent(card,key)
@@ -55,7 +57,8 @@ def verify(br,phone):
                 check_view(initial,back)
                 checked+=1
         print('Checked',checked,'links from places to landmarks and back',flush=True)
-        assert checked==41
+        expected=sum(len(p['landmarks'])-1 for p in SITES if p.get('landmarks'))
+        assert checked==expected and checked>=51
         tap(p,'#travel [data-do=resume]')
         for key,data in REACHES.items():
             name=NAMES[key]

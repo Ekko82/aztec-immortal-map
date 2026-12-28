@@ -2,6 +2,8 @@
 import os,sys,threading,contextlib,time,functools,json
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from pathlib import Path
+from hashlib import sha256
+import re
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 QA=ROOT/'qa'
@@ -26,6 +28,19 @@ def ready(page,timeout=60000):
     state=page.evaluate('readAtlas()')
     assert not state['failures'],state['failures'][:5]
     return state
+def blocks(path):
+    # The web index refers to mesh and river keys by their ordinal in two
+    # arrays. Exercise the real JS expansion and match every portable block.
+    tag=re.compile(rb'<script type="application/octet-stream" id="([^"]+)">([^<]+)')
+    result={}
+    with path.open('rb') as src:
+        for line in src:
+            for key,body in tag.findall(line):
+                assert key not in result,key
+                result[key]=sha256(body).digest()
+    assert result
+    return result
+
 def test(engine,web,compact,quick=False):
     engine_name='webkit' if compact else 'chromium'
     errors=[]
@@ -99,7 +114,10 @@ def test(engine,web,compact,quick=False):
                 page.locator('[data-do=html]').click()
             local=QA/'saved.html'
             dl.value.save_as(local)
-            print('web backup',local.stat().st_size,flush=True)
+            backup=blocks(local)
+            original=blocks(ROOT/'dist/aztec-immortal-map.html')
+            assert original==backup, [k for k in set(original)|set(backup) if original.get(k)!=backup.get(k)][:15]
+            print('web backup',local.stat().st_size,len(backup),'matched data blocks',flush=True)
             urls.clear()
             ctx.set_offline(True)
             page.goto(local.as_uri(),timeout=40000)

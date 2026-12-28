@@ -12,6 +12,19 @@
 
 再分发改绘数据时，请保留作者、版本、许可及免责说明，标明所做修改与日期，并按原许可提供相应的可编辑资料及处理方法。混合图层中的独立数据仍适用各自条款。
 
+### 2026-12-28 远洋岸线和崇明岛
+
+本次仍使用上述 GSHHG 2.3.6 和相同许可。沿好望角等远洋航线，从全分辨率一级陆地环找回相邻已知点之间的弯曲岸线。改动 126 个近景分块，保留 5° 分块的边线和已用 ESA WorldCover 校正的局部岸线。马六甲等校正区不从另一来源重复添加同一岛屿。详见[海岸处理](../tools/far_shores.py)、[校验](../tools/check_far_shores.py)和[局部窗口](../tools/coast_windows.py)。
+
+概览图从详细岸线取段、简化后接回原有岸线，共用 [43 个接合记录](../data/overview-ties.json)，含洛佩斯角与里窝那。另按近景轮廓[补齐崇明岛](../tools/chongming.py)剩余岛岸，给[南北两支水面](waterways.md)留出通道。可用 `python tools/check_chongming.py` 从已打包资料检查。原始 GSHHG 与新增的现代测绘海岸只作方位参照。
+
+按上述版本重建远洋岸段时，需要在已做[概览拼接](../tools/overview_coasts.py)、尚未应用本次远洋改绘的工作副本上运行。以下两步使用原始数据包，需 NumPy、SciPy 和 Shapely 2.1 或更高版本。日常构建可直接用仓库内的分块。
+
+```sh
+python tools/far_shores.py basemap_data_hires-2.0.0-py3-none-any.whl work/far-shore
+python tools/check_far_shores.py work/far-shore --wheel basemap_data_hires-2.0.0-py3-none-any.whl
+```
+
 ### 2026-12-27 湖面修订
 
 读者版 1.1 去除了与苏必利尔湖和休伦湖主轮廓重叠的四个湖湾外环，以及五个重复的岛屿内环。白鱼湾、萨吉诺湾、北水道与乔治亚湾仍在主湖中，岛屿沿用主湖内环。旧图中重复的同一片水面经奇偶填充有时会显示为陆地。现代地理对照另保留索利斯水库较细的一份轮廓。

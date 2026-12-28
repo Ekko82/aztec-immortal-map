@@ -60,6 +60,12 @@ def check(story, nav, guides):
                 raise ValueError(f'Route {i}: invalid retrace')
             n = overlap.get('points', len(parts[first]))
             a, b = parts[first], parts[back]
+            if 'stopover' in overlap and parts[overlap['stopover']] != a+b[1:]:
+                raise ValueError(f'Route {i}: stopover geometry mismatch')
+            if overlap.get('forward'):
+                if a[:len(b)] != b:
+                    raise ValueError(f'Route {i}: inconsistent forward replay')
+                continue
             if not (2 <= n <= min(len(a), len(b))) or a[-n:] != b[:n][::-1] or (
                     'points' not in overlap and len(a) != len(b)):
                 raise ValueError(f'Route {i}: diverging paths in retrace {first}/{back}')
@@ -179,6 +185,10 @@ def rebuild(story, nav, guides, na, sword):
         routes[i]['access'] = access
         splice(i, path)
     guides['roads'][-1] = routes[25]['path'][0]
+    # At Tongjiang the old topology takes a narrow floodplain meander.
+    # Follow the observed confluence carried by the corrected river pack.
+    from tongjiang import amend_guide
+    amend_guide(story, guides)
 
     # Approximate the portage from the upper river to the lake by about
     # 15 km straight-line distance. The two catchments have no water link.
@@ -212,10 +222,11 @@ def rebuild(story, nav, guides, na, sword):
     ]
     channel = section(panuco, panuco.length, at(panuco, 133))
     p[19] = tampico + channel[channel.index([-97.81292, 22.25181]):] + [133]
+    p[25] = p[5].copy()
     for a, b in [(17, 14), (20, 19), (22, 5)]:
         p[a] = p[b][::-1]
     route = routes[27]
-    for i in (1, 3, 5, 22):
+    for i in (1, 3, 5, 22, 25):
         route['path'][i] = [pin(points, k) if isinstance(k, int) else k for k in p[i]]
     # Keep stop 401 in the itinerary. Its label lies on a spit, so the
     # two sea legs join the river at its first mapped network vertex.

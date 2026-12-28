@@ -1,6 +1,4 @@
 // The selection, reader progress and active route are intentionally separate.
-const normalize=t=>String(t||'').normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\s·()（）\-_、，.,/']/g,'');
-const spans=txt=>(txt?.match(/\d+(?:[-–]\d+)?/g)||[]).map(s=>s.split(/[-–]/).map(Number));
 // Aliases also contain people, events and broad regions. Use location
 // names as station keys and leave the other terms in full-text search.
 function stationKeys(p){
@@ -15,6 +13,7 @@ function stationKeys(p){
 }
 const pSearch=P.map(p=>({
  keys:stationKeys(p),
+ forms:new Set((D.reading.aliases[p.index]||[]).map(([name])=>normalize(name))),
  direct:[p.ref,p.v,p.label,p.summit?.modern,p.modern?p.t.replace(/（今）$/,''):'',...(p.stationNames||[])].filter(Boolean).map(normalize),
  name:normalize(p.t),aliases:normalize([p.aliases,p.label,p.ref,p.v,p.summit?.section,p.summit?.origin,p.summit?'山峰 北美山峰 北方神山':''].join(' ')),
  more:normalize(p.group+' '+p.info+' '+p.geo),
@@ -29,6 +28,10 @@ function spotRow(p,extra=''){
 const eastVoyage=routes.findIndex(r=>r.series==='东海探索');
 const wolfVoyage=routes.findIndex(r=>r.series==='黑狼东征玛雅');
 const visitTitle=(r,i)=>r.turn==null?r.episodes?.[i]?.[2]||'':i<r.turn?'去程':i===r.turn?'折返':'返航';
+function visitCaption(r,i){
+ const name=P[r.pts[i]].t,t=visitTitle(r,i);
+ return !t||name.includes(t)?name:t.includes(name)?t:t+' · '+name;
+}
 function visitIndex(r,id,prefer=leg,calls){
  if(!r)return -1;
  const visits=calls??r.pts.flatMap((x,j)=>x===id?[j]:[]);
@@ -61,7 +64,7 @@ const routeSpans=routes.map(r=>[...spans(r.chapters),...(r.episodes||[]).flatMap
 // Include visits and region cards in the chapter index. Chapter lists may
 // be non-contiguous, and two calls at one port can have different accounts.
 const indexedChapters=(()=>{
- const hits=new Set();
+ const hits=new Set([...mentioned.keys(),...termChapters.keys()]);
  for(const [a,b=a] of [...D.clues,...pSearch.flatMap(p=>p.chapters),...routeSpans.flat(),
                          ...D.territories.features.flatMap(f=>spans(f.chapters))]){
   for(let n=Math.max(1,a);n<=Math.min(b,D.version);n++)hits.add(n);
@@ -100,10 +103,10 @@ const areaRow=k=>row('data-area="'+k+'"','map',areas[k][0],areas[k][4],'teal');
 const rowGroup=(text,body)=>body?'<div class="group">'+esc(text)+'</div><div class="list">'+body+'</div>':'';
 let family=-1, searchLimit=40;
 function clueBox(q){
- const [a,b,title,info,ids,basis,guide]=q;
+ const [a,b,title,info,ids,basis,guide,terms=[]]=q;
  const map=guide&&figures.get(guide[0]);
  const link=map?chip(guide[2],figureLink(map,guide[1])+roadFocus(guide[3])):'';
- return '<div class="inset divider"><div class="suptitle">第 '+a+(a!==b?'–'+b:'')+' 章 · '+esc(basis)+'</div><h2>'+esc(title)+'</h2><p class="intro">'+esc(info)+'</p><div class="wrap" style="margin-top:9px">'+link+ids.map(id=>chip(map?figureNames(map,id):P[id].t,'data-spot="'+id+'"')).join('')+'</div></div>';
+ return '<div class="inset divider"><div class="suptitle">第 '+a+(a!==b?'–'+b:'')+' 章 · '+esc(basis)+(pane==='search'&&chapterNumber(input.value)>0?'':'<button class="chapterRef" data-chapter="'+a+'">查本章</button>')+'</div><h2>'+esc(title)+'</h2><p class="intro">'+esc(info)+'</p><div class="wrap" style="margin-top:9px">'+link+ids.map(id=>chip(map?figureNames(map,id):P[id].t,'data-spot="'+id+'"')).join('')+terms.map(k=>termChip(gazetteer.get(k))).join('')+'</div></div>';
 }
 function matchedRoute(id,n,q){
  const r=routes[id];
@@ -137,16 +140,46 @@ function summitList(){
   rowGroup('西渡见闻 · 由东向西',list('北航神山'))+
   rowGroup('早期北上 · 加州至俄勒冈',list('北上沿岸'))+rowGroup('内陆探访 · 加州北部',list('内陆探访'));
 }
+const clueWords=D.clues.map(c=>normalize(c[2]+c[3]));
+// Move within long result lists. Keep all homonyms, story and map links visible.
+const resultSections=[
+ ['地点','.item[data-spot]'],['方位','.termRow'],['路线','.item[data-route]'],
+ ['政区与族群','.fieldRow'],['地貌','.item[data-landmark]'],['地区','.item[data-area]'],
+ ['线索','.chapterRef'],['作者图','.item[data-figure]:not(.termRow):not(.horseRow),.item[data-open="figures"]']
+];
+function resultLinks(lengths){
+ const entries=lengths.flatMap((n,i)=>n?['<button data-result-jump="'+i+'">'+resultSections[i][0]+(i<7?' <small>'+n+'</small>':'')+'</button>']:[]);
+ return entries.length>1?'<nav class="findBar" aria-label="跳到搜索结果分组">'+entries.join('')+'</nav>':'';
+}
+function jumpResults(button){
+ const first=drawer.querySelector(resultSections[+button.dataset.resultJump][1]);
+ if(!first)return;
+ const label=first.closest('.list')?.previousElementSibling||first.closest('.inset')||first;
+ const head=drawer.querySelector('.panelTop');
+ input.blur();
+ drawer.scrollTop+=label.getBoundingClientRect().top-head.getBoundingClientRect().bottom;
+ first.focus({preventScroll:true});
+ for(const b of all('[data-result-jump]',head))b.classList.toggle('current',b===button);
+}
 function results(){
  const str=input.value.trim(),q=normalize(str),n=chapterNumber(str);
+ if(['年表','剧情年表','时间线','小说年表','按年份'].includes(q))return chronology(routeYear);
+ const year=/^(\d{4})年$/.exec(q);
+ if(year){
+  const y=Number(year[1]);
+  if(timelineYears.includes(y)){routeYear=y;return chronology(y)}
+  return head('剧情年表','目前选录 '+timelineYears[0]+'–'+timelineYears.at(-1)+' 年')+
+   '<div class="list">'+row('data-annual="'+routeYear+'"','book','浏览年表','按小说中的年份查看同期行程')+
+   (y>0&&y<=D.version?row('data-chapter="'+y+'"','book','查看第 '+y+' 章','查章节时可以直接输入数字'):'')+'</div>';
+ }
  if(['北航神山','北美山峰','北方神山','北航群峰','北美神山'].includes(q))return summitList();
- if(!q)return head('查找地点',P.length+' 处地点 · 可按地名、人物、路线或章号查找')+
+ if(!q)return head('查找地点',P.length+' 处地图标记 · '+gazetteer.size+' 条方位索引')+
   (recentChapter?row('data-chapter="'+recentChapter+'"','book','回到第 '+recentChapter+' 章','本次浏览的章节线索','violet'):'')+
   (bookmarks.length?bookmarksLink():'')+
   (recent.length?'<div class="recent"><h3>最近浏览</h3><div class="wrap">'+recent.map(id=>chip(P[id].t,'data-spot="'+id+'"')).join('')+'</div></div>':'')+
-  '<div class="inset stack"><h3>快速查找</h3><div class="wrap">'+['特斯科科湖','钦聪灿','河口要塞','佩滕低地','东海探索','北航神山','鲸港','开原卫','第 '+D.version+' 章','西征'].map(s=>chip(s,'data-query="'+s+'"')).join('')+'</div><p class="muted">例如 Pátzcuaro、特诺奇提特兰、第 245 章。章节索引只收录能关联的地点与情节。</p></div>'+
+  '<div class="inset stack"><h3>快速查找</h3><div class="wrap">'+['特斯科科湖','钦聪灿','河口要塞','佩滕低地','东海探索','北航神山','祖瓦罗买马','满泾卫','开原卫','剧情年表','第 '+D.version+' 章','西征'].map(s=>chip(s,'data-query="'+s+'"')).join('')+'</div><p class="muted">例如 Pátzcuaro、特诺奇提特兰、第 245 章。章节索引只收录能关联的地点与情节。</p></div>'+
   rowGroup('最新线索',D.clues.slice(-3).reverse().map(c=>row('data-query="'+c[0]+'"','book','第 '+c[0]+' 章 · '+c[2],c[5],'ocean')).join(''))+
-  rowGroup('地图索引',row('data-open="catalog"','grid','全部地点',P.length+' 处，按类型浏览')+row('data-open="regions"','globe','快速跳转'));
+  rowGroup('地图索引',row('data-open="catalog"','grid','全部地点',P.length+' 处，按类型浏览')+termIndexRow()+row('data-open="regions"','globe','快速跳转'));
  let items=[],rs=[],as=[],cs=[];
  if(n>=0){
   rs=routeSpans.flatMap((ranges,i)=>ranges.some(([a,b=a])=>n>=a&&n<=b)?[i]:[]);
@@ -160,7 +193,7 @@ function results(){
   const score=p=>{
    const f=pSearch[p.index];
    if(q===f.name)return 0;
-   if(f.direct.includes(q))return 1;
+   if(f.direct.includes(q)||f.forms.has(q))return 1;
    if(f.keys.has(q))return 2;
    if(f.name.startsWith(q))return 3;
    if(f.name.includes(q))return 4;
@@ -187,38 +220,68 @@ function results(){
    k==='detroit'?' Detroit River Lake St Clair 圣克莱尔湖 底特律水道':
    k==='lawrence'?' St Lawrence River Saint Laurent 圣劳伦斯水道':
    k==='mississippi'?' Mississippi 密西西比河口 密西比河 密西西比河三角洲 新奥尔良':'')).includes(q));
-  cs=D.clues.filter(c=>normalize(c[2]+c[3]).includes(q)).slice(0,5);
+  cs=D.clues.filter((c,i)=>clueWords[i].includes(q)).reverse().slice(0,5);
  }
+ const terms=nameHits(q,n),horse=n<0&&horseQuery.has(q);
+ const seen=new Set(items.map(p=>p.index));
+ const mentions=n>0?[...(mentioned.get(n)||[])].filter(i=>!seen.has(i)).map(i=>P[i]):[];
  const fields=fieldMatches(q,n);
  const names=n>=0?[]:D.landmarks.filter(f=>[f.name,f.en,f.aliases].some(s=>normalize(s).includes(q)));
+ const exactLandmark=f=>normalize(f.name)===q||normalize(f.en)===q;
+ if(names.length>1)names.sort((a,b)=>Number(exactLandmark(b))-Number(exactLandmark(a)));
  const refs=rowGroup('山川与岛屿 · 现代参照',names.map(landmarkRow).join(''));
- const exact=names.some(f=>normalize(f.name)===q||normalize(f.en)===q);
+ const exact=names.some(exactLandmark);
  const basin=n<0?huangResults(q):'',maps=n<0?figureMatches(q):'',paving=n<0?roadResults(q):'';
- const counts=[[items,'个地点'],[names,'处地貌'],[rs,'条路线'],[as,'个地区'],[fields,'个区域'],[cs,'条线索']]
+ const counts=[[items,'个地点'],[terms,'条方位索引'],[mentions,'处另提地名'],[names,'处地貌'],[rs,'条路线'],[as,'个地区'],[fields,'个区域'],[cs,'条线索']]
   .filter(([list])=>list.length).map(([list,unit])=>list.length+' '+unit);
+ if(horse)counts.push('六段对读');
  if(paving)counts.push('王国道路');
  if(basin)counts.push('黄淮水系');
  if(maps)counts.push('作者地图对照');
- let out=head(n>=0?'第 '+n+' 章':'搜索结果',counts.join(' · '),n>0&&n<=D.version?bookmarkButton('c-'+n):'');
+ const shortcuts=n<0&&items.length+terms.length+rs.length+fields.length+names.length+cs.length>=12?
+  resultLinks([items.length,terms.length,rs.length,fields.length,names.length,as.length,cs.length,maps?1:0]):'';
+ let out=head(n>=0?'第 '+n+' 章':'搜索结果',shortcuts?'':counts.join(' · '),n>0&&n<=D.version?bookmarkButton('c-'+n):'',shortcuts);
  if(n>0&&n<=D.version){
   out+=chapterNav(n);
+  const caution=chapterCaution(n);
+  if(caution)out+='<div class="chapterNotice'+(indexedChapters.includes(n)?'':' empty')+'">'+esc(caution)+'</div>';
+  if(skippedNumbers.has(n)){
+   const near=skippedNumbers.get(n);
+   out+='<div class="group">第 '+near+' 章 · 同号两篇</div>'+chapterParts(near);
+   if(!indexedChapters.includes(n))return out;
+  }
   if(!indexedChapters.includes(n))return out+'<div class="empty">本章暂无可靠记录。<br>点上方章号可跳到前后有记录的章节。</div>';
+  out+=chapterParts(n);
+  const points=mappedSites(n);
+  if(points.length)out+='<button class="chapterMap smallAction soft" data-chapter-map="'+n+'">'+icon('map')+(chapterFrames.get(n)?.context?'在地图上辨方位 · ':'在地图上看本章 · ')+points.length+' 处</button>';
+ }else if(n>=0){
+  return out+'<div class="empty">本版章节索引为第 1 至 '+D.version+' 章。<br>'+chip('查看第 '+D.version+' 章','data-chapter="'+D.version+'"')+'</div>';
  }
+ if(horse)out+=horseRow();
+ const firstTerms=n<0&&exactName(terms[0],q);
+ const renderTerms=ts=>ts.length?rowGroup('书中地名 · 查方位',ts.slice(0,searchLimit).map(t=>termRow(t,n)).join(''))+
+    (ts.length>searchLimit?'<div class="inside">'+action('moreResults','chevron','显示更多地名','soft wide')+'</div>':''):'';
+ const topTerms=firstTerms?terms.filter(t=>exactName(t,q)):[];
+ const firstPlace=pSearch[items[0]?.index];
+ const leadWithTerm=firstTerms&&(items.length||rs.length||fields.length)&&firstPlace?.name!==q&&
+   (normalize(terms[0].name)===q||!firstPlace?.direct.includes(q));
  if(paving)out+=paving;
  if(basin)out+=basin;
  const guideFirst=maps&&(atlasQueries.has(q)||islandQueries.has(q)||D.figures.some(f=>normalize(f.title)===q));
  if(guideFirst)out+=maps;
- if(!basin&&!maps&&!fields.length&&!cs.length&&!items.length&&!as.length&&!rs.length&&!names.length)return out+'<div class="empty">'+(n>=0?'尚无本章的明确地点记录。<br>可尝试相邻章节或地名。':'没有匹配项。试试别名或较短的关键词。')+'</div>';
+ if(!horse&&!terms.length&&!mentions.length&&!paving&&!basin&&!maps&&!fields.length&&!cs.length&&!items.length&&!as.length&&!rs.length&&!names.length)return out+'<div class="empty">'+(n>=0?'尚无本章的明确地点记录。<br>可尝试相邻章节或地名。':'没有匹配项。试试别名或较短的关键词。')+'</div>';
  if(exact)out+=refs;
  const fieldResults=rowGroup('政区与族群',fields.map(fieldRow).join(''));
  // A region or journey named in the query should beat an incidental
  // mention in a place card. Keep exact place names ahead of both.
  const best=items.length?pSearch[items[0].index]:null;
- const exactPlace=n<0&&(best?.name===q||best?.direct.includes(q));
+ const exactPlace=n<0&&(best?.name===q||best?.direct.includes(q)||best?.forms.has(q));
  const area=as.find(k=>normalize(areas[k][0])===q)||
-   ({辽东:'liao',辽东地区:'liao',玛雅:'maya',五大湖:'greatlakes',加勒比:'caribbean',阿留申:'aleut'})[q];
- const areaFirst=area&&!exactPlace&&as.includes(area);
+   ({辽东:'liao',辽东地区:'liao',玛雅:'maya',尤卡坦:'yucatan',五大湖:'greatlakes',加勒比:'caribbean',阿留申:'aleut'})[q];
+ const areaFirst=area&&(!exactPlace||q==='尤卡坦')&&as.includes(area);
  if(areaFirst)out+=rowGroup('地区',areaRow(area));
+ // Keep the exact article beside a matching map, below its map action.
+ if(leadWithTerm)out+=renderTerms(topTerms);
  const fieldsFirst=n<0&&fields.length&&!exactPlace&&
    (!rs.length||fields.some(f=>normalize(f.title).includes(q)||f.aliases.split(' ').some(s=>normalize(s)===q)));
  if(fieldsFirst)out+=fieldResults;
@@ -227,8 +290,10 @@ function results(){
  const routeMatches=rowGroup('剧情路线',rs.map(i=>matchedRoute(i,n,q)).join(''));
  if(priority)out+=routeMatches;
  if(n>=0)out+=cs.map(clueBox).join('');
- if(items.length>0)out+=rowGroup(n>=0?'有章节记录的地点':'地点',items.slice(0,searchLimit).map(p=>spotRow(p)).join(''));
+ if(items.length>0)out+=rowGroup(n>=0?'有章节记录的地点':'地点',items.slice(0,searchLimit).map(p=>n>0?readingRow(p,n):spotRow(p)).join(''));
  if(items.length>searchLimit)out+='<div class="inside">'+action('moreResults','chevron','显示更多地点','soft wide')+'</div>';
+ out+=renderTerms(leadWithTerm?terms.slice(topTerms.length):terms);
+ if(mentions.length)out+=rowGroup('正文另有提及 · 含回忆与计划',mentions.map(p=>readingRow(p,n)).join(''));
  out+=(priority?'':routeMatches)+rowGroup('地区',as.filter(k=>!areaFirst||k!==area).map(areaRow).join(''));
  if(!fieldsFirst)out+=fieldResults;
  if(!exact)out+=refs;
@@ -237,7 +302,7 @@ function results(){
 }
 function menuHTML(){
  return head('阿兹特克的永生者','15 世纪末至 16 世纪初 · 读者地图')+
- '<div class="list">'+row('data-open="catalog"','grid','地点索引',P.length+' 处小说与地理标记','teal')+
+ '<div class="list">'+row('data-open="catalog"','grid','地点索引',P.length+' 处小说与地理标记','teal')+termIndexRow()+
  row('data-open="routes"','route','剧情路线',routes.length+' 条路线 · '+routes.reduce((m,r)=>m+r.pts.length,0)+' 个行程站次','ocean')+
  bookmarksLink()+atlasShelf()+roadEntry()+
  row('data-open="regions"','globe','地区总览','从米却肯湖区到辽东')+
@@ -257,18 +322,46 @@ function guideNote(r){
  const note=D.guides?.routes[routes.indexOf(r)]?.note;
  return (note?'<p class="guideNote">'+esc(note)+'</p>':'')+(r===routes[0]||r===routes[1]?mountainLink:'');
 }
+// Year is the narrative date. Plain numbers still take the reader to chapters.
+const timelineYears=Object.keys(D.chronology).map(Number);
+let routeYear=timelineYears[0];
+function chronology(year){
+ const yearBtn=(target,dir,title)=>ico(dir,title,timelineYears.includes(target)?'data-annual="'+target+'"':'disabled');
+ const entries=D.chronology[year];
+ const options=timelineYears.map(y=>'<option value="'+y+'"'+(y===year?' selected':'')+'>'+y+' 年</option>').join('');
+ const source=year<=1493?'据作者附记年表和正文选录':'据正文时间线索选录';
+ return head('剧情年表','小说时间 · '+entries.length+' 件事',chip('按地区','data-family="-1"'))+
+  '<div class="yearNav">'+yearBtn(year-1,'left','上一年')+
+  '<label class="selectWrap"><select id="routeYear" aria-label="选择故事年份">'+options+'</select>'+icon('chevron')+'</label>'+
+  yearBtn(year+1,'right','下一年')+'</div><div class="list annals">'+
+  entries.map(([month,title,k,id])=>{
+   const chapter=k==='c',place=k==='p',r=routes[k];
+   const attr=chapter?'data-figure="chapter-'+id+'"':place?'data-spot="'+id+'"':'data-visit="'+k+','+id+'"';
+   const sub=chapter?'第 '+id+' 章 · 查看方位':place?P[id].t+' · 查看地点':
+      P[r.pts[id]].t+' · '+(r.episodes[id][0]?'第 '+r.episodes[id][0]+' 章':'第 '+(id+1)+' 站');
+   return '<button class="item" '+attr+'><span class="month">'+esc(month)+'月</span><span><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></span>'+icon('right')+'</button>';
+  }).join('')+'</div><p class="yearNote">'+source+'。同月各地的事件按阅读线索并列。点站点会打开对应行程。</p>';
+}
+function changeAnnual(year,refocus=false){
+ if(!timelineYears.includes(year))return;
+ routeYear=year;
+ if(pane==='search')search(year+'年');
+ else {family=-2;panel('routes')}
+ if(refocus)$('routeYear').focus({preventScroll:true});
+}
 function routeList(){
- return head('剧情路线',routes.length+' 条路线 · 按地区浏览，线路为推绘')+
+ if(family===-2)return chronology(routeYear);
+ return head('剧情路线',routes.length+' 条路线 · 走向推绘',chip('按年份','data-annual="'+routeYear+'"'))+
  (rid>=0?'<div class="inset line">'+action('resume','route','继续当前行程')+action('endRoute','close','关闭高亮','')+'</div>':'')+
  '<div class="filters">'+['全部',...routeGroups.map(g=>g[2])].map((n,i)=>chip(n,'data-family="'+(i-1)+'"',family===i-1)).join('')+'</div>'+
- routeGroups.map(([n,ids],i)=>family===-1||family===i?rowGroup(n,ids.map(routeRow).join('')):'').join('');
+ routeGroups.map(([n,ids],i)=>family===-1||family===i?rowGroup(n,(ids.includes(2)?horseRow():'')+ids.map(routeRow).join('')):'').join('');
 }
 let kindFilter='all';
 function catalog(){
- const list=P.filter(p=>kindFilter==='all'||kindFilter==='new'&&p.index>=423||kindFilter===p.kind).sort((a,b)=>a.z-b.z);
+ const list=P.filter(p=>kindFilter==='all'||kindFilter==='new'&&p.index>=478||kindFilter===p.kind).sort((a,b)=>a.z-b.z);
  return head('地点索引',list.length+' 处 · 点击定位并查看相关章节')+
   '<div class="filters">'+Object.entries({all:['全部'],new:['本版新增'],...kindInfo}).map(([k,v])=>chip(v[0],'data-kind="'+k+'"',k===kindFilter)).join('')+'</div>'+
-  '<div class="list">'+list.map(p=>spotRow(p)).join('')+'</div>';
+  '<div class="list">'+termIndexRow()+list.map(p=>spotRow(p)).join('')+'</div>';
 }
 function regions(){
  return head('地区','选择地区后自动调整视野')+
@@ -288,7 +381,7 @@ function waterKey(){
  if(!depthEnabled())return '';
  return '<div class="depthKey"><b>海洋与北美五大湖 · 水深（米）</b><div class="seaRamp"></div>'+
   '<div class="depthScale"><span>0</span><span>100</span><span>400</span><span>1,000</span><span>4,000</span><span>9,000+</span></div>'+
-  '<small>湖海共用米制色阶，越深越蓝。其他湖泊只比较湖内深浅。河流用线宽区分主支流，浅蓝线不表示深度。</small>'+
+  '<small>海洋和北美五大湖共用米制色阶。洞庭湖、鄱阳湖颜色越深，观测到水面的次数占比越高。其余湖泊只比较湖内深浅。浅蓝河线的粗细区分主支流。</small>'+
   '<div>'+action('soundings','target','查海拔与水深','soft')+
   '<button class="smallAction" data-area="greatlakes">五大湖</button><button class="smallAction" data-area="mississippi">密西西比河</button></div></div>';
 }
@@ -350,9 +443,10 @@ function htmlFor(which){
   }
   case 'layers':return layersHTML();
   case 'catalog':return catalog();
+  case 'terms':return termCatalog();
   case 'chapters':return head('章节线索',indexedChapters.length+' 章有记录 · 新近章名只作背景')+
    '<div class="inset stack"><h3>按章查找</h3><div class="wrap">'+
-   [...new Set([recentChapter,245,835,1439,D.version])].filter(Boolean).map(n=>chip('第 '+n+' 章','data-chapter="'+n+'"')).join('')+
+   [...new Set([recentChapter,245,835,1439,1461,1475,1559,D.version])].filter(Boolean).map(n=>chip('第 '+n+' 章','data-chapter="'+n+'"')).join('')+
    '</div><small>也可以直接在搜索框输入章号。点前后章号，依次翻到有记录的章节。</small></div>'+
    D.clues.slice().reverse().map(clueBox).join('');
   case 'about':return aboutHTML();
@@ -438,11 +532,14 @@ function spotHTML(id,small=false){
  const rcount=routes.filter(r=>r.pts.includes(id)).length;
  const clues=D.clues.filter(q=>q[4].includes(id));
  const episode=small&&routes[rid]?.episodes?.[leg];
- const chapter=p.n?'第 '+chapterLinks(p.n)+' 章':p.basis==='作者图示'?'见作者地图，暂未核实章节':'暂无逐章记录';
- const additional=p.aliases||p.geoid||clues.length;
+ const examples=!p.n&&D.mentions[id]?.split(',');
+ const chapter=p.n?'第 '+chapterLinks(p.n)+' 章':examples?
+   '书中提及 · 第 '+chapterLinks(examples.slice(0,4).join('、'))+' 章'+(examples.length>4?'等':''):
+   p.basis==='作者图示'?'见作者地图，暂未核实章节':'地理参照 · 暂无可核实章号';
+ const additional=p.aliases||p.geoid||p.source||clues.length;
  const caption=trailViews.at(-1)?.figure?.names?.[id];
  return '<article class="spot'+(!p.n&&!rcount?' contextPoint':'')+'" data-place="'+id+'">'+
-  (episode?'<div class="episode"><b>'+icon('book')+' <span>'+esc(visitTitle(routes[rid],leg))+' · '+esc(p.t)+' · '+(episode[0]?'第 '+chapterLinks(episode[0])+' 章':'行程参照')+'</span></b>'+esc(episode[1])+'</div>':'')+
+  (episode?'<div class="episode"><b>'+icon('book')+' <span>'+esc(visitCaption(routes[rid],leg))+' · '+(episode[0]?'第 '+chapterLinks(episode[0])+' 章':'行程参照')+'</span></b>'+esc(episode[1])+'</div>':'')+
   placeHeader(p,small)+
   (p.summit?summitNote(p):'<div class="subtitle">'+(caption&&caption!==p.t&&!subtitle(p).includes(caption)?'图中称「'+esc(caption)+'」 · ':'')+esc(subtitle(p))+'</div>')+
   '<div class="signal"><span class="tag '+(approx?'estimate':record?'fact':'')+'">'+esc(p.basis)+'</span><span class="tag">'+esc(p.group)+'</span></div>'+
@@ -454,12 +551,13 @@ function spotHTML(id,small=false){
    L.waters&&p.shoreFrame&&(modern()||id<=165)?action('probePlace','waves',p.modernSample?'看水库深浅':'看相对深浅','soft'):
    finestMesh(...p.co)?.size<=1?action('probePlace','target','查地形','soft'):'')+
   action('fromHere','ruler','从这里测距','soft')+'</div>'+contextPlaces(id)+
-  placeRoads(id)+localGeography(p)+pointFigures(id)+nearbyPlaces(id)+'<p class="small">'+esc(p.geo)+'</p>'+
+  horseLink(p.t)+mentionChapters(id)+relatedNames(id)+placeRoads(id)+localGeography(p)+pointFigures(id)+nearbyPlaces(id)+'<p class="small">'+esc(p.geo)+'</p>'+
   (additional?'<details class="details"><summary>地名、参照与章节线索</summary>'+
   (p.aliases?'<b>别名与检索词</b>　'+esc(p.aliases)+'<br>':'')+'<b>类别</b>　'+kind+'<br>'+
   (p.summit?'<b>位置来源</b>　'+ext(p.summit.source,p.summit.credit)+'<br>':'')+
   (id===163?'<b>湖水资料</b>　'+ext('https://www.usgs.gov/publications/springs-lake-patzcuaro-chemistry-salt-balance-and-implications-water-balance-lake','泉水与地下排水')+' · '+ext('https://www.scielo.org.mx/pdf/bsgm/v69n2/1405-3322-bsgm-69-02-313-sa3-supl.pdf#page=18','湖水分类')+'<br>':'')+
   (id===40?'<b>古城定位</b>　'+ext('https://whc.unesco.org/en/list/414/maps/','联合国教科文组织 · 古城登记点')+'<br>':'')+
+  (p.source?'<b>地理依据</b>　'+ext(p.source,p.credit||'地理参照')+'<br>':'')+
   (p.geoid?'<b>今地查考</b>　'+ext('https://www.geonames.org/'+p.geoid, p.ref+' · GeoNames')+'<br>':'')+
   (p.ref&&!p.geoid?'<b>地名参照</b>　'+esc(p.ref)+'<br>':'')+
   '<b>图钉位置</b>　'+coords(p.co,approx?2:4)+(approx?'（仅作定位）':'')+'<br>'+
@@ -476,7 +574,7 @@ function routeTools(){
   return '<div class="routeMin">'+action('expand','route',esc(short),'grow blue')+
     ico('target','回到行程','data-do="resume"')+ico('close','关闭路线高亮','data-do="endRoute"')+'</div>';
  }
- const options=ids.map((p,i)=>'<option value="'+i+'" '+(leg===i?'selected':'')+'>'+pad2(i+1)+'　'+(route.episodes?esc(visitTitle(route,i))+' · ':'')+esc(P[p].t)+'</option>').join('');
+ const options=ids.map((p,i)=>'<option value="'+i+'" '+(leg===i?'selected':'')+'>'+pad2(i+1)+'　'+esc(visitCaption(route,i))+'</option>').join('');
  const meter=leg===-1?'全程 '+total+' 站':'第 '+(leg+1)+' / '+total+' 站';
  const spur=D.aux.some(r=>r.g===rid);
  return '<div class="routeTop"><div class="line between"><div class="grow"><button class="suptitle stopsLink" data-open="itinerary" title="查看全部站点与章节">'+icon('route')+' '+meter+(route.plan?' · 拟议':'')+' · 站点表 '+icon('chevron')+'</button><h1>'+esc(route.title)+'</h1></div><div class="right">'+buttons+'</div></div></div>'+
@@ -534,7 +632,7 @@ function selectRoute(index,at=-1){
  if(!routes[index])return;
  trailViews.length=0;pause();finishMeasure(false);clearSearch();
  const same=index===rid;
- rid=index;if(!same)leg=-1;minimized=false;
+ rid=index;if(!same)leg=-1;minimized=false;retryTracks();
  if(at>=0){moveToStation(at);return}
  selected=-1;overview=true;closePanel();fitRoute(routes[rid]);invalidate(2);
 }
@@ -543,7 +641,7 @@ function advance(delta,auto=false){
 }
 function moveToStation(n,auto=false){
  if(!routes[rid]||n<0||n>=routes[rid].pts.length)return;
- trailViews.length=0;if(!auto)pause();
+ trailViews.length=0;if(!auto){pause();retryTracks()}
  placeOnly=false;leg=n;selected=routes[rid].pts[n];overview=false;minimized=false;
  if(auto&&n===routes[rid].pts.length-1)pause();
  finishMeasure(false);clearSearch();closePanel();focus(selected);invalidate(2);

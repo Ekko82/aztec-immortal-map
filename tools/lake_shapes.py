@@ -42,7 +42,7 @@ def make_shape(rings, region, dest, n=128):
 def main(staging):
     lakes=jread(staging/'alaska-lakes-check.json')['lakes']
     names={f['en']:f for f in jread(DATA/'landmarks.json') if f.get('basin')}
-    assert set(names)=={item['name'] for item in lakes}
+    assert {item['name'] for item in lakes} <= set(names)
     rings=list(decode((staging/'data/mobile/water/0_0.bin').read_bytes()))
     dest=staging/'data/mobile/basin'
     dest.mkdir(exist_ok=True,parents=True)

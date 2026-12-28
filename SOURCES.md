@@ -4,11 +4,18 @@
 
 这是书友为挥剑斩云梦的小说[《阿兹特克的永生者》](https://www.webnovel.com/book/17872379708599604)整理的非官方导读地图，含剧情线索。章号按正文标题整理。书中的到访顺序、现代地名和按地形推绘的路线分别标注，方便读者判断一处地点有多少依据。推定位置、势力范围、历史水面与河道都只供阅读，不能用于导航、划界或判断通航安全。
 
-本次核对采用[小说阅读网的公开书目](https://www.readnovel.com/bookquery/qbxawzyckgrh)及起点[第 1795 章入口](https://www.qidian.com/chapter/1023471051/949790528/)。末章只核对标题，未据此新增行军坐标。参见[章节范围和站次依据](docs/chapters.md)。
+地点和章号经本地读本、[起点国际中文书目](https://www.webnovel.com/book/17872379708599604)、[小说阅读网公开书目](https://www.readnovel.com/bookquery/qbxawzyckgrh)等交叉核对。公开题头到第 1798 章。第 1707–1760 章的可用开篇与第 1761 章后的标题线索有别。个人读本与正文不随项目发布。详见[地名考订、重号与缺篇说明](docs/atlas-150.md)和[章节与行程](docs/chapters.md)。
 
 - **小说图集**　参考挥剑斩云梦 [2022 年 12 月 18 日的地图整理帖](https://www.bilibili.com/opus/740823477262483473)中各城、航路、冲滩处与营地的相对位置。17 幅对读页使用本项目地理资料独立绘制。未打包、转载原图或将原图纳入本项目许可。[各图对应关系和推定范围](docs/author.md)
 - **黄河、淮河与漕运**　依据[《明史》卷八十三](https://zh.wikisource.org/zh-hans/明史/卷83)、[卷八十五](https://zh.wikisource.org/zh-hans/明史/卷85)、[卷八十七](https://zh.wikisource.org/zh-hans/明史/卷87)以及地方水利资料、海岸变化研究推绘。历史层选画部分支流，未使用现代三角洲外缘反推明代岸线。[逐段史料和画法](docs/huanghuai.md)
 - **北美地形题名**　[科罗拉多高原](https://www.nps.gov/articles/the-colorado-plateau.htm)、[落基山脉东缘](https://ngmdb.usgs.gov/docs/pamphlets/2407_t.pdf#page=4)、[大平原](https://pubs.usgs.gov/pp/1794/b/pp1794b.pdf)和[墨西哥湾沿岸平原](https://store.usgs.gov/assets/MOD/StoreFiles/Ecoregion/207232_la_front.pdf#page=1)用于辨认区域。题字位置不能代表边界。
+
+### 读者版 1.5 增补资料
+
+- **沿江与沿海**　[江河与湖面](docs/waterways.md)列出清口、辽河、巢湖、两湖、长白山和各河口的依据。图中江口、近岸和火山湖等局部以 [ESA WorldCover 2021 v200](https://doi.org/10.5281/zenodo.7254221) 的常水面辨认和校正。河道还参考下列 SWORD、Natural Earth 等资料。海岸改绘记录见 [GSHHG 说明](docs/gshhg.md)。
+- **鄱阳湖、洞庭湖与冈比亚河局部**　**Source: EC JRC/Google**。取 [JRC Global Surface Water v1.5](https://global-surface-water.appspot.com/download) 的 1984–2024 年水面出现频率，按连通性筛选、简化湖岸、分级设色。另与 ESA WorldCover 比对，校正冈比亚河局部河线。该资料由 Copernicus 计划提供。参见 Pekel, J.-F., Cottam, A., Gorelick, N. & Belward, A. S. (2016), [High-resolution mapping of global surface water and its long-term changes](https://doi.org/10.1038/nature20584), *Nature* 540, 418–422。
+- **北航与卫所**　[地名与章节对读](docs/atlas-150.md)区分持印人所在的村寨、历史卫所与拟议牧地。神鹰翅港等名称依书中的粗略经纬度与邻近岛岸辨认，参见[阿拉斯加州交通部门研究](https://dot.alaska.gov/sereg/projects/gravina_access/assets/Previous_docs/archrpt.pdf#page=4)和[美国地质调查局区域地质图](https://dggs.alaska.gov/webpubs/usgs/of/text/of77-0272.pdf#page=13)。
+- **同名与异写**　钦聪灿的亚卡塔斯辨析参照[墨西哥国家人类学与历史研究所](https://lugares.inah.gob.mx/sites/default/files/zonas/33_tzintzuntzan.pdf)。奥里萨巴峰及科利马火山群可对照史密森尼学会的[奥里萨巴峰](https://volcano.si.edu/volcano.cfm?vn=341100)和[科利马火山](https://volcano.si.edu/volcano.cfm?vn=341040)记录。巴哈马群岛的拿骚港位置参见[拿骚港资料](https://depp.gov.bs/wp-content/uploads/2020/11/Nassau-Cruise-Port-Final-EMP-26Oct2020.pdf#page=11)。
 
 ### 读者版 1.4 增补资料
 
@@ -75,14 +82,14 @@
 
 Lehner, B., Roth, A., Huber, M., Anand, M., Thieme, M. (2022). [A sharper look at the world’s rivers and catchments](https://doi.org/10.1029/2022EO220167). *Eos*, 103.
 
-**亚洲**　地图选取 2026 年 11 月 1 日发布的 [SWOT River Database（SWORD）v17c](https://doi.org/10.5281/zenodo.23870877) 的亚洲河段，按水路连接关系与显示层级筛选、裁切、简化并量化坐标。180° 经线两侧的河段按 SWORD 的上下游关系衔接。对应图层为 `as_sword_reaches_hb{34,35,41,42}_v17c`，数据按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。依据[项目建议](https://github.com/SWORD-Global/SWORD#citation)，数据和方法分别引自以下资料。
+**亚洲及欧洲、南美局部**　地图选取 2026 年 11 月 1 日发布的 [SWOT River Database（SWORD）v17c](https://doi.org/10.5281/zenodo.23870877) 的亚洲河段、塔霍河下游与奥里诺科河三角洲部分河道，按水路连接关系与显示层级筛选、裁切、简化并量化坐标。180° 经线两侧的河段按 SWORD 的上下游关系衔接。对应图层为 `as_sword_reaches_hb{34,35,41,42,43}_v17c`、`eu_sword_reaches_hb23_v17c` 和 `sa_sword_reaches_hb61_v17c`，数据按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。依据[项目建议](https://github.com/SWORD-Global/SWORD#citation)，数据和方法分别引自以下资料。
 
 - James H. Gearon、Elizabeth H. Altenau、Tamlin M. Pavelsky、Michael T. Durand、Niek Collot d’Escury、Xiao Yang、Pierre-Olivier Malaterre、Renato P. d. M. Frasson 与 Liam Bendezu（2026），[SWOT River Database (SWORD), v17c](https://doi.org/10.5281/zenodo.23870877)，Zenodo。
 - Altenau 等（2021），[The Surface Water and Ocean Topography (SWOT) Mission River Database (SWORD)](https://doi.org/10.1029/2021WR030054)，*Water Resources Research*, 57(7), e2021WR030054。
 
 ### 海岸、补充水系与现代地名
 
-- P. Wessel 与 W. H. F. Smith 的 [GSHHG 2.3.6](https://www.soest.hawaii.edu/pwessel/gshhg/) 包含 [GSHHS 岸线与 WDBII 水系](https://www.soest.hawaii.edu/pwessel/gshhg/README.TXT)。本图使用 [basemap-data-hires 2.0.0](https://pypi.org/project/basemap-data-hires/2.0.0/) 分发的海岸和部分湖岸，于 2026 年 12 月 27 日进行裁剪、简化、分块和量化。部分湖泊轮廓源自 WDBII，包内独立河线仅供比对。相关数据沿用 **LGPL-3.0-or-later**。见 [GPL v3 与 LGPL v3 全文](licenses/GSHHG-license.txt)及[可编辑资料与提取步骤](docs/gshhg.md)。
+- P. Wessel 与 W. H. F. Smith 的 [GSHHG 2.3.6](https://www.soest.hawaii.edu/pwessel/gshhg/) 包含 [GSHHS 岸线与 WDBII 水系](https://www.soest.hawaii.edu/pwessel/gshhg/README.TXT)。本图使用 [basemap-data-hires 2.0.0](https://pypi.org/project/basemap-data-hires/2.0.0/) 分发的海岸和部分湖岸，于 2026 年 12 月 27–28 日进行裁剪、简化、分块和量化。部分湖泊轮廓源自 WDBII，包内独立河线仅供比对。相关数据沿用 **LGPL-3.0-or-later**。见 [GPL v3 与 LGPL v3 全文](licenses/GSHHG-license.txt)及[可编辑资料与提取步骤](docs/gshhg.md)。
 - [Natural Earth 1:10m](https://www.naturalearthdata.com/about/terms-of-use/) 提供[南极陆岸](https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_land.zip)和[南极冰架](https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_antarctic_ice_shelves_polys.zip)、全球概览河网及部分湖泊、现代地名和行政界线，属于公有领域。河线按主支流大致分级，线宽和颜色不能换算为流量或河深。谷地来水和阿蒂特兰湖南侧水系按 HydroSHEDS v2.0 河段与当地地形示意。[危地马拉湖区管理局 AMSCLAE](https://www.amsclae.gob.gt/2015/05/21/segundo-informe/) 记载阿蒂特兰湖没有可见的自然地表出口。
 - 加拿大不列颠哥伦比亚省 BC Freshwater Atlas 的[河网](https://open.canada.ca/data/en/dataset/92344413-8035-4c08-b996-65a9b3f62fca)及[湖泊](https://open.canada.ca/data/en/dataset/cb1e3aba-d3fe-4de1-a2d4-b8b6650fb1f6)用于温哥华岛北部和奥威基诺湖附近的河湖。另参考[万诺克河](https://apps.gov.bc.ca/pub/bcgnws/names/26901.html)及[加拿大渔业与海洋部资料](https://www.pac.dfo-mpo.gc.ca/fm-gp/northcoast-cotenord/docee-eng.html)。[Contains information licensed under the Open Government Licence – British Columbia.](https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc)
 - 美国地质调查局（USGS）的 [National Hydrography Dataset](https://www.usgs.gov/national-hydrography/national-hydrography-dataset) 用于铜河三角洲局部河道和八处湖面。马丁湖和谢里登冰川前湖用 ESA WorldCover 2021 分类校正。[铜河下游的分汊会变动](https://www.usgs.gov/publications/geomorphology-and-river-dynamics-lower-copper-river-alaska)。[USGS 冰川调查](https://pubs.usgs.gov/pp/1581/report.pdf#page=21)表明迈尔斯湖的形成晚于小说年代，湖名仅在现代对照显示。

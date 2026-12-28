@@ -75,6 +75,7 @@ atlas.addEventListener('click',e=>{
  const b=e.target.closest('button');
  if(!b||b.disabled)return;
  const d=b.dataset;
+ if(d.resultJump!=null){jumpResults(b);return}
  if(pane==='search'&&(d.route!=null||d.visit||d.spot!=null||d.district||d.chapter||d.figure||d.do==='close')){
   const n=chapterNumber(input.value);
   if(n>0&&n<=D.version)recentChapter=n;
@@ -83,11 +84,14 @@ atlas.addEventListener('click',e=>{
   if(d.open==='huang')huangTopic='';
   if(d.open==='routes')family=-1;
   if(d.open==='catalog')kindFilter='all';
+  if(d.open==='terms')termScope='全部';
   if(d.open===pane)dismissPanel();else panel(d.open);
  }else if(d.do)perform(d.do);
  else if(d.bookmark)toggleBookmark(d.bookmark);
+ else if(d.annual)changeAnnual(+d.annual);
  else if(d.year)switchWaterEra(d.year);
  else if(d.waters)basinJump(d.waters);
+ else if(d.chapterMap)showFigure('chapter-'+d.chapterMap);
  else if(d.figure)showFigure(d.figure,false,false,d.part,roadIndex(d.focusroad));
  else if(d.fitfig)locateFigure();
  else if(d.road!=null)showRoad(+d.road);
@@ -108,23 +112,26 @@ atlas.addEventListener('click',e=>{
  else if(d.chapter)openChapter(+d.chapter);
  else if(d.visit)selectRoute(...d.visit.split(',').map(Number));
  else if(d.query){search(d.query);input.focus({preventScroll:true})}
+ else if(d.lex){termScope=d.lex;panel('terms')}
  else if(d.kind){kindFilter=d.kind;panel('catalog')}
  else if(d.family){family=+d.family;panel('routes')}
  else if(d.leg!=null)moveToStation(+d.leg);
- else if(d.spot!=null)showSpot(+d.spot,!!b.closest('.nearby,.fieldDetail,.bookmarks'));
+ else if(d.spot!=null)showSpot(+d.spot,!!b.closest('.nearby,.fieldDetail,.bookmarks,.annals'));
  else if(d.route!=null)selectRoute(+d.route,d.start!=null?+d.start:pane==='related'?visitIndex(routes[+d.route],selected,-1):-1);
 });
+drawer.addEventListener('change',e=>{if(e.target.id==='routeYear')changeAnnual(+e.target.value,true)});
 travel.addEventListener('change',e=>{if(e.target.id==='steps')moveToStation(+e.target.value)});
 $('edition').textContent='第 '+D.version+' 章'+(webEdition?' · 在线读者版':' · 离线读者版');
 input.addEventListener('focus',()=>{if(pane!=='search')search(input.value)});
 input.addEventListener('input',()=>search(input.value));
 input.addEventListener('keydown',e=>{
  if(e.isComposing)return;
+ if(e.key==='Enter'&&$('routeYear')){e.preventDefault();$('routeYear').focus();return}
  if(e.key==='Enter'){
   const first=drawer.querySelector('[data-spot],[data-route],[data-landmark],[data-area],[data-waters],[data-district],[data-figure],[data-open=figures]');
   if(first&&input.value.trim()){e.preventDefault();first.click()}
  }
- if(e.key==='ArrowDown'){e.preventDefault();drawer.querySelector('[data-spot],[data-route],[data-query],[data-landmark],[data-area],[data-waters],[data-district],[data-figure],[data-open=figures]')?.focus()}
+ if(e.key==='ArrowDown'){e.preventDefault();drawer.querySelector('#routeYear,[data-spot],[data-route],[data-query],[data-landmark],[data-area],[data-waters],[data-district],[data-figure],[data-open=figures]')?.focus()}
 });
 $('find').onclick=()=>{if(pane!=='search')search(input.value);input.focus({preventScroll:true})};
 $('erase').onclick=()=>{search('');input.focus({preventScroll:true})};

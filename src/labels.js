@@ -185,7 +185,8 @@ function layoutLabels(c,v){
   if(marker||drawn)spots.push({id:i,x,y,rect:drawn?.rect,icon:marker?.rect,water:sea});
  }
  if(!roadLabels)countyLabels(v,place,label,around);
- huangLabels(v,place,label,around,points);
+ const storyCities=new Set(words.map(w=>P[w.id]?.modernName).filter(Boolean));
+ huangLabels(v,place,label,around,points,storyCities);
  if(L.region&&v.z<1.82){
   for(const [lon,lat,name,ocean] of globeNames){
    const [x,y]=xy(v,[lon,lat]);
@@ -194,6 +195,8 @@ function layoutLabels(c,v){
  }else if(L.region){
   for(const [lon,lat,original,min,max] of D.notes){
    if(v.z<min||v.z>max)continue;
+   if(/[江河]$/.test(original)&&(!L.streams||L.landmarks&&
+      D.landmarks.some(f=>f.name===original&&v.z>=f.min&&v.z<=f.max)))continue;
    const t=modern()&&original==='大明'?'中国':original;
    const [x,y]=xy(v,[lon,lat]);if(!inView(v,x,y))continue;
    const ocean=/海|洋|湾|江|[河湖]$/.test(t), str=t.length<6?[...t].join(' '):t;
@@ -219,7 +222,7 @@ function layoutLabels(c,v){
   }
  }
  if(modern()){
-  const cities=new Set(words.filter(w=>w.hydro).map(w=>w.str));
+  const cities=new Set([...storyCities,...words.filter(w=>w.hydro).map(w=>w.str)]);
   for(const [lon,lat,key,z] of D.modern.concat(D.modernRefs)){
    if(z>v.z+.01)continue;
    const str=lon>=110&&lon<125&&lat>=27&&lat<43?localCities[key]||key:key;
@@ -349,19 +352,25 @@ function trail(c,v,segs,spur=false,planned=false,back=false){
  c.restore();
 }
 function routeLines(c,v){
- const r=routes[rid];if(!r)return;
+ const r=routes[rid];if(!r||!ensureTracks())return;
  if(L.spur)for(const b of D.guides?.aux||D.aux)if(b.g===rid)trail(c,v,b.p,true);
  const access=[...new Set(r.pts)].filter(id=>P[id].offshore).map(id=>[P[id].offshore,P[id].co]);
  if(access.length)trail(c,v,access,true);
- const links=D.guides?.routes[rid].access;
+ const links=D.guides.routes[rid].accessPaths||D.guides.routes[rid].access;
  if(links?.length)trail(c,v,links,true);
  const paths=legsFor(r,false);
  if(r.turn!=null){
   // Opposite arrows on a retraced waterway can overlap or cancel.
   // Trim only the duplicate copy in this frame. Keep the nonshared
   // approaches, full itinerary and hit targets for both visits.
-  for(const {first,back,turn,points} of D.guides.routes[rid].retraces||[]){
-   if(leg>=turn)paths[first]=points?paths[first].slice(0,1-points):[];
+  for(const {first,back,turn,points,forward,stopover,depart,until} of D.guides.routes[rid].retraces||[]){
+   if(stopover!=null)paths[stopover]=[];
+   if(forward){
+    if(leg>=turn)paths[first]=paths[first].slice(paths[back].length-1);
+    else paths[back]=[];
+    continue;
+   }
+   if(leg>=turn||stopover!=null&&leg>=depart&&leg<until)paths[first]=points?paths[first].slice(0,1-points):[];
    else paths[back]=points?paths[back].slice(points-1):[];
   }
   const draw=back=>{
@@ -406,13 +415,13 @@ function routeOverlay(c,v,layout){
  };
  // Keep a single sequence. At phone overview scale, consecutive calls may be
  // closer than a finger width. Give them a shared pointer and separate buttons.
- if(frame&&r.turn!=null&&frame.w<585&&v.z<5.15&&!quick&&!panActive){
-  const groups=[],links=[];
+ if(frame&&(r.turn!=null||r.pts.length>=6&&v.z<4.4)&&frame.w<585&&v.z<5.15&&!quick&&!panActive){
+  const groups=[],links=[],capacity=r.turn==null&&v.z<3.3?9:4;
   for(let i=0;i<r.pts.length;i++){
    const id=r.pts[i], [x,y]=xy(v,P[id].co);
    if(!inView(v,x,y,8))continue;
    let g=groups.at(-1);
-   if(!g||i===r.turn+1||g.length===4||g.at(-1).i!==i-1||g.some(t=>Math.hypot(t.x-x,t.y-y)>34)){
+   if(!g||r.turn!=null&&i===r.turn+1||g.length===capacity||g.at(-1).i!==i-1||g.some(t=>Math.hypot(t.x-x,t.y-y)>34)){
     g=[];groups.push(g);
    }
    g.push({id,i,x,y,current:i===leg});
@@ -421,10 +430,10 @@ function routeOverlay(c,v,layout){
   const room=g=>Math.min(...g.map(t=>Math.min(t.x-frame.left,frame.left+frame.w-t.x)));
   for(const g of groups.sort((a,b)=>room(a)-room(b)+6*(b.length-a.length))){
    const n=g.length,x=g.reduce((s,t)=>s+t.x/n,0),y=g.reduce((s,t)=>s+t.y/n,0);
-   const step=frame.w<295?21:23, radius=step/2-1.1, back=g[0].i>r.turn;
+   const step=frame.w<295?21:23, radius=step/2-1.1, back=r.turn!=null&&g[0].i>r.turn;
    let best=Infinity,group;
-   for(const cols of n===4?[2,4,1]:n===1?[1]:[n,1]){
-    const rows=n/cols,w=cols*step,h=rows*step;
+   for(const cols of n>4?[3,4,2]:n===4?[2,4,1]:n===1?[1]:[n,1]){
+    const rows=Math.ceil(n/cols),w=cols*step,h=rows*step;
     // Stay on the same side as the direction of travel where space permits.
     for(let d=0;d<=168&&d<best;d+=7){
      const na=d?24:1;
@@ -433,8 +442,19 @@ function routeOverlay(c,v,layout){
       const rect=box(ax,ay,w+3,h+3);
       if(!grid.free(rect)||rect[0]<frame.left-12||rect[2]>frame.left+frame.w+24||
        rect[1]<frame.top-9||rect[3]>frame.top+frame.h+10)continue;
-      let score=d+Math.abs(ax-x)*.28+(back?ay>y:ay<y)*30+(cols===1&&n>1?8:0);
+      let score=d+Math.abs(ax-x)*.28+(r.turn!=null&&(back?ay>y:ay<y)?30:0)+(cols===1&&n>1?8:0);
       if(score>=best)continue;
+      // A group placed beyond a name looks like another port. Keep the
+      // short leader visible where it meets a dense island group.
+      if(n>=2&&capacity>4){
+       score+=(rows*cols-n)*3;
+       const blocked=layout.labels.some(({rect:b})=>{
+        for(let l=5;l<d-5;l+=5)if(inside(b,x+(ax-x)*l/d,y+(ay-y)*l/d,1))return true;
+        return false;
+       });
+       if(blocked)score+=72;
+       if(n>4&&ay>y&&y>frame.cy-30)score+=14;
+      }
       for(const link of links)if(crosses(x,y,ax,ay,link))score+=60;
       if(score<best){best=score;group={x,y,ax,ay,cols,rows,rect,w,h}}
      }
@@ -444,14 +464,14 @@ function routeOverlay(c,v,layout){
    const {ax,ay,cols,rows,rect}=group;
    grid.add(rect);links.push(group);
    g.forEach((t,j)=>placed.push({...t,found:true,radius,
-    ax:ax+((j%cols)-(cols-1)/2)*step,ay:ay+(Math.floor(j/cols)-(rows-1)/2)*step}));
+    ax:ax+((j%cols)-(Math.min(cols,n-Math.floor(j/cols)*cols)-1)/2)*step,ay:ay+(Math.floor(j/cols)-(rows-1)/2)*step}));
   }
   for(const {ax,ay,x,y} of links){
    line(c,x,y,ax,ay,'#ffffffdf',3);line(c,x,y,ax,ay,'#2a569d',1.2);
   }
   for(const {x,y} of placed)circ(c,x,y,2.6,'white','#184899',1.2);
   for(const {ax,ay,w,h} of links){
-   c.beginPath();c.roundRect(ax-w/2-1,ay-h/2-1,w+2,h+2,Math.min(w,h)/2);
+   c.beginPath();c.roundRect(ax-w/2-1,ay-h/2-1,w+2,h+2,Math.min(13,Math.min(w,h)/2));
    c.fillStyle='white';c.fill();
   }
  }
@@ -505,7 +525,7 @@ function routeOverlay(c,v,layout){
  for(const p of placed){
   const {ax,ay,radius,current,i}=p;
   if(current)circ(c,ax,ay,radius+5,'#3479ff40');
-  circ(c,ax,ay,radius,current?'#0d357d':i>r.turn?'#174da3':'#1764da','white',2.25);
+  circ(c,ax,ay,radius,current?'#0d357d':r.turn!=null&&i>r.turn?'#174da3':'#1764da','white',2.25);
   c.font='650 '+(current?14:radius>10?12:11)+'px "Segoe UI",sans-serif';
   c.textAlign='center';c.textBaseline='middle';c.fillStyle='white';c.fillText(i+1,ax,ay+.35);
  }

@@ -167,8 +167,10 @@ function basinList(v){
 const riverTint='#8dd2ed';
 function riverWidth(z,key){
  const level=key%100;
- if((key>=2000&&modern())||(key%200>=100&&!modern())||z+.16<level)return 0;
+ if((key>=2000&&modern())||(key%200>=100&&!modern())||(level>3&&z+.16<level))return 0;
  const flow=Math.floor(key/200)%10,base=clamp((z-level)*.21+.79,.79,3.8);
+ // The major trunks remain visible below the former world-view cutoff.
+ if(z<2.84)return .54+z*.215;
  return flow?base*(.84+.125*flow)+clamp((z-8)*.16,0,1.1)*Math.max(0,flow-2):base;
 }
 let soundings=false,depthPoint=null,depthField=null,depthVersion=-1,depthZoom=-1;
@@ -191,11 +193,11 @@ function sampleField(b,x,y){
 }
 function landReading(x,lat,island=false){
  const b=finestMesh(x,lat);
- if(!soundings||!b||b.size>1)return ['这里是陆地',island?'湖中岛屿，请点选周围的水面':'此处只有概览地形，无法可靠估计海拔'];
+ if(!soundings||!b||b.size>1)return ['这里是陆地',island==='amur'?'江中岛屿，请点选周围的水面':island?'湖中岛屿，请点选周围的水面':'此处只有概览地形，无法可靠估计海拔'];
  const h=sampleField(b,x,lat);
  if(h===null)return failures.has('mesh_'+b.key)?['近景地形未载入','请检查网络并重试']:['读取地表高程…',''];
  const step=b.d>=512?10:b.d>=256?20:50;
- const z=Math.round(h/step)*step,source=detailSource.get(b.key);
+ const z=Math.round(h/step)*step,source=b.source;
  const value=z?'海拔约 '+z.toLocaleString('zh-CN')+' 米':'接近海平面';
  return ['陆地 · '+value,(source?'GLO-'+source:'地形网格')+' · 最细约 '+distText(111.195/b.d)+
   ' · 现代地表，可能含林冠和建筑'];
@@ -204,7 +206,7 @@ function lakeReading(mode,x,y){
  let match=null,q=0,edge=false;
  if(mode===0)for(const b of channels){
   if(x>=b.w&&x<=b.e&&y>=b.s&&y<=b.n&&checkWater.isPointInPath(b.p,x,-y,'evenodd'))
-   return [b.name+' · 暂无河深数据','USGS 现代河面 · 水位基准沿河变化，未套用相邻湖深'];
+   return [b.name+' · 暂无河深数据',b.note||'USGS 现代河面 · 水位基准沿河变化，未套用相邻湖深'];
  }
  if(mode===0)for(const b of surveyLakes.values()){
   if(x<b.w||x>b.e||y<b.s||y>b.n)continue;
@@ -222,6 +224,10 @@ function lakeReading(mode,x,y){
   if(z>q){match=b;q=z}
  }
  if(!match)return edge?['近岸或测深缺失','五大湖测深网格未覆盖这里，未推算米数']:['湖岸附近','边缘或小水面，暂无可靠深浅资料'];
+ if(match.kind==='occurrence'){
+  const level=q>=160?'常见水面':q>=100?'水面涨落区':'季节淹水区';
+  return [match.name+' · '+level,'1984–2024 年水面出现频率示意，颜色越深越常被水覆盖。未测定水深，明代湖岸待考。'];
+ }
  const type={ancient:'1519 年古湖岸 · 岸距示意',shape:'岸距示意 · 未采用实测湖深',
    high:'高水位情景 · 湖盆模型与复原地形',model:'现代湖盆模型 · GLOBathy'}[match.kind];
  const label=q<38?'浅水':q<91?'较浅':q<142?'中等':'较深';
@@ -256,11 +262,16 @@ function readingAt(point,v){
   return ['南极地区 · 冰架','浮在海上的大陆冰体，未提供冰厚或冰下水深'];
  if(!land)return marineReading(x,y);
  if(point[1]<-60)return ['南极地区 · 陆地','陆地与浮冰架分层绘制，仅提供概览岸线，暂无近景高程'];
+ if(L.waters&&x>=0&&!cache.has('water_2_0'))return failures.has('water_2_0')?
+  ['湖岸资料未载入','请检查网络并重试']:['正在载入湖岸',''];
+ if(L.waters&&modern()&&!globalPaths.water.rows[2])return failures.has('water_1_0')?
+  ['现代水面未载入','请检查网络并重试']:['正在载入现代水面',''];
  if(L.waters)for(const m of waterModes()){
   const row=globalPaths.water.rows[m];
   if(row&&c.isPointInPath(row.p,x,-y,'evenodd'))return lakeReading(m,x,y);
   if(row?.islands&&c.isPointInPath(row.islands,x,-y,'evenodd'))return landReading(x,point[1],true);
  }
+ if(L.waters&&c.isPointInPath(amurIsland,x,-y,'evenodd'))return landReading(x,point[1],'amur');
  if(c.isPointInPath(lakeIslands,x,-y,'evenodd'))return landReading(x,point[1],true);
  if(L.streams)for(const tolerance of [1,5,11]){
   if(basinVisible(v))for(const row of inflows){
@@ -273,6 +284,9 @@ function readingAt(point,v){
    c.lineWidth=(w+tolerance)/v.k;
    const {p,channel}=rows[key];
    if(!c.isPointInStroke(p,x,-y)&&!(channel&&!L.waters&&c.isPointInStroke(channel.p,x,-y)))continue;
+   if(+key===3004)return ['辽河故道 · 弘治时流向示意','辽河向南汇入今大辽河一带，向海州卫西南入海。河槽与海岸均有变迁，图上接点为概略位置。'];
+   if(+key===1104&&x>121&&x<123&&point[1]>40&&point[1]<42)
+    return ['辽河 · 现代入海方向','清末水流分向双台子河。20 世纪中叶外辽河截流后，干流经今盘锦一带入海。'];
    if(key>=2000)return ['塔巴斯科湿地 · 河道推定','地形与现代水面不一致。切换「现代地理对照」看现今水道'];
    return ['河道 · 暂无测深数据','线宽区分主流与支流。浅蓝色不代表米数'];
   }
@@ -299,7 +313,7 @@ function beginDepth(point=null,origin=null){
  probeLandmark=origin;depthPoint=point;depthVersion=-1;soundings=true;closePanel();
  $('depthBox').hidden=false;$('depthMark').hidden=true;$('tip').hidden=true;
  $('depthName').textContent='点选陆地或水面';
- $('depthNote').textContent='近景地形可查海拔。海洋和五大湖可查水深，其他湖仅示相对深浅。';
+ $('depthNote').textContent='近景可查海拔，海洋和北美五大湖可查水深。洞庭湖、鄱阳湖看水面涨落，其他湖看相对深浅。';
  if(point){
   const v=screenCamera(),[x,y]=xy(v,point);
   if(!inView(v,x,y)||y>H-$('depthBox').offsetHeight-48)fly(aimed(point[0],merc(point[1]),cam.z));

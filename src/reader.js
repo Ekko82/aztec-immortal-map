@@ -6,6 +6,7 @@ let quiet=false;
 // local to this browser and are never included in a shared map or link.
 const bookmarkKey='aztec-reader-bookmarks-v1';
 function knownBookmark(key){
+ if(typeof key==='string'&&key.startsWith('term-'))return D.gazetteer.some(t=>t.id===key);
  if(typeof key!=='string'||!/^([pc]-\d+|r-\d+-\d+-\d+)$/.test(key))return false;
  const [type,a,b,c]=key.split('-');
  return type==='p'?!!P[a]:type==='c'?+a>0&&+a<=D.version:routes[a]?.pts[b]===+c&&!!P[c];
@@ -13,13 +14,17 @@ function knownBookmark(key){
 function loadBookmarks(){
  try{
   const list=JSON.parse(localStorage.getItem(bookmarkKey));
-  if(Array.isArray(list))return [...new Set(list.filter(knownBookmark))];
+  if(Array.isArray(list))return [...new Set(list.map(k=>{
+   if(knownBookmark(k)||typeof k!=='string'||!/^r-(?:[78]|1[78])-\d+-\d+$/.test(k))return k;
+   const [,r,i,id]=k.split('-');
+   return 'r-'+r+'-'+currentStop(+r,+i,2)+'-'+id;
+  }).filter(knownBookmark))];
  }catch{}
  return [];
 }
 let bookmarks=loadBookmarks(),sessionOnly=false;
 function bookmarkButton(key){
- const on=bookmarks.includes(key),what={p:'地点',c:'章节',r:'站次'}[key[0]];
+ const on=bookmarks.includes(key),what={p:'地点',c:'章节',r:'站次',t:'地名'}[key[0]];
  return ico('bookmark',(on?'移除':'添加')+what+'书签','data-bookmark="'+key+'" aria-pressed="'+on+'"');
 }
 function bookmarksLink(){
@@ -44,6 +49,7 @@ function bookmarkList(){
   let item;
   if(type==='c')item=row('data-chapter="'+id+'"','book','第 '+id+' 章','查看本章的地点与行程','violet');
   else if(type==='p')item=spotRow(P[id]);
+  else if(type==='term')item=termRow(gazetteer.get(key));
   else{
    const r=routes[id],episode=r.episodes[j];
    item=row('data-visit="'+id+','+j+'"','route',P[p].t+' · 第 '+(+j+1)+' 站',
@@ -61,12 +67,14 @@ function placeView(){
  // Keep a short-lived card trail. Only the camera and public selection
  // are shared, never this history or the route to a bookmark.
  const source=figure||inspected||landmark;
+ const chapter=pane==='search'?chapterNumber(input.value):-1;
  return {cam:{...cam},selected,rid,leg,placeOnly,minimized,overview,pinned,w:W,h:H,
   ...(source?{figure,inspected,inspectedAt,landmark,landmarkOrigin,trace:!!reach,
-    title:source.title||source.name,scroll:drawer.scrollTop}:{})};
+    title:source.title||source.name,scroll:drawer.scrollTop}:
+    chapter>0&&chapter<=D.version?{chapter,title:'第 '+chapter+' 章',scroll:drawer.scrollTop}:{})};
 }
 function rememberPlace(id){
- if(selected!==id||atVisit()||figure||inspected||landmark){
+ if(selected!==id||atVisit()||figure||inspected||landmark||pane==='search'&&chapterNumber(input.value)>0){
   trailViews.push(placeView());
   if(trailViews.length>32)trailViews.shift();
  }
@@ -78,9 +86,10 @@ function previousPlace(v=trailViews.pop()){
  pause();clearSearch();finishMeasure(false);
  selected=v.selected;placeOnly=v.placeOnly;minimized=v.minimized;overview=v.overview;
  const resized=W!==v.w||H!==v.h;
- if(v.figure||v.inspected||v.landmark){
+ if(v.figure||v.inspected||v.landmark||v.chapter){
   stopMotion();cam=limit(v.cam);
-  if(v.figure){
+  if(v.chapter)openChapter(v.chapter);
+  else if(v.figure){
    const f=v.figure;
    showFigure(f.id,true,true,f.compare,f.road);
    if(resized){

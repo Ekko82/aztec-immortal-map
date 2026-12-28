@@ -12,16 +12,16 @@ function aboutHTML(){
  return head('图例与资料来源','阿兹特克的永生者 · 阅读地图 '+D.version)+
  '<div class="inset reading">'+
  '<p>这是书友为挥剑斩云梦的小说'+ext('https://www.webnovel.com/book/17872379708599604','《阿兹特克的永生者》')+'整理的非官方地图，含剧情线索。</p>'+
- '<p>在「查找地点」里输入地名、人物或章号，点开标记就能查看地点与故事的联系。也可以从「剧情路线」选一段行程，按蓝色数字逐站看。全图共 '+P.length+' 处地点、'+routes.length+' 条路线。</p>'+
+ '<p>在「查找地点」里输入地名、人物或章号，点开标记就能查看地点与故事的联系。也可以从「剧情路线」选一段行程，按蓝色数字逐站看。可定位 '+P.length+' 处，另有 '+D.gazetteer.length+' 条地名与方位资料。'+routes.length+' 条路线可逐站阅读。</p>'+
  '<p>在地点、站次或章节标题旁点书签图标，可从菜单「我的书签」返回。去程和返航的书签分别保存。书签留在当前浏览器，清除网站数据会同时清除书签。</p>'+
  '<p>「山川与岛屿」另列 '+D.landmarks.length+' 处现代地貌，可按中文译名或当地名称查找。点地图上的名称可查看来源。排字位置用于辨认地物，无法据此断定古代地名或船队停靠点。</p>'+
  '<h2>怎样读图</h2><div class="legend">'+Object.values(kindInfo).map(([name,g,,color])=>
   '<span style="color:'+color+'">'+icon(g)+name+'</span>').join('')+'</div>'+
  '<p>红色水滴标出两座都城，方形标出县和卫所。湖名旁的 ¹ 表示书中的水域，同一时期的实际水面可能难以考证。</p>'+
  '<p>「历史地标」有史料或考古依据。「小说对应」按书中描述比对今地。「位置推定」和「区域推定」只标大致方位。势力色块表示活动范围，陆路与航线按地形推绘，虚线表示拟议路线、转运、接驳或尚有疑问的路段。</p>'+
- '<p>章号按正文标题整理，部分章节未能定位。第 1782 至 '+D.version+' 章只依据公开章名标注背景。今地名、行政界线与卫星影像可在「图层」中对照。地图仅供阅读，不能用于实地导航。</p>'+
+ '<p>搜「年表」看故事年份，直接输数字查章。金圈标出本章的地点或方位参照，人物可能只是提到那里。第 1707–1760 章只据题头和可辨的开篇，之后到第 '+D.version+' 章只核对公开章名。'+ext(repo+'/blob/main/docs/chapters.md','章号与取景说明')+'。今地名、行政界线与卫星影像可在「图层」中对照。地图仅供阅读，不能用于实地导航。</p>'+
  '<h2>与作者地图对读</h2><p>参考挥剑斩云梦 2022 年 12 月 18 日的'+ext(referenceURL,'作者地图整理帖')+'。菜单里有 17 幅读图导览，金圈标出本幅涉及的地点。古巴图可分区查看，部名依照作者图，未认定古代村址。规划县道与进军箭头表示书中的联系和大致方向，区域标记依据图中相对位置、正文和现代地理参照定位。'+ext(repo+'/blob/main/docs/author.md','各幅图的定位依据')+'。</p>'+
- '<h2>大明黄淮</h2><p>搜索「黄河」打开水系对照。1492–94 年北决、1495 年分流会淮、现代山东入海可以在同一视野切换。虚线示意河流和漕运方向，浅青色带提示海陆变迁，未复原某一年的潮线。'+ext(repo+'/blob/main/docs/huanghuai.md','史料与画法')+'。</p>'+
+ '<h2>大明黄淮</h2><p>搜索「黄河」打开水系对照。1492–94 年北决、1495 年分流会淮、现代山东入海可以在同一视野切换。主流画实线，分流和漕运用虚线，浅青色提示海陆变迁，未复原某一年的潮线。'+ext(repo+'/blob/main/docs/huanghuai.md','史料与画法')+'。</p>'+
  '<h2>北航山名与地表</h2><p>山形图标旁标的是小说名。点开山峰可查现代山名、章节和命名线索。船队在海上望见的山峰不计入停靠港。天神渔峰与天神猎峰参考'+ext('https://natural-resources.canada.ca/maps-tools-publications/tools-applications/canadian-geographical-names-database','加拿大地名库')+'，天神祖峰参考'+ext('https://www.usgs.gov/us-board-on-geographic-names/what-geographic-names-information-system-gnis','美国地名信息系统')+'。火山位置参考'+ext('https://avo.alaska.edu/explore/locations','阿拉斯加火山观测站')+'，神高山只定位到阿特卡岛北部山群。</p>'+
  '<div class="northLegend">'+[['#f2f8fd','冰雪与冰川'],['#cbc7bf','裸岩与砾石'],['#d2cfad','苔原与草本'],['#9cbe9c','林地']].map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'</div>'+
  '<p>白色表示持续冰雪覆盖，阴坡偏蓝。苔原以暖灰、草黄及灰绿表现，色调随低矮灌木、地衣和湿地而变。这里显示现代地表类型，不含季节性积雪、海冰或 15 世纪的冰川复原。</p>'+
@@ -35,6 +35,7 @@ function aboutHTML(){
  '<p><b>海洋</b>　取 '+ext('https://doi.org/10.25921/fd45-gt74','NOAA ETOPO 2022')+' 现代海底负高程的绝对值。原始网格南北间距约 1.85 公里，制图后更稀疏。读数取当地最细一层并取整，近岸和陡坡误差较大。</p>'+
  '<p><b>北美五大湖</b>　'+ext('https://www.ncei.noaa.gov/products/great-lakes-bathymetry','NOAA NCEI · Great Lakes Bathymetry')+'，读取于 2026-12-27。低水位基准因湖而异。按约 800 米网格汇总，个别近岸水域缺测，苏必利尔湖为草案。网格均值会削弱局部深槽，湖泊卡中的全湖统计另据'+ext('https://19january2021snapshot.epa.gov/greatlakes/physical-features-great-lakes_.html','美国环保署')+'。</p>'+
  '<p>National Geophysical Data Center, NOAA · '+D.lakes.filter(l=>l.doi).map(l=>ext('https://doi.org/'+l.doi,l.name+(l.doi.endsWith('V5B85627')?' 1996':' 1999'))).join(' · ')+'。伊利湖原资料含圣克莱尔湖。</p>'+
+ '<p><b>鄱阳湖与洞庭湖</b>　两湖水面随季节涨落。以 1984–2024 年卫星观测中出现水面的频率分色，蓝色越深越常见水。只取主要连通湖区，不能据此读出深度或明代边界。'+ext('https://global-surface-water.appspot.com/download','Global Surface Water v1.5')+' · Source: EC JRC/Google · '+ext('https://doi.org/10.1038/nature20584','Pekel et al. (2016)')+'。</p>'+
  '<p><b>其他湖泊</b>　'+ext('https://doi.org/10.6084/m9.figshare.13404635.v1','GLOBathy v1 · CC0')+' 的湖盆模型结合岸距表示同一水面内的相对深浅。帕茨夸罗湖参考'+ext('https://doi.org/10.1080/07438149309354457','北深南浅的研究')+'。该湖与奎采奥湖的高水位情景还参考岸边地形。墨西哥谷地古湖群和没有湖盆模型的水域只按岸距示意，没有古代测深。</p>'+
  '<p><b>河流</b>　浅蓝色标出河道，线宽帮助分辨主支流。缺少可比较的河床测深，图上不推算米数。密西西比河下游存在局部深槽，墨西哥湾则从浅水陆架逐渐过渡到数千米深的海盆。</p>'+
  '<p>密歇根湖和休伦湖在麦基诺海峡连通，'+ext('https://tidesandcurrents.noaa.gov/gldatums.html','两湖的低水位基准相同')+'。这里的空格仅补入密歇根湖测深图实际覆盖的部分。</p>'+
@@ -52,7 +53,7 @@ function aboutHTML(){
  '<h2>离线地形与地表资料</h2>'+
  '<div class="paneNote"><b>地图中心</b>　'+coords([cam.x,latOf(cam.y)])+'<br>'+esc(sourceAt(cam.x,latOf(cam.y)))+'</div>'+
  '<p>近景由 '+ext('https://doi.org/10.5270/ESA-c5d3d65','Copernicus DEM GLO-30 与 GLO-90')+' 生成，远景参考 '+ext('https://doi.org/10.25921/fd45-gt74','NOAA ETOPO 2022')+' 60 角秒数据。高程点组成三角网，用来绘制山影与等高线。标示的间距指当地南北方向最密的顶点间距，平缓地带会更稀疏，图上峰顶高程可能低于实测值。</p>'+
- '<p>本版增加金湾城、四蛇城局部约 54 米的近景，青年岛约 109 米。黄淮地区多为约 217 或 434 米，张秋、清口等局部和北美五大湖四处相连水道最细约 109 米。阿拉斯加北部、楚科奇、黑龙江与辽东东缘新增约 2.17 公里的区域地形，北美中西部部分地区约 4.34 公里。'+ext(repo+'/blob/main/docs/accuracy.md','各地最细间距')+'。</p>'+
+ '<p>钦聪灿、湖中都城、河口县、满泾卫和铁岭卫附近的近景网格最细约 54 米。锦蛇城、亚马逊河口和好望角约 109 米，水獭城和神孤山岛约 217 米。240 处行程地点的近景都在这三档内，途中与域外多处更稀。海底水深另计。'+ext(repo+'/blob/main/docs/accuracy.md','各地最细间距')+'。</p>'+
  '<p>'+esc(copCredit(30))+'</p><p>'+esc(copCredit(90))+'</p>'+
  '<p>水獭城附近的湖岸参考 2021 年卫星水面分类，包含季节变化和现代水利工程的影响。马兰湖残存水面只在现代对照中显示。帕努科河口的船迹表示进入河道的大致方向。</p>'+
  '<p>部分林地、冰雪、裸地和水面从 '+ext('https://esa-worldcover.org/en/data-access','ESA WorldCover 2021 v200')+' 提取、简化和重新设色，'+ext('https://doi.org/10.5281/zenodo.7254221','Zanaga et al. (2022)')+'，'+cc+'。'+forestCredit+'</p>'+
@@ -61,7 +62,7 @@ function aboutHTML(){
  '<h2>海岸、水系与今地名</h2>'+
  '<p>地貌名称和位置参考 '+ext('https://www.usgs.gov/us-board-on-geographic-names/domestic-names','美国 GNIS')+'、'+ext('https://open.canada.ca/data/en/dataset/d92224ee-03ef-4904-be53-b677d8e01ac4','不列颠哥伦比亚省地名录')+'、'+ext('https://open.canada.ca/data/en/dataset/e27c6eba-3c5d-4051-9db2-082dc6411c2c','加拿大地名库')+'及各卡片列出的当地水文资料。中文译名和排字位置由本图整理。'+ext('https://open.canada.ca/en/open-government-licence-canada/',canadaCredit)+'</p>'+
  '<p><b>北美河网</b>　选自 '+ext('https://a.geoservice.dlr.de/web/datasets/hydrosheds_v2','HydroSHEDS v2.0 北美 RIV')+'。'+ext('https://www.hydrosheds.org/','HydroSHEDS')+' 由 WWF、麦吉尔大学、德国航空航天中心（DLR）和 Confluvio 合作开发。河线由 1 角秒网格推导，赤道处间距约 30 米。图中按比例尺筛选、简化和分级，实际河岸与河口位置可能有偏差。依 '+cc+' 使用，见'+ext('https://data.hydrosheds.org/file/technical-documentation/HydroSHEDS_TechDoc_v2_0_0.pdf#page=7','技术手册与免责声明')+'及 '+ext('https://doi.org/10.1029/2022EO220167','Lehner 等（2022）')+'。</p>'+
- '<p><b>亚洲河网</b>　部分河段取自 Gearon 等（2026）的 '+ext('https://doi.org/10.5281/zenodo.23870877','SWOT River Database（SWORD）v17c')+'，依 '+cc+' 筛选、裁切和简化。穿过 180° 经线的河段按上下游关系衔接。河网方法见 '+ext('https://doi.org/10.1029/2021WR030054','Altenau 等（2021）')+'。</p>'+
+ '<p><b>亚洲及两处河口</b>　亚洲部分河流、塔霍河下游和奥里诺科河三角洲部分河段取自 Gearon 等（2026）的 '+ext('https://doi.org/10.5281/zenodo.23870877','SWOT River Database（SWORD）v17c')+'，依 '+cc+' 筛选、裁切和简化。穿过 180° 经线的河段按上下游关系衔接。河网方法见 '+ext('https://doi.org/10.1029/2021WR030054','Altenau 等（2021）')+'。</p>'+
  '<p>'+ext('https://www.soest.hawaii.edu/pwessel/gshhg/','GSHHG 2.3.6 / WDBII')+'（Wessel 与 Smith）提供海岸与部分湖岸，其中部分湖泊轮廓源自 WDBII。数据来自 '+ext('https://pypi.org/project/basemap-data-hires/2.0.0/','Basemap 高精度数据包 2.0.0')+'。2026 年 12 月 27 日裁剪、简化、分块和量化，沿用 LGPL 3.0 或更高版本。'+ext(repo+'/blob/main/docs/gshhg.md','查看可编辑资料与提取方法')+'。</p>'+
  '<details><summary>GSHHG 许可原文</summary><pre>'+esc(D.license)+'</pre></details>'+
  '<p>'+ext('https://www.naturalearthdata.com/about/terms-of-use/','Natural Earth 1:10m')+' 提供南极陆岸与冰架、全球概览河网及部分湖泊、现代地名和界线，属于公有领域。'+ext('https://www.geonames.org/','GeoNames')+'（'+cc+'）用于地名比对，部分名称经筛选和中文转写。</p>'+

@@ -3,10 +3,9 @@
 // Contours are intersections with faces, not embedded lines from the HD atlas.
 const blocks=new Map(), levels=[10,2.5,5,1.25,1,.5,.25,.125];
 const tileOf=(x,y,size)=>wrap(x)+'_'+y+'_'+size;
-const detailSource=new Map(D.detail.map(([x,y,size,res])=>[tileOf(x,y,size),res]));
-for (const [x,y,size,n,dz,tol,count] of D.mesh||[]) {
+for (const [i,[x,y,size,n,dz,tol,count]] of D.mesh.entries()) {
  const key=tileOf(x,y,size);
- blocks.set(key,{key,w:x,s:merc(y),e:x+size,n:merc(y+size),south:y,size,div:n,d:n/size,pad:1,dz,tol,count});
+ blocks.set(key,{key,source:D.detail[i],w:x,s:merc(y),e:x+size,n:merc(y+size),south:y,size,div:n,d:n/size,pad:1,dz,tol,count});
 }
 function finestMesh(lon,lat){
  let best;
@@ -25,7 +24,7 @@ function meshSource(lon,lat){
   b.w<=x&&x<b.e&&b.s<=y&&y<b.n&&alpha>.02).map(([b])=>b.d));
  const available=distText(111.195/block.d);
  const here=d&&d<block.d?'当前层约 '+distText(111.195/d)+' · ':'';
- const source=detailSource.get(block.key);
+ const source=block.source;
  return (source?'GLO-'+source:block.size===1.25?'ETOPO 2022':'三角网')+' · '+here+'此处最细约 '+available;
 }
 function expand(key,block){

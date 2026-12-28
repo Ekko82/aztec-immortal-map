@@ -25,7 +25,7 @@ LAND[[10,20,30,60,70,90,95,100]] = [1,2,3,4,5,6,1,7]
 
 
 def name(x, y):
-    return f"N{y:02}{'W' if x<0 else 'E'}{abs(x):03}"
+    return f"{'S' if y<0 else 'N'}{abs(y):02}{'W' if x<0 else 'E'}{abs(x):03}"
 
 
 def encode(z, trees, cover, unit, tolerance):
@@ -185,6 +185,12 @@ class Sources:
             return LAND[src.read(1,out_shape=(720,720))]
 
     def patch(self,x,y,span):
+        # GLO-90 narrows to 800 columns per degree at 50° N, and to 600
+        # farther north. A quarter block there can support 128 intervals.
+        res = SPEC['inputs'][name(floor(x),floor(y))]
+        # On Tanaga the next GLO-30 window shares the lower density edge.
+        coarse = res==90 or name(floor(x),floor(y)) in SPEC.get('quarterHalos',[])
+        N = 128 if span==.25 and coarse and y>=50 else 256
         density = round(N/span)
         axis = (np.arange(N+2)-.5)/density
         # Four cell centres surround each knot. Use the same halo on
@@ -207,6 +213,11 @@ class Sources:
                     raise ValueError(f'{key}: use a finer elevation product')
                 # COP-DEM uses PixelIsPoint, land cover uses PixelIsArea.
                 z[np.ix_(j,i)] = sample(dem,u+.5/w,v+.5/h)
+                if b<0:
+                    # Both available GLCNMO quadrants end at the equator.
+                    # Keep the south's existing neutral tint for missing cover.
+                    trees[np.ix_(j,i)] = 0
+                    continue
                 background,pct,_,bounds = self.cover(a,b)
                 forest = sample(background,u,v)
                 if pct is not None:
@@ -230,7 +241,7 @@ class Sources:
                     i,j = np.flatnonzero(np.floor(xx)==a),np.flatnonzero(np.floor(yy)==b)
                     u,v = xx[i]-a,b+1-yy[j]
                     _,_,codes,_ = self.cover(a,b)
-                    coarse = self.args.west
+                    coarse = self.args.west if a < 0 else self.args.east
                     with rasterio.open(coarse) as src:
                         c,r = a%180*240,(89-b)*240
                         cells = defaults[src.read(1,window=((r,r+240),(c,c+240)))]
@@ -245,11 +256,40 @@ class Sources:
                         local = nearest(codes)
                         values = np.where(local>0,local,values)
                     cover[np.ix_(j,i)] = values
+            # At 48 N the southern quarter tiles have no biome channel.
+            if y==48 and span==.25:cover[-1]=0
         def knots(a):
             result = np.nanmean([a[:-1,:-1],a[1:,:-1],a[1:,1:],a[:-1,1:]],axis=0)
             assert np.isfinite(result).all()
             return result
-        return knots(z),knots(trees),cover
+        forest=knots(trees)
+        # Older sheets used a different vegetation survey. Retain the
+        # existing classes exactly on their shared vertices, never the DEM.
+        rims=SPEC.get('edgeCover',{}).get(f'{x:g}_{y:g}_{span:g}',{})
+        for side,(tree,land) in rims.items():
+            edge={'south':(-1,slice(None)),'west':(slice(None),0)}[side]
+            forest[edge]=np.asarray(tree,dtype='f')/3
+            if land and any(land):
+                if cover is None:cover=np.zeros_like(forest,dtype='uint8')
+                cover[edge]=land
+            elif cover is not None:
+                cover[edge]=0
+        return knots(z),forest,cover
+
+
+def surface(alt,forest,classes,x,y,span):
+    unit,tolerance = {1:(4,9),.5:(4,8),.25:(3,6),.125:(2,4.5)}[span]
+    if 113<=x<121 and 32<=y<39 or -86<=x<-73 and 41<=y<47:
+        # Preserve small hills without treating DSM noise as a landform.
+        unit,tolerance = {1:(3,6),.5:(2,4),.25:(2,3)}[span]
+    # Use one height step across both sides of the Huai and Hai plains.
+    # A neighbour with a different step rounds identical boundary samples apart.
+    if span==1 and 111<=x<123 and 28<=y<32:unit=3
+    if span==.5 and 117<=x<118 and y==39:unit=2
+    if span<.5 and (-92<=x<-86 and y>=16 or -83.5<=x<-82.5 and 21.25<=y<22):
+        unit,tolerance = 2,3
+    packet,count = encode(alt,forest,classes,unit,tolerance)
+    return packet,[x,y,span,len(alt)-1,unit,tolerance,count,len(packet)]
 
 
 def main():
@@ -266,17 +306,10 @@ def main():
         if res!=SPEC['inputs'][name(floor(x),floor(y))]:
             raise ValueError(name_)
         alt,forest,classes = src.patch(x,y,span)
-        unit,tolerance = {1:(4,9),.5:(4,8),.25:(3,6),.125:(2,4.5)}[span]
-        if 113<=x<121 and 32<=y<39 or -86<=x<-73 and 41<=y<47:
-            # Lower relief across the north China plain and lake passages. Preserve small
-            # hills, without treating each noisy DSM pixel as a landform.
-            unit,tolerance = {1:(3,6),.5:(2,4),.25:(2,3)}[span]
-        if span<.5 and (-92<=x<-86 and y>=16 or -83.5<=x<-82.5 and 21.25<=y<22):
-            unit,tolerance = 2,3
-        packet,count = encode(alt,forest,classes,unit,tolerance)
+        packet,row = surface(alt,forest,classes,x,y,span)
         path = args.output/f'{x:g}_{y:g}_{span:g}.bin'
         path.write_bytes(packet)
-        rows.append([x,y,span,N,unit,tolerance,count,len(packet)])
+        rows.append(row)
     (args.output/'index.json').write_text(json.dumps(rows,separators=(',',':'))+'\n',encoding='utf8',newline='\n')
     print(len(rows),'TINs,',sum(x[-2] for x in rows),'vertices,',sum(x[-1] for x in rows),'bytes')
 

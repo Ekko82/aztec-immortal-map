@@ -3,13 +3,19 @@
 const groupIndex=$('packs')?JSON.parse(new TextDecoder().decode(expand('packs'))):null;
 const webEdition=!!groupIndex;
 const locations=new Map(),groupSizes=new Map(),pendingGroups=new Map(),groupCache=new Map();
+const rejectedGroups=new Set();
 let groupBytes=0,reportedDownload=false;
-if(webEdition)for(const [name,parts] of Object.entries(groupIndex)){
- let off=0;
- for(const [key,n] of parts){
-  locations.set(key,[name,off,n]);off+=n;
+if(webEdition){
+ const keys=D.mesh.map(([x,y,s])=>'mesh_'+x+'_'+y+'_'+s).concat(Object.keys(D.riverExtents).map(k=>'river_'+k));
+ for(const [name,parts] of Object.entries(groupIndex)){
+  let off=0,idx=0;
+  for(const part of parts){
+   if(typeof part[0]==='number')part[0]=keys[idx+=part[0]];
+   const [key,n]=part;
+   locations.set(key,[name,off,n]);off+=n;
+  }
+  groupSizes.set(name,off);
  }
- groupSizes.set(name,off);
 }
 function originalKey(key){return key.startsWith('cut')?'mesh_'+key.slice(7):key}
 function cachedGroup(name){
@@ -28,7 +34,8 @@ async function fetchGroup(name,attempt){
  }
  try{
   arm();
-  const res=await fetch('data/packs/'+name+'.bin',{
+  const folder=name.startsWith('overlays/')?'data/':'data/packs/';
+  const res=await fetch(folder+name+'.bin',{
    credentials:'omit',referrerPolicy:'no-referrer',mode:'same-origin',
    cache:attempt?'reload':'force-cache',signal:ctrl.signal
   });
@@ -63,7 +70,8 @@ async function getGroup(name){
   let problem;
   for(let attempt=0;attempt<2;attempt++){
    try{
-    const b=await fetchGroup(name,attempt);
+    const b=await fetchGroup(name,attempt||rejectedGroups.has(name));
+    rejectedGroups.delete(name);
     groupCache.set(name,b);groupBytes+=b.byteLength;
     const max=(compact()?8:16)*1048576;
     while(groupBytes>max&&groupCache.size>1){
@@ -126,6 +134,41 @@ async function loadBlock(key){
  const [name,off,n]=info;
  const b=await getGroup(name);
  return b.subarray(off,off+n);
+}
+// Fine geometry is shared by all trips. Fetch once, only after a reader
+// requests a route. The local file already has this same compressed block.
+let tracksPending=false;
+function retryTracks(){
+ // Retry only on a fresh selection, never on each repaint.
+ if(failures.has('tracks_0_0'))retryMap();
+}
+function ensureTracks(){
+ if(D.guides.routes[0].path)return true;
+ const key='tracks_0_0';
+ if(tracksPending||failures.has(key))return false;
+ function install(block){
+  const array=JSON.parse(new TextDecoder().decode(expand(key,block)));
+  const paths=array.map(legs=>legs.map(p=>routeLine(p)));
+  if(paths.length!==routes.length)throw Error('Missing itinerary');
+  D.guides.routes.forEach((r,i)=>{r.path=paths[i]});
+ }
+ if(!webEdition){install();return true}
+ tracksPending=true;
+ loadBlock(key).then(install).catch(()=>{
+  // Valid byte length does not guarantee a decodable route file.
+  // Evict rejected bytes and bypass the HTTP cache on the next request.
+  rejectGroup(locations.get(key)?.[0]);
+  failures.add(key);groupError();
+ }).finally(()=>{
+  tracksPending=false;invalidate(2);
+ });
+ return false;
+}
+function rejectGroup(name){
+ if(!name)return;
+ const bad=groupCache.get(name);
+ if(bad){groupBytes-=bad.byteLength;groupCache.delete(name)}
+ rejectedGroups.add(name);
 }
 function groupError(){
  if(!reportedDownload){

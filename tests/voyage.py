@@ -8,7 +8,8 @@ idx,=[i for i,r in enumerate(D['routes']) if r.get('series')=='东海探索']
 r=D['routes'][idx]
 nav=json.loads((ROOT/'data/navigation.json').read_bytes())['sea']
 paths=nav[str(idx)]
-assert idx==27 and len(D['routes'])==29 and len(r['pts'])==len(r['episodes'])==36
+assert idx==27 and len(D['routes'])==29 and len(r['pts'])==len(r['episodes'])==37
+assert r['pts'][-2:]==[44,48] and r['episodes'][-1][0]=='919'
 assert len(set(r['pts']))==29 and not any(a==b for a,b in zip(r['pts'],r['pts'][1:]))
 assert all(a[-1]==b[0] for a,b in zip(paths,paths[1:]))
 assert all(0<=i<len(paths) for i in r['dashed']+r['seaParts'])
@@ -42,13 +43,13 @@ def run(br,tag,w,h,touch,quick):
         report['longLeaders']=sum(1 for s in q if math.hypot(s['x']-s['ax'],s['y']-s['ay'])>70)
         log(tag,'overview',report)
         if quick:return
-        assert len(q)==36 and not report['hidden']+report['underControls']
+        assert len(q)==37 and not report['hidden']+report['underControls']
         tap('#travel [data-do=endRoute]')
         assert state(p)['view']==t['view'] and validate_labels(state(p))==a
         assert search('往东探索').count()==1
         tap('#drawer [data-route="27"]')
         tap('[data-open=itinerary]')
-        assert p.locator('#drawer [data-leg]').count()==36
+        assert p.locator('#drawer [data-leg]').count()==37
         tap('#drawer [data-leg="16"]')
         assert '去程' in p.locator('.episode').inner_text()
         old=p.locator('.episode').inner_text()
