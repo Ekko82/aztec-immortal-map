@@ -4,16 +4,18 @@ const spans=txt=>(txt?.match(/\d+(?:[-–]\d+)?/g)||[]).map(s=>s.split(/[-–]/)
 // Aliases also contain people, events and broad regions. Use location
 // names as station keys and leave the other terms in full-text search.
 function stationKeys(p){
- const refs=[p.v,p.ref,p.label,p.id,p.summit?.modern].filter(Boolean);
+ const captions=D.figures.map(f=>f.names?.[p.index]);
+ const refs=[p.v,p.ref,p.label,p.id,p.summit?.modern,...(p.stationNames||[]),...captions].filter(Boolean);
  const keys=new Set(refs.flatMap(s=>[s,...s.split(/[·、/（）()]/)]).map(normalize).filter(Boolean));
  for(const part of (p.aliases||'').split(/\s+/)){
   const k=normalize(part);
-  if(k.length>1&&(refs.some(s=>normalize(s).includes(k))||/[岛湾湖海港山村寨城镇州府堡江峡河郡县卫岬]$|^[A-Z][a-zÀ-ž-]+$/.test(part)))keys.add(k);
+  if(k.length>1&&(refs.some(s=>normalize(s).includes(k))||/(?:[岛湾湖海港山村寨城镇州府堡江峡河郡县卫岬]|村庄|部落|[^东西南北中]部)$|^[A-Z][a-zÀ-ž-]+$/.test(part)))keys.add(k);
  }
  return keys;
 }
 const pSearch=P.map(p=>({
  keys:stationKeys(p),
+ direct:[p.ref,p.v,p.label,p.summit?.modern,p.modern?p.t.replace(/（今）$/,''):'',...(p.stationNames||[])].filter(Boolean).map(normalize),
  name:normalize(p.t),aliases:normalize([p.aliases,p.label,p.ref,p.v,p.summit?.section,p.summit?.origin,p.summit?'山峰 北美山峰 北方神山':''].join(' ')),
  more:normalize(p.group+' '+p.info+' '+p.geo),
  chapters:spans(p.n)
@@ -98,12 +100,15 @@ const areaRow=k=>row('data-area="'+k+'"','map',areas[k][0],areas[k][4],'teal');
 const rowGroup=(text,body)=>body?'<div class="group">'+esc(text)+'</div><div class="list">'+body+'</div>':'';
 let family=-1, searchLimit=40;
 function clueBox(q){
- const [a,b,title,info,ids,basis]=q;
- return '<div class="inset divider"><div class="suptitle">第 '+a+(a!==b?'–'+b:'')+' 章 · '+esc(basis)+'</div><h2>'+esc(title)+'</h2><p class="intro">'+esc(info)+'</p><div class="wrap" style="margin-top:9px">'+ids.map(id=>chip(P[id].t,'data-spot="'+id+'"')).join('')+'</div></div>';
+ const [a,b,title,info,ids,basis,guide]=q;
+ const map=guide&&figures.get(guide[0]);
+ const link=map?chip(guide[2],figureLink(map,guide[1])):'';
+ return '<div class="inset divider"><div class="suptitle">第 '+a+(a!==b?'–'+b:'')+' 章 · '+esc(basis)+'</div><h2>'+esc(title)+'</h2><p class="intro">'+esc(info)+'</p><div class="wrap" style="margin-top:9px">'+link+ids.map(id=>chip(map?figureNames(map,id):P[id].t,'data-spot="'+id+'"')).join('')+'</div></div>';
 }
 function matchedRoute(id,n,q){
  const r=routes[id];
  let exact=[];
+ if(n<0&&(normalize(r.title)===q||normalize(r.series)===q))return routeRow(id);
  if(n<0&&r.episodes){
   exact=r.pts.flatMap((p,j)=>pSearch[p].name===q?[j]:[]);
   if(!exact.length)exact=r.pts.flatMap((p,j)=>pSearch[p].keys.has(q)?[j]:[]);
@@ -155,17 +160,20 @@ function results(){
   const score=p=>{
    const f=pSearch[p.index];
    if(q===f.name)return 0;
-   if(f.keys.has(q))return 1;
-   if(f.name.startsWith(q))return 2;
-   if(f.name.includes(q))return 3;
-   if(f.aliases.includes(q))return 4;
-   if(f.more.includes(q))return 5;
+   if(f.direct.includes(q))return 1;
+   if(f.keys.has(q))return 2;
+   if(f.name.startsWith(q))return 3;
+   if(f.name.includes(q))return 4;
+   if(f.aliases.includes(q))return 5;
+   if(f.more.includes(q))return 6;
    return 10;
   };
   items=P.map(p=>[p,score(p)]).filter(u=>u[1]<10).sort((a,b)=>a[1]-b[1]||a[0].z-b[0].z).map(u=>u[0]);
-  const rank=i=>normalize(routes[i].title).includes(q)?0:routes[i].series?1:2;
+  const rank=i=>normalize(routes[i].title)===q||normalize(routes[i].series)===q?0:
+   normalize(routes[i].title).includes(q)?1:routes[i].series?2:3;
   rs=routeWords.flatMap((word,i)=>word.includes(q)||routes[i].pts.some(p=>pSearch[p].keys.has(q))?[i]:[]).sort((a,b)=>rank(a)-rank(b));
   as=Object.keys(areas).filter(k=>k!=='huanghuai'&&normalize(areas[k][0]+(k==='valley'?' 谷地水系 古湖水系 入湖河流 湖群来水 内流盆地 墨西哥谷地水系':k==='dike'?' 防洪堤 湖堤 Albarradón de Nezahualcóyotl':
+   k==='liao'?' 辽东 辽东地区 辽东半岛':
    k==='tundra'?' 极地苔原 冻原 北极圈 北方冻土 北部苔原 tundra':
    k==='threePeaks'?' 阿拉斯加三峰 北美三峰 三座神峰 三神峰':
    k==='glaciers'?' 冰雪 冰原 Alaska 极地冰川':
@@ -196,21 +204,30 @@ function results(){
   if(!indexedChapters.includes(n))return out+'<div class="empty">本章暂无可靠记录。<br>点上方章号可跳到前后有记录的章节。</div>';
  }
  if(basin)out+=basin;
- const guideFirst=maps&&islandQueries.has(q);
+ const guideFirst=maps&&(atlasQueries.has(q)||islandQueries.has(q)||D.figures.some(f=>normalize(f.title)===q));
  if(guideFirst)out+=maps;
  if(!basin&&!maps&&!fields.length&&!cs.length&&!items.length&&!as.length&&!rs.length&&!names.length)return out+'<div class="empty">'+(n>=0?'尚无本章的明确地点记录。<br>可尝试相邻章节或地名。':'没有匹配项。试试别名或较短的关键词。')+'</div>';
  if(exact)out+=refs;
  const fieldResults=rowGroup('政区与族群',fields.map(fieldRow).join(''));
- const fieldsFirst=n<0&&fields.length&&(!items.length||pSearch[items[0].index].name!==q)&&
+ // A region or journey named in the query should beat an incidental
+ // mention in a place card. Keep exact place names ahead of both.
+ const best=items.length?pSearch[items[0].index]:null;
+ const exactPlace=n<0&&(best?.name===q||best?.direct.includes(q));
+ const area=as.find(k=>normalize(areas[k][0])===q)||
+   ({辽东:'liao',辽东地区:'liao',玛雅:'maya',五大湖:'greatlakes',加勒比:'caribbean',阿留申:'aleut'})[q];
+ const areaFirst=area&&!exactPlace&&as.includes(area);
+ if(areaFirst)out+=rowGroup('地区',areaRow(area));
+ const fieldsFirst=n<0&&fields.length&&!exactPlace&&
    (!rs.length||fields.some(f=>normalize(f.title).includes(q)||f.aliases.split(' ').some(s=>normalize(s)===q)));
  if(fieldsFirst)out+=fieldResults;
- const priority=n>=0||!items.length||pSearch[items[0].index].name!==q&&items.length>4;
+ const namedTrip=n<0&&q.length>=2&&rs.some(i=>normalize(routes[i].title).includes(q)||normalize(routes[i].series)===q);
+ const priority=n>=0||!items.length||!exactPlace&&(namedTrip||items.length>4&&!best?.keys.has(q));
  const routeMatches=rowGroup('剧情路线',rs.map(i=>matchedRoute(i,n,q)).join(''));
  if(priority)out+=routeMatches;
  if(n>=0)out+=cs.map(clueBox).join('');
  if(items.length>0)out+=rowGroup(n>=0?'有章节记录的地点':'地点',items.slice(0,searchLimit).map(p=>spotRow(p)).join(''));
  if(items.length>searchLimit)out+='<div class="inside">'+action('moreResults','chevron','显示更多地点','soft wide')+'</div>';
- out+=(priority?'':routeMatches)+rowGroup('地区',as.map(areaRow).join(''));
+ out+=(priority?'':routeMatches)+rowGroup('地区',as.filter(k=>!areaFirst||k!==area).map(areaRow).join(''));
  if(!fieldsFirst)out+=fieldResults;
  if(!exact)out+=refs;
  if(n<0)out+=(guideFirst?'':maps)+cs.map(clueBox).join('');
@@ -294,9 +311,9 @@ function shareHTML(){
  const saved=readLocal();
  return head('保存与导出',webEdition?'按需加载地图 · 阅读进度只保存在本机':'离线地图 · 阅读进度只保存在本机')+
  '<div class="inset stack"><h2>当前视角</h2><p class="fileInfo">'+coords([cam.x,latOf(cam.y)])+' · 缩放 '+fix(cam.z)+
- (rid<0?'':'<br>'+esc(routes[rid].title)+' · '+(leg<0?'全览':'第 '+(leg+1)+' 站'))+(landmark?'<br>查看中 · '+esc(landmark.name):inspected?'<br>查看中 · '+esc(inspected.title):selected>=0?'<br>查看中 · '+esc(P[selected].t):'')+'</p>'+
+ (rid<0?'':'<br>'+esc(routes[rid].title)+' · '+(leg<0?'全览':'第 '+(leg+1)+' 站'))+(figure?'<br>导览 · '+esc(figure.title)+(figure.regional?' · '+esc(figure.compareViews.find(t=>t[0]===figure.compare)[1]):''):landmark?'<br>查看中 · '+esc(landmark.name):inspected?'<br>查看中 · '+esc(inspected.title):selected>=0?'<br>查看中 · '+esc(P[selected].t):'')+'</p>'+
  action('copyLink','copy','复制当前地图链接','action wide')+
- '<input id="manualLink" aria-label="复制地图链接" readonly hidden><p class="muted">链接保留视野、地点、站次、地貌与区域卡片、政区与族群图层。其他图层按网页默认值打开。书签留在此浏览器。</p>'+
+ '<input id="manualLink" aria-label="复制地图链接" readonly hidden><p class="muted">链接保留视野、地点、站次、导览分区、谷地古今对照、地貌与区域卡片、政区与族群。其他图层按网页默认值打开。书签只留在本机。</p>'+
  action('save','save','保存到此浏览器','soft wide')+(saved?action('restore','history',saved.fromEdition?'恢复第 '+saved.fromEdition+' 章版的进度':'恢复上次保存的视角','soft wide'):'')+
  '<p class="muted">清除浏览器数据可能丢失进度。也可下载带进度的地图，在另一台设备上继续。</p></div>'+
  '<div class="inset stack divider"><h2>下载独立地图</h2><p class="intro">包含当前版本离线地形、图层设置、所选路线和站次。再次打开时自动暂停播放并关闭联网图层。</p>'+
@@ -354,7 +371,10 @@ function panel(which,keep=false){
  const old=keep?drawer.scrollTop:0;
  if(figure&&which!=='figure'&&which!=='share'){figure=null;invalidate()}
  if(which!=='district'&&which!=='share'&&inspected){inspected=null;inspectedAt=null;invalidate()}
- if(which!=='landmark'&&which!=='share'&&landmark){landmark=reach=landmarkOrigin=null;invalidate()}
+ if(which!=='landmark'&&which!=='share'&&landmark){
+  if(landmark.modern&&$('toast').textContent===temporaryModern)toast('');
+  landmark=reach=landmarkOrigin=null;invalidate();
+ }
  if(which){pause();endDepth(false)}
  pane=which;drawer.hidden=!which;drawer.dataset.pane=which;
  drawer.innerHTML=htmlFor(which);drawer.scrollTop=old;
@@ -378,6 +398,28 @@ function summitNote(p){
  return '<div class="peakNote"><div><b>现代对应</b><span>'+esc(m.modern)+'<small>'+esc(m.en)+'</small></span></div>'+
   '<div><b>山名备注</b><span>'+esc(m.origin)+'</span></div></div>';
 }
+// Lake outlines are interpretive. Changing the water layer must not move
+// the reader, advance a route or silently move a historical pin.
+const valleySite=id=>!!P[id]?.ancient||(id>=171&&id<=175)||[36,95,375].includes(id);
+function setValleyWater(now){
+ if(now)L.modern=true;
+ else{
+  if(L.base==='satellite')L.base='terrain';
+  Object.assign(L,{ancient:true,modern:false,waters:true,dikes:true});
+ }
+}
+function valleyCard(id){
+ if(!valleySite(id))return '';
+ const old=ancient();
+ const caption=old?'约 1519 年 · 湖岸推绘':modern()?'现代地表 · 古址示意':'古湖水面已关闭';
+ return '<div class="valleyCard"><span>'+caption+'</span>'+
+   action('valleyWater','layers',old?'对照今貌':'看古湖与堤道','soft')+'</div>';
+}
+function compareValley(){
+ if(!valleySite(selected))return;
+ const scroll=travel.scrollTop;
+ setValleyWater(ancient());toast('');renderCard();travel.scrollTop=scroll;invalidate();
+}
 function spotHTML(id,small=false){
  const p=P[id], [kind]=kindInfo[p.kind];
  const approx=/推|水域|图示/.test(p.basis), record=/历史地标|地理参照|当代参照/.test(p.basis);
@@ -386,12 +428,13 @@ function spotHTML(id,small=false){
  const episode=small&&routes[rid]?.episodes?.[leg];
  const chapter=p.n?'第 '+chapterLinks(p.n)+' 章':p.basis==='作者图示'?'见作者地图，暂未核实章节':'暂无逐章记录';
  const additional=p.aliases||p.geoid||clues.length;
+ const caption=trailViews.at(-1)?.figure?.names?.[id];
  return '<article class="spot'+(!p.n&&!rcount?' contextPoint':'')+'" data-place="'+id+'">'+
   (episode?'<div class="episode"><b>'+icon('book')+' <span>'+esc(visitTitle(routes[rid],leg))+' · '+esc(p.t)+' · '+(episode[0]?'第 '+chapterLinks(episode[0])+' 章':'行程参照')+'</span></b>'+esc(episode[1])+'</div>':'')+
   placeHeader(p,small)+
-  (p.summit?summitNote(p):'<div class="subtitle">'+esc(subtitle(p))+'</div>')+
+  (p.summit?summitNote(p):'<div class="subtitle">'+(caption&&caption!==p.t&&!subtitle(p).includes(caption)?'图中称「'+esc(caption)+'」 · ':'')+esc(subtitle(p))+'</div>')+
   '<div class="signal"><span class="tag '+(approx?'estimate':record?'fact':'')+'">'+esc(p.basis)+'</span><span class="tag">'+esc(p.group)+'</span></div>'+
-  '<p>'+esc(p.info)+'</p><div class="chapters">'+icon('book')+' <span>'+chapter+'</span></div>'+
+  valleyCard(id)+'<p>'+esc(p.info)+'</p><div class="chapters">'+icon('book')+' <span>'+chapter+'</span></div>'+
   '<div class="actions">'+(rcount?action('related','route','相关路线 · '+rcount):'')+
   (p.summit||[23,201,202,203,204].includes(id)?mountainLink:'')+
   (id===418?'<button class="soft smallAction" data-area="mississippi">看河口与海湾</button>':'')+
@@ -402,6 +445,7 @@ function spotHTML(id,small=false){
   (additional?'<details class="details"><summary>地名、参照与章节线索</summary>'+
   (p.aliases?'<b>别名与检索词</b>　'+esc(p.aliases)+'<br>':'')+'<b>类别</b>　'+kind+'<br>'+
   (p.summit?'<b>位置来源</b>　'+ext(p.summit.source,p.summit.credit)+'<br>':'')+
+  (id===40?'<b>古城定位</b>　'+ext('https://whc.unesco.org/en/list/414/maps/','联合国教科文组织 · 古城登记点')+'<br>':'')+
   (p.geoid?'<b>今地查考</b>　'+ext('https://www.geonames.org/'+p.geoid, p.ref+' · GeoNames')+'<br>':'')+
   (p.ref&&!p.geoid?'<b>地名参照</b>　'+esc(p.ref)+'<br>':'')+
   '<b>图钉位置</b>　'+coords(p.co,approx?2:4)+(approx?'（仅作定位）':'')+'<br>'+
@@ -512,15 +556,10 @@ function jump(key){
  if(!Object.prototype.hasOwnProperty.call(areas,key))return;
  if(key==='yucatan'&&!thematicLayers()){L.clans=true;districtTopic='clans'}
  if(key==='heartlands'){L.peoples=true;districtTopic='peoples'}
- if(key==='valley'&&(!ancient()||!L.streams)){
-  if(L.base==='satellite')L.base='terrain';
-  Object.assign(L,{ancient:true,modern:false,streams:true,waters:true});
-  invalidate();
- }
+ if(key==='valley'){setValleyWater(false);L.streams=true;invalidate()}
  if(key==='valley')toast('箭头示意来水方向 · 盆地没有天然地表出水口');
  if(key==='dike'&&(!ancient()||!L.dikes)){
-  if(L.base==='satellite')L.base='terrain';
-  Object.assign(L,{ancient:true,modern:false,dikes:true,waters:true});
+  setValleyWater(false);
   toast('已显示古湖水面与堤道');invalidate();
  }
  trailViews.length=0;pause();finishMeasure(false);selected=-1;minimized=rid>=0;clearSearch();closePanel();region(key);invalidate(2);

@@ -6,16 +6,29 @@ let figure=null;
 const figureLink=(f,part='base')=>'data-figure="'+f.id+'"'+(part==='base'?'':' data-part="'+part+'"');
 const figureNames=(f,i)=>f.names?.[i]||P[i].t;
 const figurePart=(f,id)=>f.points.includes(id)||f.related?.includes(id)?'base':f.compareViews?.find(t=>t[3]?.includes(id))?.[0];
-const figureRow=(f,part='base')=>row(figureLink(f,part),'map',f.title,f.when+' · '+(f.sections?'本岛 26 部与周边诸岛':P[f.points[0]].t+'等 '+f.points.length+' 处'),'gold');
-const atlasShelf=()=>row('data-open="figures"','book','对照作者地图','从王都修路到初登古巴 · '+figures.size+' 幅导览','gold');
+function figureRow(f,part='base'){
+ const section=part!=='base'&&f.compareViews?.find(t=>t[0]===part);
+ const info=section?section[1]+' · '+section[3].length+' 处':f.sections?'本岛 26 部与周边诸岛':P[f.points[0]].t+'等 '+f.points.length+' 处';
+ return row(figureLink(f,part),'map',f.title,f.when+' · '+info,'gold');
+}
+const atlasShelf=()=>row('data-open="figures"','book','对照作者地图','从王都修路到古巴诸部 · '+figures.size+' 幅导览','gold');
+const atlasQueries=new Set(['作者','作者图','作者地图','地图整理','挥剑斩云梦','对照作者地图','图集']);
 const islandQueries=new Set(['古巴','古巴三十部','古巴地图','古巴部落','古巴诸部','古巴全岛','蛇岛地图','古巴三十部与蛇岛','部落分布','环岛']);
 function figureMatches(q){
  if(!q)return '';
- if(['作者','作者图','作者地图','地图整理','挥剑斩云梦','对照作者地图','图集'].includes(q))return rowGroup('图集',atlasShelf());
- const site=P.find(p=>normalize(p.t)===q||normalize(p.label)===q);
- const matches=[...figures.values()].filter(f=>normalize(f.title+' '+f.keys).includes(q)||site&&figurePart(f,site.index));
- if(islandQueries.has(q))matches.sort((a,b)=>Number(b.id==='cuba')-Number(a.id==='cuba'));
- return matches.length?rowGroup('作者地图对照',matches.map(f=>figureRow(f,site&&figurePart(f,site.index))).join('')):'';
+ if(atlasQueries.has(q))return rowGroup('图集',atlasShelf());
+ // One caption can identify distinct places, including the two 铜矿山.
+ const sites=pSearch.flatMap((p,i)=>p.name===q||p.direct.includes(q)||p.keys.has(q)?[i]:[]);
+ const matches=[];
+ for(const f of figures.values()){
+  const caption=Object.entries(f.names||{}).find(([,name])=>normalize(name)===q);
+  const part=(caption&&figurePart(f,+caption[0]))||sites.map(i=>figurePart(f,i)).find(Boolean)||
+    (f.regional&&f.compareViews.find(t=>t[3]&&normalize(t[2]).includes(q)&&q.length>=3)?.[0])||undefined;
+  if(part||normalize(f.title+' '+f.keys).includes(q))matches.push([f,islandQueries.has(q)&&f.id==='cuba'?'base':part]);
+ }
+ const first=f=>normalize(f.title)===q||islandQueries.has(q)&&f.id==='cuba';
+ matches.sort(([a],[b])=>Number(first(b))-Number(first(a)));
+ return rowGroup('作者地图对照',matches.map(([f,part])=>figureRow(f,part)).join(''));
 }
 function figureDirectory(){
  const list=[...figures.values()];
@@ -49,7 +62,7 @@ function figureArticle(){
  const list=ids=>'<div class="'+(f.affiliations?'figurePairs':'wrap figPlaces')+'">'+ids.map(item).join('')+'</div>';
  const groups=f.sections&&f.compare==='base'?f.sections.map(([name,ids])=>'<section class="figureBand"><h3>'+esc(name)+'</h3>'+list(ids)+'</section>').join(''):list(f.points);
  const route=f.route&&routes[f.route-1];
- const road=f.id==='roads',colors=road?'<i class="figLegend road"></i>规划县道':f.id==='gold-bay'?'<i class="figLegend war"></i>黑狼　<i class="figLegend help"></i>援军':f.id==='portage'?'<i class="figLegend road"></i>越岭转运':'';
+ const road=f.id==='roads',colors=road?'<i class="figLegend road"></i>规划县道':f.id==='gold-bay'?'<span class="armyKey">黑狼</span><span class="aidKey">托托纳克联军</span>':f.id==='portage'?'<i class="figLegend road"></i>越岭转运':'';
  return '<div class="guideHeader">'+head(f.title,figureSubtitle(f))+
   '<div class="figDetail"><div class="figNav"><button data-open="figures">'+icon('grid')+'图集　'+pad2(f.i+1)+' / '+count+'</button>'+
   '<button data-fitfig="1">'+icon('target')+'全览</button>'+step(-1,'left','上一幅')+step(1,'right','下一幅')+'</div>'+(f.regional?tabs:'')+'</div></div>'+
@@ -59,7 +72,7 @@ function figureArticle(){
   groups+
   (f.related?'<div class="guideRelated"><h3>周边参照</h3>'+list(f.related)+'</div>':'')+
   '<div class="wrap fieldActions">'+
-  (route?'<button class="smallAction action" data-route="'+(f.route-1)+'"'+(f.stop?' data-start="'+(f.stop-1)+'"':'')+'>'+icon('route')+(f.stop?esc(route.title.split(' · ').at(-1))+' · 第 '+f.stop+' 站':'查看'+esc(route.title))+'</button>':'')+
+  (route?'<button class="smallAction action" data-route="'+(f.route-1)+'"'+(f.stop?' data-start="'+(f.stop-1)+'"':'')+'>'+icon('route')+(f.stop?esc(route.title.split(' · ').at(-1))+' · 第 '+f.stop+' 站':esc(f.routeLabel||'查看'+route.title))+'</button>':'')+
   (f.chapter?'<button class="smallAction soft" data-chapter="'+f.chapter+'">'+icon('book')+'第 '+f.chapter+' 章</button>':'')+
   (rid>=0?action('resume','route','继续行程','soft'):'')+'</div>'+
   '<aside class="basisNote">'+ext(referenceURL,'对照作者原帖')+' · '+ext('https://github.com/Ekko82/aztec-immortal-map/blob/main/docs/author.md','定位说明')+
@@ -230,6 +243,9 @@ function islandCaption(v,i,x,y){
   }
  };
 }
+// Separate the Jamapa mouth and the three forts into two short columns
+// when all four anchors fit in a few pixels on a portrait phone.
+const bayOffsets={48:[38,-9],344:[-39,0],345:[-38,8],346:[38,10],453:[53,-10]};
 const compactGuide=v=>figure&&(figure.points.length>=13&&(v.k<105||v.w<960)||figure.sections&&v.k<96);
 let spareOffsets;
 function staggeredNames(x,y){
@@ -267,7 +283,7 @@ function drawReferenceInk(c,v,layout){
  // are deliberately inset so they cannot be read as surveyed roads.
  const direction=(from,to,tone,curvature)=>{
   const [x,y]=xy(v,P[from].co),[u,w]=xy(v,P[to].co),dx=u-x,dy=w-y,d=Math.hypot(dx,dy);
-  if(d<28||d>1800)return;
+  if(d<28||d>1800||d>v.k*.3)return;
   c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));
   const pivot=curvature*d;
   c.beginPath();c.moveTo(12,0);c.quadraticCurveTo(d*.5,pivot,d-15,0);
@@ -277,9 +293,33 @@ function drawReferenceInk(c,v,layout){
   c.moveTo(-6,-4);c.lineTo(0,0);c.lineTo(-6,4);
   c.strokeStyle='#fff';c.lineWidth=5;c.stroke();c.strokeStyle=tone;c.lineWidth=2.8;c.stroke();c.restore();
  };
- if(figure.id==='gold-bay'){
-  direction(47,422,'#b94a3e',.13);direction(422,344,'#b94a3e',-.14);
-  direction(347,345,'#7e56a4',.08);direction(348,346,'#7e56a4',-.12);
+ // Bearings in screen coordinates. A negative offset puts the arrow
+ // before the destination instead of beyond the departure point.
+ if(figure.headings&&v.k>=90){
+  const len=clamp(v.k*.045,11,23);
+  const heading=(tone,[id,dx,dy,offset=1])=>{
+   const [x,y]=xy(v,P[id].co);
+   if(!inView(v,x,y,-4))return;
+   const a=Math.atan2(dy,dx),u=Math.cos(a),w=Math.sin(a);
+   // Let labels and rings take priority. Keep every arrow near its origin.
+   for(const gap of [16,23,31,40,50]){
+    if(gap>Math.max(19,v.k*.20))break;
+    for(const side of [0,9,-9,16,-16]){
+     const along=offset*(gap+len/2),cx=x+u*along-w*side,cy=y+w*along+u*side;
+     const r=box(cx,cy,Math.abs(len*u)+13,Math.abs(len*w)+13);
+     if(!layout.grid.free(r))continue;
+     layout.grid.add(r);
+     c.save();c.translate(cx,cy);c.rotate(a);c.beginPath();
+     c.moveTo(-len/2,0);c.lineTo(len/2,0);
+     c.moveTo(len/2-6,-4);c.lineTo(len/2,0);c.lineTo(len/2-6,4);
+     c.strokeStyle='#fff';c.lineWidth=5;c.stroke();
+     c.strokeStyle=tone;c.lineWidth=2.8;c.stroke();c.restore();
+     return;
+    }
+   }
+  };
+  for(const a of figure.headings.army)heading('#b94a3e',a);
+  for(const a of figure.headings.aid)heading('#7e56a4',a);
  }
  if(figure.id==='portage')direction(figure.portageFrom,398,'#b96b28',.14);
  for(const t of layout.labels)if(t.leader){

@@ -149,6 +149,9 @@ small,.muted{color:var(--mute);font-size:12px;line-height:1.6}
 .tag.estimate{background:#fff0d9;color:#8e551c}.tag.fact{background:#e7f1ff;color:#215fac}
 .spot p{color:#354556;font-size:14px;line-height:1.75}
 .spot .small{font-size:12px;line-height:1.7;color:#5c6d7d;margin:9px 0 0}
+.valleyCard{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#eef6fc;color:#2d5579;border-radius:12px;padding:5px 5px 5px 12px;margin:0 0 11px;font-size:12px;line-height:1.5}
+.valleyCard .soft{flex:none;background:white;color:#165bb8;font-size:12px;padding:0 9px;min-height:36px}
+.valleyCard .soft:hover{background:#dfedff}
 .spot .chapters{font-size:12px;font-weight:500;color:#155cbf;line-height:1.65;margin:9px 0 2px}
 .spotHead{display:flex;gap:6px;align-items:center}.spotHead h1{min-width:0;flex:1;overflow-wrap:anywhere}.spotHead .dotIcon{margin-right:3px}.spotHead [data-do=previousPlace]{margin-left:-8px}
 .details{margin:10px 0 0;font-size:12px;color:#607286;line-height:1.8;overflow-wrap:anywhere}
@@ -583,8 +586,10 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
 .figKey{color:#625948;display:flex;align-items:center;font-size:12.5px;margin:11px 0;gap:6px}
 .figKey i{width:12px;height:12px;background:#fbedd0;border:2px solid #b77917;border-radius:10px}
 .figKey i.figLegend{height:0;width:21px;border:none;border-radius:0;border-top:2.6px dashed #bd6a23}
-.figKey .figLegend.war{border-color:#b94a3e}
-.figKey .figLegend.help{border-color:#7e56a4}
+.figKey:has(.armyKey){flex-wrap:wrap}
+.figKey :is(.armyKey,.aidKey){display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.figKey :is(.armyKey,.aidKey)::before{content:"";width:18px;height:11px;background:#b94a3e;clip-path:polygon(0 39%,70% 39%,53% 10%,66% 0,100% 50%,66% 100%,53% 90%,70% 61%,0 61%)}
+.figKey .aidKey::before{background:#7e56a4}
 .roadList{border-bottom:1px solid var(--line);margin-bottom:11px}
 .roadList button{width:100%;display:flex;text-align:left;gap:8px;padding:9px 3px;border-top:1px solid var(--line)}
 .roadList button[aria-pressed=true]{background:#fff7e9}

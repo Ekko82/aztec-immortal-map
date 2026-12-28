@@ -1,6 +1,6 @@
 # 《阿兹特克的永生者》互动地图
 
-**[打开地图](https://ekko82.github.io/aztec-immortal-map/)** · [离线版 68.29 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
+**[打开地图](https://ekko82.github.io/aztec-immortal-map/)** · [离线版 68.31 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
 
 从王都**钦聪灿**向东到**湖中都城**，要经过哪些山河？点图查看墨西哥中部全景。
 
@@ -11,11 +11,11 @@
   </picture>
 </a>
 
-书友为挥剑斩云梦的小说整理了 **477 处地点与区域、29 条路线、290 个站次**，另标出 118 处地理参照。含剧透。
+书友为挥剑斩云梦的小说整理了 **478 处地点与区域、29 条路线、290 个站次**，另标出 118 处地理参照。含剧透。
 
 ## 一座临湖，一座在湖中
 
-[王都钦聪灿](https://ekko82.github.io/aztec-immortal-map/#view=-101.645,19.603,11.36)坐落在帕茨夸罗湖东北岸。[湖中都城](https://ekko82.github.io/aztec-immortal-map/#view=-99.111,19.418,11.45)建在特斯科科湖的岛上，三条堤道通往岸边。城东另有一道防洪长堤。
+[王都钦聪灿](https://ekko82.github.io/aztec-immortal-map/#view=-101.645,19.603,11.36)坐落在帕茨夸罗湖东北岸。[湖中都城](https://ekko82.github.io/aztec-immortal-map/#view=-99.111,19.418,11.45)建在特斯科科湖的岛上，三条堤道通往岸边。城东另有一道防洪长堤。打开[天火一岛](https://ekko82.github.io/aztec-immortal-map/#place=101&valley=historic)，点「对照今貌」可以在原地看湖岸的变化。
 
 <p align="center">
   <a href="https://ekko82.github.io/aztec-immortal-map/#view=-101.645,19.603,11.36"><img src="docs/patzcuaro.jpg" width="398" alt="王都钦聪灿、帕茨夸罗湖与湖中岛屿"></a>
@@ -65,7 +65,8 @@
 
 ## 从你读到的地方出发
 
-- **东海探索**　[从玛雅沿岸到古巴，36 站往返](https://ekko82.github.io/aztec-immortal-map/#route=28) · [第 599 章的特内克草药湖](https://ekko82.github.io/aztec-immortal-map/#chapter=599) · [第 835 章的返航段](https://ekko82.github.io/aztec-immortal-map/#chapter=835) · [蒂卡尔与卡拉克穆尔](https://ekko82.github.io/aztec-immortal-map/#area=peten)
+- **北方商路**　[第 679 章的八处补给地](https://ekko82.github.io/aztec-immortal-map/#figure=trade&compare=supplies) · [约雷姆部、约梅部与奇米村](https://ekko82.github.io/aztec-immortal-map/#figure=trade&compare=gulf)
+- **东海探索**　[从玛雅沿岸到古巴，36 站往返](https://ekko82.github.io/aztec-immortal-map/#route=28) · [第 599 章的特内克草药湖](https://ekko82.github.io/aztec-immortal-map/#chapter=599) · [第 835 章的返航段](https://ekko82.github.io/aztec-immortal-map/#chapter=835) · [第 1201 章的古巴集市](https://ekko82.github.io/aztec-immortal-map/#chapter=1201) · [蒂卡尔与卡拉克穆尔](https://ekko82.github.io/aztec-immortal-map/#area=peten)
 - **玛雅与中美洲**　[尤卡坦诸邦](https://ekko82.github.io/aztec-immortal-map/#area=yucatan&layers=polities) · [墨西加人](https://ekko82.github.io/aztec-immortal-map/#district=mexica) · [族群与语言](https://ekko82.github.io/aztec-immortal-map/#area=heartlands) · [战局导读](docs/territories.md)
 - **湖泊与河流**　[阿蒂特兰湖南侧的河流向哪里](https://ekko82.github.io/aztec-immortal-map/#landmark=rio-madre-vieja&downstream=1) · [两河的汇口](https://ekko82.github.io/aztec-immortal-map/#landmark=macal-river&downstream=1) · [密西西比河口](https://ekko82.github.io/aztec-immortal-map/#area=mississippi) · [五大湖水深](https://ekko82.github.io/aztec-immortal-map/#area=greatlakes)
 - **北美西岸**　[北航全程](https://ekko82.github.io/aztec-immortal-map/#route=1) · [神贝鱼港以北](https://ekko82.github.io/aztec-immortal-map/#area=hardy) · [神血湾港](https://ekko82.github.io/aztec-immortal-map/#area=glaciers) · [埃亚克湖](https://ekko82.github.io/aztec-immortal-map/#landmark=eyak-lake) · [天神三峰](https://ekko82.github.io/aztec-immortal-map/#area=threePeaks)
@@ -101,9 +102,9 @@
   <a href="https://ekko82.github.io/aztec-immortal-map/#chapter=835"><img src="docs/bookmarks-phone.png" alt="书签区分两次到访尾村，另示第 835 章" width="235"></a>
 </p>
 
-iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-immortal-map/)，无需另存文件、登录或安装。入口网页约 1.98 MB，地形与河网按视野加载。390 × 844 的 WebKit 模拟窗口打开默认地图共读取约 2.98 MB，直接打开[辽东](https://ekko82.github.io/aztec-immortal-map/#area=liao)约 3.32 MB，直接打开[古巴全岛](https://ekko82.github.io/aztec-immortal-map/#figure=cuba)约 3.56 MB。这里按解压后的文件大小计，实际流量受网络压缩和缓存影响。网络慢时，加载页可以先查章号和站名。输入「835」或「第八百三十五章」可先读返航，输入「尾村」可区分三次到访。选定站次后地图会自动定位，尚未选站时输入的文字会转入地图搜索。聊天应用或系统文件预览有时无法运行交互地图。
+iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-immortal-map/)，无需另存文件、登录或安装。入口网页约 1.99 MB，地形与河网按视野加载。390 × 844 的 WebKit 模拟窗口打开默认地图共读取约 2.99 MB，直接打开[辽东](https://ekko82.github.io/aztec-immortal-map/#area=liao)约 3.33 MB，直接打开[古巴全岛](https://ekko82.github.io/aztec-immortal-map/#figure=cuba)约 3.58 MB。这里按解压后的文件大小计，实际流量受网络压缩和缓存影响。网络慢时，加载页可以先查章号和站名。输入「835」或「第八百三十五章」可先读返航，输入「尾村」可区分三次到访。选定站次后地图会自动定位，尚未选站时输入的文字会转入地图搜索。聊天应用或系统文件预览有时无法运行交互地图。
 
-电脑可下载 [aztec-immortal-map.html](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html)（约 68.29 MB），双击后用近期版本的浏览器打开。在浏览器地址栏给本地文件名末尾加上 `#figure=roads`，可直接打开修路图。删掉从 `#` 开始的内容，就能回到文件保存时的行程。完整 HTML 已内嵌底图、路线、图层和程序，无需服务器、密钥或网络。切换到卫星或在线高程图层时才会向外部影像服务请求图块。仓库中的 `index.html` 供网站使用，单独保存这个文件会缺少图块。
+电脑可下载 [aztec-immortal-map.html](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html)（约 68.31 MB），双击后用近期版本的浏览器打开。在浏览器地址栏给本地文件名末尾加上 `#figure=roads`，可直接打开修路图。删掉从 `#` 开始的内容，就能回到文件保存时的行程。完整 HTML 已内嵌底图、路线、图层和程序，无需服务器、密钥或网络。切换到卫星或在线高程图层时才会向外部影像服务请求图块。仓库中的 `index.html` 供网站使用，单独保存这个文件会缺少图块。
 
 地图无需登记身份。搜索在浏览器内完成。添加书签和保存进度都会写入本机浏览器，两个操作相互独立。书签不随链接或下载的地图分享。更换浏览器、切换文件路径或清除网站数据可能影响读取。地图不接入第三方访问统计。[GitHub Pages 会出于安全目的记录访问者的 IP 地址](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)。分享链接前请留意其中的阅读位置和章回线索。
 

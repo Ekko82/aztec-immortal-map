@@ -65,7 +65,8 @@ function layoutLabels(c,v){
  }else grid.add([v.w-146,v.h-94,v.w,v.h]);
  grid.add([v.w-(small?285:470),v.h-23,v.w,v.h]);
  if(!quiet&&!v.footerHeight&&nearHuang(v))grid.add([0,small&&v.h>440?105:60,small?271:320,v.h<=440?112:small?157:125]);
- const featured=figure&&L.names?new Set(figure.points):null;
+ // A guide labels its own gold rings even with general place names off.
+ const featured=figure?new Set(figure.points):null;
  const tight=compactGuide(v);
  if(figure&&pane==='figure'&&!v.footerHeight&&!quiet){
   const r=drawer.getBoundingClientRect();
@@ -94,13 +95,13 @@ function layoutLabels(c,v){
    return [...order].map(k=>pos[k]);
   };
  }
- if(L.names)for(const p of P){
+ if(L.names||featured)for(const p of P){
   const {index:i,co,kind:k,z}=p;
   const cutoff=z+(k==='f'&&z>7&&z<=7.3?.99:0);
   const chosen=featured?.has(i);
-  if(cutoff>v.z+bonus&&!chosen||p.modern&&!modern())continue;
+  if(!chosen&&(!L.names||cutoff>v.z+bonus)||p.modern&&!modern())continue;
   if((p.ancient||i>=171&&i<=175)&&!ancient())continue;
-  if(k==='w'&&(!L.waters&&!p.t.includes('河')||!L.streams&&p.t.includes('河')))continue;
+  if(!chosen&&k==='w'&&(!L.waters&&!p.t.includes('河')||!L.streams&&p.t.includes('河')))continue;
   let [x,y]=xy(v,co);
   // A long lake can fill a phone after its principal anchor leaves the screen.
   // Keep the original place coordinate and move only the text.
@@ -148,7 +149,7 @@ function layoutLabels(c,v){
    }
   }else{
    const guess=p.basis==='小说水域';
-   if(guess)title.str=p.t+'¹';
+   if(guess)title.str+='¹';
    if(!focus)drawn=place(title,around(x,y,3,'osnef'),8,6);
   }
   if(focus){
@@ -157,6 +158,10 @@ function layoutLabels(c,v){
     around(x,sy,gap+(city?5:0),order)(w,h).map(q=>[...q,n]));
    const shore=figure.id==='cuba'&&figure.compare==='base'&&v.k<89;
    if(shore)drawn=place(title,islandCaption(v,i,x,sy),4,3);
+   if(tight&&figure.id==='gold-bay'&&bayOffsets[i]&&v.k<375){
+    const [dx,dy]=bayOffsets[i];
+    drawn=place(title,w=>[[clamp(x+dx,w/2+6,v.w-w/2-6),sy+dy]],4,3);
+   }
    if(tight&&figure.id==='clans'&&clanOffsets[i]){
     const [dx,dy]=clanOffset(v,i);
     drawn=place(title,()=>[[x+dx,sy+dy]],5,4);
@@ -342,9 +347,8 @@ function trail(c,v,segs,spur=false,planned=false,back=false){
  }
  c.restore();
 }
-function routeOverlay(c,v,layout){
- const r=routes[rid], placed=[];
- if(!r)return placed;
+function routeLines(c,v){
+ const r=routes[rid];if(!r)return;
  if(L.spur)for(const b of D.guides?.aux||D.aux)if(b.g===rid)trail(c,v,b.p,true);
  const access=[...new Set(r.pts)].filter(id=>P[id].offshore).map(id=>[P[id].offshore,P[id].co]);
  if(access.length)trail(c,v,access,true);
@@ -374,6 +378,10 @@ function routeOverlay(c,v,layout){
   trail(c,v,paths.filter((_,i)=>r.dashed.includes(i)&&!links.includes(i)),false,true);
   if(links.length)trail(c,v,paths.filter((_,i)=>links.includes(i)),true);
  }else trail(c,v,paths,false,r.plan);
+}
+function routeOverlay(c,v,layout){
+ const r=routes[rid], placed=[];
+ if(!r)return placed;
  const grid=layout.grid;
  // A free spot beside the controls may still be too close to the screen edge for a finger.
  const frame=overview&&!v.footerHeight?safeFrame():null;
@@ -502,11 +510,19 @@ function routeOverlay(c,v,layout){
  }
  return placed;
 }
+function highlightName(c,rect){
+ const [l,n,r,s]=rect;
+ c.beginPath();c.roundRect(l-1,n-1,r-l+2,s-n+2,7);
+ c.fillStyle='#ffffffef';c.fill();c.strokeStyle='#1767be';c.lineWidth=1.5;c.stroke();
+}
 function chosen(c,v,layout){
  const p=P[selected];if(!p)return;
  const [x,y]=xy(v,p.co);
  if(!inView(v,x,y,12))return;
  const ln=layout.hits.find(t=>t.id===selected);
+ // Water names can sit directly on the anchor. Frame the name instead
+ // of drawing a location ring through the middle of its characters.
+ if(ln?.water&&ln.rect&&inside(ln.rect,x,y,14)){highlightName(c,ln.rect);return}
  circ(c,x,y,15.5,'#2477f326','#ffffffee',4.2);
  circ(c,x,y,15.5,null,'#196bee',2.15);
  if(!ln?.icon)circ(c,x,y,5.5,'#176be7','white',2);
@@ -530,6 +546,7 @@ function drawInk(c,v){
  if(c===fg)c.clearRect(0,0,v.w,v.h);
  c.lineJoin=c.lineCap='round';
  const layout=layoutLabels(c,v);
+ routeLines(c,v);
  drawReferenceInk(c,v,layout);
  if(reach)drawReach(c,v,layout);
  drawFieldLeaders(c,layout.labels);
@@ -540,11 +557,8 @@ function drawInk(c,v){
  if(landmark){
   const [x,y]=xy(v,[landmark.lon,landmark.lat]);
   const t=layout.labels.find(t=>t.landmark===landmark.id);
-  if(t){
-   const [l,n,r,s]=t.rect;
-   c.beginPath();c.roundRect(l-1,n-1,r-l+2,s-n+2,7);
-   c.fillStyle='#ffffffef';c.fill();c.strokeStyle='#1767be';c.lineWidth=1.5;c.stroke();
-  }else circ(c,x,y,5,'#1767be','white',2);
+  if(t)highlightName(c,t.rect);
+  else circ(c,x,y,5,'#1767be','white',2);
  }
  for(const t of layout.labels)lettering(c,t);
  drawMeasure(c,v);

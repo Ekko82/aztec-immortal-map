@@ -81,7 +81,7 @@ def rebuild(story, nav, guides, na, sword):
     import shapely as sh
     from shapely.ops import substring
 
-    def chain(start, end, read):
+    def chain(start, end, read, *, join_sword=False):
         pieces = []
         k = start
         seen = set()
@@ -90,6 +90,16 @@ def rebuild(story, nav, guides, na, sword):
             nxt, xy = read(k)
             if pieces and np.linalg.norm(pieces[-1][-1] - xy[0]) > .001:
                 raise ValueError(f'Unexpected reach gap before {k}')
+            # In SWORD v17c some adjacent Amur reaches share the next or
+            # penultimate vertex. Stop at that exact sampled point to avoid
+            # drawing a spurious out-and-back before simplification.
+            if join_sword and pieces and not np.array_equal(pieces[-1][-1], xy[0]):
+                if np.array_equal(pieces[-1][-1], xy[1]):
+                    xy = xy[1:]
+                elif np.array_equal(pieces[-1][-2], xy[0]):
+                    pieces[-1] = pieces[-1][:-1]
+                else:
+                    raise ValueError(f'No shared Amur node before {k}')
             pieces.append(xy)
             if k == end:
                 return sh.remove_repeated_points(sh.LineString(np.vstack(pieces)))
@@ -123,7 +133,7 @@ def rebuild(story, nav, guides, na, sword):
     def reach(k):
         nxt, wkb = records[k]
         return nxt, sh.get_coordinates(sh.from_wkb(wkb))[::-1]
-    amur = chain(42246300173, 42109000016, reach)
+    amur = chain(42246300173, 42109000016, reach, join_sword=True)
 
     points = story['P']
     routes = guides['routes']

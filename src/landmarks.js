@@ -57,13 +57,15 @@ function focusLandmark(instant=false){
  const z=f.focus!=null?Math.max(f.min,f.focus-(sheet()?.5:0)):Math.max(10.3,f.min+1,Math.min(cam.z,12.5));
  fly(aimed(f.lon,merc(f.lat),Math.min(f.max-.15,z)),instant);
 }
+const temporaryModern='临时显示现代对照，关闭卡片后恢复。';
 function inspectLandmark(id,stay=false,instant=false,trace=false){
  const f=landmarks.get(id);
  if(!f)return;
  if(!landmark&&selected>=0&&!travel.hidden)landmarkOrigin=placeView();
  pause();stopMotion();clearSearch();finishMeasure(false);endDepth(false);
  L.landmarks=true;
- if(f.modern&&!modern())toast('临时显示现代对照，关闭卡片后恢复。');
+ if(f.modern&&!modern())toast(temporaryModern);
+ else if(!f.modern&&$('toast').textContent===temporaryModern)toast('');
  if(f.waterway==='river')L.streams=true;
  if(f.waterway==='lake')L.waters=true;
  if(f.valley&&!modern()){L.waters=true;L.ancient=true}

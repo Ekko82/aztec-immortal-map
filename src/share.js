@@ -208,6 +208,7 @@ function readerLink(){
  if(layers.length)q.set('layers',layers.join(','));
  if(figure?.compare&&figure.compare!=='base')q.set('compare',figure.compare);
  eraLink(q);
+ if(valleySite(selected)&&(modern()||ancient()))q.set('valley',modern()?'modern':'historic');
  q.set('view',[fix(cam.x,5),fix(latOf(cam.y),5),fix(cam.z,3)].join(','));
  if(minimized)q.set('small','1');
  return readerURL+'#'+q.toString().replaceAll('%2C',',');
@@ -243,6 +244,7 @@ function openReaderLink(hash=location.hash){
   pause();finishMeasure(false);endDepth(false);clearSearch();trailViews.length=0;
   rid=leg=selected=-1;minimized=overview=false;
   L.county=county;setThemeFlags(params.get('layers'),area);waterLink(params,area);
+  if(area==='valley'||area==='dike'){setValleyWater(false);if(area==='valley')L.streams=true}
   closePanel();region(area,true);invalidate();return true;
  }
  const ordinal=(name,list)=>{
@@ -275,6 +277,9 @@ function openReaderLink(hash=location.hash){
   inspectField(district,at,manual,true);
   if(manual&&params.get('free')!=='1')revealSelection(at||inspected.at);
  }else if(selected>=0){
+  const era=params.get('valley');
+  if(valleySite(selected)&&['modern','historic'].includes(era))setValleyWater(era==='modern');
+  if(era)renderCard();
   if(!manual)focus(selected,true);
   else if(params.get('free')!=='1')revealSelection();
  }else if(r>=0&&(!manual||overview&&reframe))fitRoute(routes[r],true);

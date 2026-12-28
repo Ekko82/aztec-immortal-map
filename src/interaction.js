@@ -32,6 +32,7 @@ function perform(key){
   case 'resume':resume();break;
   case 'overview':routeOverview();break;
   case 'togglePlay':autoplay();break;
+  case 'valleyWater':compareValley();break;
   case 'toggleCard':setCompact(!minimized);break;
   case 'min':setCompact(true);break;
   case 'expand':setCompact(false);break;
@@ -67,7 +68,7 @@ atlas.addEventListener('click',e=>{
  const b=e.target.closest('button');
  if(!b||b.disabled)return;
  const d=b.dataset;
- if(pane==='search'&&(d.route!=null||d.visit||d.spot!=null||d.district||d.chapter||d.do==='close')){
+ if(pane==='search'&&(d.route!=null||d.visit||d.spot!=null||d.district||d.chapter||d.figure||d.do==='close')){
   const n=chapterNumber(input.value);
   if(n>0&&n<=D.version)recentChapter=n;
  }
