@@ -93,6 +93,7 @@ function downloadHTML(){
   const data=JSON.stringify(cardState()).replaceAll('<','\\u003c');
   const parts=['<!doctype html><html lang="zh-CN">',document.head.outerHTML,'<body>\n',openingGuide,$('shell').outerHTML,'\n',$('data').outerHTML,
    '\n<script type="application/json" id="state">'+data+'</scr'+'ipt>\n'];
+  for(const id of ['atlas-codec','lookups','briefs'])parts.push($(id).outerHTML,'\n'); // @site
   // Separate binary assets keep the full map out of UTF-16 strings and JS source.
   const allBlobs=all('script[type="application/octet-stream"]');
   for(let i=0;i<allBlobs.length;i+=200){

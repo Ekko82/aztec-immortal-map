@@ -1,6 +1,7 @@
 // Common geometry. World X is longitude in degrees. World Y is north-positive Mercator.
 const $=id=>document.getElementById(id), all=(selector,root=document)=>Array.from(root.querySelectorAll(selector));
 const D=JSON.parse(new TextDecoder().decode(expand('data'))), P=D.P, routes=D.routes;
+restoreDirectory(D); // @site
 {
  const journeys=JSON.parse($('shell').content.querySelector('#journeys').textContent);
  routes.forEach((r,i)=>{r.episodes=journeys[i][1].map(([,...e])=>e)});

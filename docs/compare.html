@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="拖动分界线，查看读者地图 1.4.2 和 1.5.0 的江淮、云梯关、长江口及两湖同视野对比。">
+<title>沿江到海 · 《阿兹特克的永生者》地图新旧对照</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#113943;--accent:#016a6e;--stroke:#d5e2df}
+body{margin:0;color:var(--ink);background:#f5f8f6;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1120px;padding:clamp(12px,2.4vw,30px);margin:auto}
+h1,h2,p,figure{margin:0}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--stroke);padding:3px 0 14px}
+header span{font-weight:650;font-size:14px}
+a{color:var(--accent);text-underline-offset:4px}
+header a{white-space:nowrap}header a,.link{font-size:14px;text-decoration:none;font-weight:650}
+h1{font-size:clamp(26px,4vw,40px);margin:19px 0 4px;line-height:1.25;letter-spacing:.03em}
+h2{font-size:20px;margin-bottom:5px}p{max-width:52em}p.intro{color:#52707a;margin-bottom:14px}
+nav,.tools,.choice{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+button{touch-action:manipulation;cursor:pointer;border:1px solid var(--stroke);border-radius:40px;background:white;color:var(--ink);font:inherit;font-size:14px;line-height:1.5;padding:8px 16px}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:white;font-weight:bold}
+:focus-visible{outline:3px solid #e88f00;outline-offset:3px}
+figure{margin:13px 0 0;border-radius:15px;border:1px solid #c7d9d7;background:white;overflow:hidden;box-shadow:0 4px 20px #1736390a}
+.frame{position:relative;isolation:isolate;aspect-ratio:1312/828;--split:42%;overflow:hidden;background:#b6d8e5}
+img{display:block;width:100%;height:auto}
+#pair,#pictures{position:absolute;inset:0}
+.frame img{position:absolute;inset:0;pointer-events:none;height:100%;user-select:none;-webkit-user-drag:none}
+[hidden]{display:none!important}
+.loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:12px;text-align:center;background:#e5efec;color:#22525c}
+.loading p{font-size:14px}
+.loading button{min-height:44px;color:white;background:var(--accent);padding-inline:25px}
+.frame[aria-busy=true] .loading p::before{content:"";display:inline-block;vertical-align:-2px;width:13px;height:13px;border-radius:50%;border:2px solid #92bfbc;border-top-color:var(--accent);margin-right:9px;animation:load 1s linear infinite}
+@keyframes load{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.frame[aria-busy=true] .loading p::before{animation:none}}
+button:disabled{cursor:default;opacity:.56}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.mark{position:absolute;left:var(--split);transform:translateX(-50%);top:0;height:100%;width:3px;background:#fff;box-shadow:0 0 4px #05171980;pointer-events:none}
+.mark b{position:absolute;color:#fff;top:47%;left:50%;transform:translate(-50%,-50%);height:39px;width:39px;border:2px solid white;box-shadow:0 1px 6px #0612115e;border-radius:100%;background:#145360;display:grid;place-items:center;font:bold 23px/1 sans-serif}
+input{width:100%;height:100%;position:absolute;cursor:ew-resize;opacity:0;margin:0;inset:0;touch-action:pan-y pinch-zoom;-webkit-appearance:none;appearance:none;background:transparent}
+input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:2px;height:60px}
+input::-moz-range-thumb{width:2px;height:60px}
+.frame:has(input:focus-visible) .mark b{outline:3px solid #e88f00;outline-offset:2px}
+.badge{position:absolute;bottom:14%;border:1px solid #fff7;border-radius:8px;background:#133644e8;color:white;padding:3px 10px;font-size:13px;font-weight:bold;pointer-events:none}
+.left{left:13px}.right{right:13px;background:#016a6eea}
+figcaption{padding:14px 19px 18px}
+.tools{justify-content:space-between;gap:12px;margin-bottom:12px}
+.choice button{font-size:13px;padding:5px 11px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid var(--stroke);border-bottom:1px solid var(--stroke);margin:25px 0 18px;padding:15px 0}
+.stats span{color:#4a676f;font-size:14px;padding-left:15px;border-left:1px solid var(--stroke)}
+.stats span:first-child{padding:0;border:none}
+.stats strong{display:block;font-size:25px;line-height:1.25;color:#105462}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:12px 0 20px}
+article{background:white;border:1px solid var(--stroke);border-radius:12px;padding:13px 16px}
+article a{font-weight:bold}article p,aside,footer{font-size:14px}article p{margin-top:7px}
+aside,footer{color:#506a70}aside p+p,footer{margin-top:10px}footer{border-top:1px solid var(--stroke);padding:10px 0}
+nav button,.choice button{min-height:43px}
+.choice{flex-wrap:nowrap}
+.choice button{white-space:nowrap}
+@media(max-width:650px){
+ body{font-size:15px}
+ header span,header a{font-size:12px}
+ h1{margin-top:14px}h2{font-size:18px;line-height:1.45}
+ nav{display:grid;grid-template-columns:1.1fr .88fr .88fr 1.3fr;gap:4px}
+ nav button{font-size:13px;padding:5px 2px}
+ .choice{gap:5px}.choice button{font-size:13px;padding:6px 10px}
+ .tools{gap:6px}.tools .link{font-size:13px;display:flex;align-items:center;min-height:38px}
+ figcaption{padding:9px 12px 14px}
+ .mark b{width:31px;height:31px;font-size:18px}
+ .badge{font-size:11px;padding:1px 5px}.left{left:6px}.right{right:6px}
+ .stats{margin-top:16px}.stats span{padding-left:7px;font-size:12px}.stats strong{font-size:21px}
+ .cards{grid-template-columns:1fr;gap:9px}
+}
+@media(max-width:370px){
+ .choice button{padding:6px 5px;font-size:12px}
+ .choice{gap:4px}.tools{gap:4px}.tools .link{font-size:12px}
+}
+@media(max-height:520px) and (min-width:530px){
+ main{padding:4px 12px}
+ header{padding:0 0 2px}
+ header span,header a{font-size:12px}
+ h1{font-size:19px;display:inline-block;margin:4px 8px 3px 0}
+ p.intro{display:inline;font-size:12px}
+ nav{display:flex;gap:5px;margin-top:0}
+ nav button{min-height:38px;font-size:13px;padding:6px 13px}
+ figure{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(222px,1fr);margin-top:6px;align-items:start}
+ figcaption{padding:7px 10px 9px}
+ .choice{gap:4px}.choice button{font-size:12px;padding:6px 7px;min-height:38px}
+ .tools{gap:3px 10px;margin-bottom:4px}.tools .link{display:flex;align-items:center;min-height:32px;font-size:13px}
+ h2{font-size:16px;line-height:1.35}figcaption p{font-size:13px;line-height:1.55}
+ .stats{margin-top:12px}.cards{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<main>
+<header><span>《阿兹特克的永生者》读者地图</span><a href="../?v=1.5.0">打开地图 ↗</a></header>
+<h1>沿江到海，哪里变了？</h1>
+<p class="intro">拖动白线对照新旧地图，也可双指放大。</p>
+<nav aria-label="选择对比区域"></nav>
+<noscript><p>请启用 JavaScript 来拖动对照图，或从上方打开地图。</p></noscript>
+<figure id="viewer">
+ <div class="frame" aria-busy="true">
+  <div id="pair" hidden>
+   <div id="pictures"></div>
+   <span class="badge left">旧版 1.4.2</span><span class="badge right">新版 1.5.0</span>
+   <div class="mark" aria-hidden="true"><b>↔</b></div>
+   <input aria-label="旧版画面占比" type="range" value="42" min="0" max="100" step="1">
+  </div>
+  <div class="loading"><p role="status">正在加载地图…</p><button id="retry" hidden>重新加载</button></div>
+ </div>
+ <figcaption>
+ <div class="tools"><div class="choice"><button data-pos="100">只看旧版</button><button data-pos="42">左右对照</button><button data-pos="0">只看新版</button></div><a class="link" href="#">到图上看 ↗</a></div>
+ <div aria-live="polite"><h2 id="headline"></h2><p id="body"></p></div>
+ </figcaption>
+</figure>
+<div class="stats"><span><strong>667</strong>地点与区域</span><span><strong>943</strong>方位词条</span><span><strong>29</strong>剧情路线</span><span><strong>306</strong>行程站次</span></div>
+<section>
+<h2>祖瓦罗在哪里谈买马？</h2>
+<p>旧版把满泾卫误列为神桦太港的别名，也没收录福余卫。三个场景串起来读，可以分清印信、提议和实际接洽的地点。</p>
+<div class="cards">
+<article><a href="../?v=1.5.0#figure=chapter-1461">第 1461 章 · 满泾卫</a><p>船队听人说起铜印。图钉借阿姆贡河口一带指示卫所方位。持印的村寨在何处仍待考。</p></article>
+<article><a href="../?v=1.5.0#figure=chapter-1475">第 1475 章 · 福余卫</a><p>哈儿蛮卫的阿力提议去哈尔滨浅滩寻找牧群。祖瓦罗随后选择了西线。</p></article>
+<article><a href="../?v=1.5.0#figure=chapter-1558">第 1558 章 · 黑河</a><p>黑河边接洽的是敖拉哈拉河边部。此前讨论过的福余卫牧群和这里要分开看。</p></article>
+</div>
+</section>
+<aside>
+<p>读本含 1,761 篇带号文档，合并重号后有 1,756 个章号。第 1707–1760 章有混入内容，之后仅核公开标题到第 1798 章。章名和提及不能证明人物到过每个地方。</p>
+<p>29 条路线全部逐站测试。浏览器模拟涵盖桌面及触控尺寸，未用实体 iPhone。整份离线版 99.65 MB，手机模拟默认视野合计约 2.92 MB。资料精度按区域变化，核心区域最细约 54 米。部分古代河道与湖岸为示意。</p>
+</aside>
+<footer><a href="https://github.com/Ekko82/aztec-immortal-map/releases/tag/v1.5.0">更新与下载</a>　<a href="https://github.com/Ekko82/aztec-immortal-map/blob/v1.5.0/docs/development.md">测试记录</a>　<a href="https://github.com/Ekko82/aztec-immortal-map/blob/v1.5.0/SOURCES.md">来源与许可</a><br>地形与水面资料包括 Copernicus DEM、NOAA ETOPO、GSHHG、SWORD、ESA WorldCover 和 JRC Global Surface Water。Source: EC JRC/Google.</footer>
+</main>
+<script>
+const rows=[
+ {"name":"江淮全景","title":"扬州以东，长江曾经少了一截","view":"119.72,32.96,6.6","note":"看扬州下面的蓝线。旧版在入海水面前约 49 公里处停了。新版把长江接入宽阔的江面，也接好了瓜洲通往扬州的运河示意线。再向北看，黄河与淮河在清口会合后共用一段入海水道。","old":"compare/jianghuai-142.jpg","new":"jianghuai.jpg"},
+ {"name":"云梯关","title":"为什么古河口在今天的海岸以内？","view":"119.75,34.12,9.39","note":"清口以东的黄淮下游在弘治年间借淮入海。浅蓝色表示后来逐渐淤积的滩海，细线标今天的岸。新版加强了古河口到外海之间的水色。没有把古河道直线延伸到今天的海岸，也没有把示意范围当作精确古岸。","old":"compare/yuntiguan-142.jpg","new":"compare/yuntiguan-150.jpg"},
+ {"name":"长江口","title":"崇明岛南北两侧都能通海","view":"121.36,31.62,8.8","note":"左上方的长江接入河口，两股宽阔水面分绕岛的南北两侧。现代的岛岸用来辨认方位。明代河口沙洲的位置和形状仍有不确定性。","old":"compare/estuary-142.jpg","new":"compare/estuary-150.jpg"},
+ {"name":"洞庭与鄱阳","title":"从两湖向北找到长江","view":"114.814,29.48,7.59","note":"旧图只有线，容易把穿湖的线看作小河。两湖补画后，可以辨认城陵矶、湖口一带怎样接入长江。湖色随 1984–2024 年水面出现频率变化。深蓝处更常有水，不代表测得的水深。","old":"compare/lakes-142.jpg","new":"lakes.jpg"}
+];
+const qs=s=>document.querySelector(s);
+const slider=qs('input'),frame=qs('.frame'),pair=qs('#pair'),pictures=qs('#pictures');
+const loading=qs('.loading'),statusText=qs('[role=status]'),retry=qs('#retry');
+const choices=[...document.querySelectorAll('.choice button')];
+function slide(n){
+ n=Math.max(0,Math.min(100,Math.round(n)));
+ slider.value=n;
+ frame.style.setProperty('--split',n+'%');
+ qs('.mark').hidden=n===0||n===100;
+ qs('.left').hidden=n*frame.clientWidth/100<100;
+ qs('.right').hidden=(100-n)*frame.clientWidth/100<100;
+ slider.setAttribute('aria-valuetext','旧版 '+n+'%，新版 '+(100-n)+'%');
+ for(const b of choices)b.setAttribute('aria-pressed',b.dataset.pos==='42'?n>0&&n<100:n===+b.dataset.pos);
+}
+const images=new Map(),failed=new Set();
+function picture(src,id,alt){
+ if(images.has(src))return images.get(src);
+ const pending=new Promise((resolve,reject)=>{
+  const img=new Image();
+  img.id=id;img.alt=alt;img.decoding='async';
+  img.onerror=()=>reject(new Error('image'));
+  img.onload=async()=>{
+   try{
+    if(img.naturalWidth!==1312||img.naturalHeight!==828)throw new Error('size');
+    if(img.decode)await img.decode();
+    resolve(img);
+   }catch(e){reject(e)}
+  };
+  img.src=failed.has(src)?src+'?retry='+request:src;
+ });
+ images.set(src,pending);
+ pending.catch(()=>{failed.add(src);images.delete(src)});
+ return pending;
+}
+let current=-1,request=0;
+async function show(i){
+ if(i===current&&retry.hidden)return;
+ const ticket=++request,r=rows[i];
+ current=i;
+ for(const [j,b] of buttons.entries())b.setAttribute('aria-pressed',j===i);
+ pair.hidden=true;
+ pictures.replaceChildren();
+ frame.setAttribute('aria-busy','true');
+ loading.hidden=false;
+ retry.hidden=true;
+ statusText.textContent='正在加载'+r.name+'的新旧地图…';
+ for(const b of choices)b.disabled=true;
+ qs('#headline').textContent=r.title;
+ qs('#body').textContent=r.note;
+ qs('.link').href='../?v=1.5.0#view='+r.view+'&era=1495';
+ try{
+  const [older,newer]=await Promise.all([
+   picture(r.old,'before','旧版 1.4.2 · '+r.name),
+   picture(r.new,'after','新版 1.5.0 · '+r.name)
+  ]);
+  // A slower response from an earlier selection must never change this view.
+  if(ticket!==request)return;
+  pictures.replaceChildren(newer,older);
+  slide(slider.value);
+  loading.hidden=true;
+  pair.hidden=false;
+  for(const b of choices)b.disabled=false;
+ }catch(e){
+  if(ticket!==request)return;
+  statusText.textContent=r.name+'的地图未能加载，请检查网络后重试。';
+  retry.hidden=false;
+ }finally{
+  if(ticket===request)frame.setAttribute('aria-busy','false');
+ }
+}
+const buttons=rows.map((r,i)=>{
+ const b=document.createElement('button');
+ b.textContent=r.name;
+ b.setAttribute('aria-controls','viewer');
+ b.onclick=()=>show(i);
+ qs('nav').append(b);
+ return b;
+});
+retry.onclick=()=>show(current);
+slider.oninput=()=>slide(slider.value);
+for(const b of choices)b.onclick=()=>slide(b.dataset.pos);
+window.addEventListener('resize',()=>slide(slider.value));
+show(0);
+</script>
+</body>
+</html>

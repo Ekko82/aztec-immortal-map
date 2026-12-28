@@ -336,6 +336,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelTap(
 window.addEventListener('pagehide',()=>{for(const [key,controller] of running)if(key.startsWith('net:'))controller.abort()});
 resize();
 if(!openReaderLink()&&!restore(JSON.parse($('state').textContent)))region('mexico',true);
+$('reader-start')?.handoff(openReaderLink); // @site
 // A local link can open a scene without changing the progress saved in the file.
 window.addEventListener('hashchange',()=>{
  if(quiet)readingMode(false);

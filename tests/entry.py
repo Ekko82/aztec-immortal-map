@@ -69,7 +69,7 @@ def handoff(br,url,phone):
         p.wait_for_function("document.getElementById('entry-meter')?.position>0",polling=100)
         q=p.locator('#reader-start input')
         q.fill('维雨')
-        assert '未匹配' in p.locator('#reader-start [data-count]').inner_text()
+        assert '地图就绪后会继续搜索' in p.locator('#reader-start [data-count]').inner_text()
         assert p.evaluate('location.hash')=='#area=liao'
         assert not p.evaluate('!!window.readAtlas')
         Partial.advance.set()
@@ -86,7 +86,7 @@ def handoff(br,url,phone):
 def early_lookup(p,press,tag,original):
     root=p.locator('#reader-start')
     query=root.locator('input')
-    hits=root.locator('[data-results] button')
+    hits=root.locator('[data-results] [data-visit]')
     for term in ['第八百三十五章','835','８３５']:
         query.fill(term)
         assert hits.count()==8 and hits.first.get_attribute('data-visit')=='27,23'
@@ -120,6 +120,7 @@ def untouched(br,url):
         p.goto(url+'#chapter=835',wait_until='commit')
         p.wait_for_function("document.getElementById('entry-meter')?.position>0",polling=100)
         assert '渔湾部' in p.locator('#reader-start [data-begin]').inner_text()
+        p.locator('#reader-start input').focus()
         Partial.advance.set()
         assert ready(p)['pane']=='search' and p.locator('#search').input_value()=='第 835 章'
         assert p.evaluate('location.hash')=='#chapter=835'
@@ -142,8 +143,9 @@ def early(br,url,phone,east=False):
         # WebKit defers frames on this incomplete response. Dispatch a real
         # touch at the visible button after independently checking the target.
         x,y=button.evaluate("""el=>{
+          el.scrollIntoView({block:'nearest'});
           const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
-          if(el.disabled||document.elementFromPoint(x,y)!==el)throw Error('Unavailable button');
+          if(el.disabled||!el.contains(document.elementFromPoint(x,y)))throw Error('Unavailable button');
           return [x,y];
         }""")
         p.touchscreen.tap(x,y)

@@ -236,6 +236,7 @@ python tests/hydro_accuracy.py work/dlr work/hydro/selected-na.npz work/cover wo
 ```sh
 python tests/web.py
 python tests/entry.py
+python tests/early_names.py
 python tests/slow_web.py
 python tests/routes.py
 python tests/places.py
@@ -273,6 +274,13 @@ python tests/seasonal.py
 ```
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，按上文先解包、再用 `--pack-from` 重新分组，最后运行 `python tests/web.py`。
+
+### 1.5.0 网页补充
+
+- 地图载入期间先读站次，随后可查地名、方位词条和山川。约读到 0.31 MB 时能按名称查找，约 0.52 MB 时能看到地点说明与章节线索。网页入口 1,918,123 字节，包含早期检索用的同一份资料。恢复后的地图、站次和图块索引与 1.5.0 发布时一致。离线发行文件逐字节不变。
+- 本地按区段延迟返回，在浏览器里输入全部 667 个地点、943 个方位词条、165 个地理名称。另在桌面和触控窗口检验提前输入、重复章号、同名站次、直达链接、继续行程及载入前最后一次点击。可搜到站次的 545 个章号与主地图逐个核对。模拟一个地形请求持续传输 35 秒、另一个中途停住，只有停住的请求重试，最后没有缺块。
+- 本地冷启动按解压前端文件后的大小统计。390 × 844 的 WebKit 触控窗口默认视野为 6 次请求、2,916,649 字节，直达辽东为 19 次、3,800,323 字节。桌面默认视野为 36 次、7,852,674 字节。浏览器模拟无法替代实体手机测试。
+- [江淮与两湖对照](compare.html)只在切换地区时读取相应的一对截图。四组图均按同一视角对齐，首组连页面约 0.46 MB。已测桌面、手机横竖屏、载入中切换和单图重试。
 
 ### 读者版 1.5.0 的验收记录
 

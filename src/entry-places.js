@@ -1,0 +1,170 @@
+// @name-keys
+// @horse-scenes
+const detail=el('[data-preview]'),leave=el('[data-return]');
+let directory,briefs,openItem=null,decide,transfer;
+const places=[],chapterRows=new Map(),stationAliases=new Map();
+function indexLocation(row,key,i){
+ const name=row.t||row.name,ref=row.v||row.region||row.en;
+ const site=key==='P',term=key==='gazetteer';
+ const fragment=site?'place='+(i+1):term?'figure='+row.id:'landmark='+row.id;
+ const kind={water:'水系',land:'陆地',mountain:'山脉',ice:'冰川'}[row.type];
+ const record={key,i,fragment,name,ref,chapter:row.n||row.chapters,
+  type:row.basis||kind||row.type,area:row.group,term,
+  primary:normalize(name),secondary:normalize(ref),
+  aliases:row.aliases.split(/\s+/).filter(Boolean).map(normalize)};
+ places.push(record);
+ if(site)for(const word of record.aliases){
+  if(!stationAliases.has(word))stationAliases.set(word,new Set());
+  stationAliases.get(word).add(name);
+ }
+ if(site||term){
+  const hits=directory.mentions[site?i:i+directory.P.length];
+  for(const [a,b=a] of spans(hits))for(let n=a;n<=b;n++){
+   if(!chapterRows.has(n))chapterRows.set(n,new Set());
+   chapterRows.get(n).add(record);
+  }
+ }
+}
+function single(k,title,subtitle,action){
+ const b=document.createElement('button'),line=document.createElement('small');
+ b.type='button';b.textContent=title;line.textContent=subtitle;b.append(line);
+ b.dataset.record=k;b.onclick=action;
+ return b;
+}
+function renderDetail(r){
+ const note=r.text||briefs?.[r.key]?.[r.i]?.info||briefs?.[r.key]?.[r.i]?.note;
+ el('[data-name]').textContent=r.name;
+ el('[data-kind]').textContent=[r.type,r.area].filter(Boolean).join(' · ');
+ el('[data-ref]').textContent=r.ref;
+ el('[data-story]').textContent=note||'正在读取地点说明…';
+ el('[data-when]').textContent=r.chapter?'第 '+r.chapter+' 章':'';
+}
+const horseReading={name:'祖瓦罗买马',fragment:'figure=horses',type:'六段对读',chapter:'1461–1569',
+   ref:'满泾卫 · 哈儿蛮卫 · 福余卫 · 黑河',
+   text:'先听说满泾卫的印信，后来才遇到哈儿蛮卫的阿力。去福余卫找牧群是提议，真正接洽的是黑河边的河边部。'};
+function chapterScene(n){
+ if(!briefs||!n||directory.parts[n])return;
+ const found=briefs.clues.filter(([a,b])=>a<=n&&n<=b);
+ // Only offer a map link if a checked clue has a reference point.
+ if(!found.some(c=>c[4].length))return;
+ const [a,b,title,summary,,kind]=found[0];
+ return {fragment:'figure=chapter-'+n,name:title,type:'第 '+n+' 章 · 地图线索',
+  ref:kind||'章节对照',text:summary+(a===b?'':'\n本条合读第 '+a+'–'+b+' 章。')};
+}
+function horsePart(fig){
+ if(fig==='horses')return horseReading;
+ const step=/^horses-([1-6])$/.exec(fig);
+ if(!step)return;
+ const [name,chapter,text]=horseScenes[step[1]-1];
+ return {fragment:'figure='+fig,type:'祖瓦罗买马',ref:'第 '+step[1]+' 段，共 6 段',name,chapter,text};
+}
+function chapterPart(n,i,title){
+ return {name:title,type:'第 '+n+' 章',ref:i?'同号后篇':'同号前篇',fragment:'figure=chapter-'+n+'-'+(i+1),
+  text:'此章号有两篇。地图载入后会打开所选篇目的场景。'};
+}
+// A direct link may be useful to read before the first terrain tiles arrive.
+// Do not rewrite it or hide the option to look up a different name.
+function linkedDetail(){
+ const q=new URLSearchParams(source.slice(1)),fig=q.get('figure');
+ if(['route','district','area'].some(k=>q.has(k)))return;
+ const part=/^chapter-(\d+)-([12])$/.exec(fig);
+ const title=part&&directory?.parts[part[1]]?.[part[2]-1];
+ const key=['figure','landmark','place'].find(k=>q.has(k));
+ const number=q.has('chapter')?chapterNumber(q.get('chapter')):Number(/^chapter-(\d+)$/.exec(fig)?.[1]);
+ openItem=horsePart(fig)||chapterScene(number)||(title?chapterPart(part[1],part[2]-1,title):
+  key&&places.find(r=>r.fragment===key+'='+q.get(key)));
+ detail.hidden=!openItem;
+ if(openItem){leave.hidden=true;renderDetail(openItem)}
+}
+function selectRecord(r){
+ const q=new URLSearchParams(source.slice(1)),target=new URLSearchParams(r.fragment);
+ // Keep a shared itinerary and its flags, but centre the new record.
+ for(const k of ['route','stop','edition','layers','era','canal','rivers','grades','county']){
+  if(q.has(k))target.set(k,q.get(k));
+ }
+ if(q.has('route')&&target.has('place'))target.set('placeOnly','1');
+ openItem=r;leave.hidden=false;
+ history.replaceState(null,'','#'+target);
+ start.hidden=lookup.hidden=el('article').hidden=true;
+ detail.hidden=false;query.blur();renderDetail(r);
+ root.scrollTop=0;leave.focus({preventScroll:true});
+}
+leave.onclick=()=>{
+ history.replaceState(null,'',source||location.pathname+location.search);
+ openItem=null;detail.hidden=true;lookup.hidden=false;
+ findVisits();query.focus({preventScroll:true});
+};
+function namedResults(text,n,visits){
+ const q=normalize(text),number=n>0;
+ let results=[];
+ if(number){
+  results=[...(chapterRows.get(n)||[])].map(r=>[r,0]);
+ }else if(q&&n<0){
+  for(const r of places){
+   const rank=r.primary===q?0:r.aliases.includes(q)||r.secondary===q?1:r.primary.startsWith(q)?2:r.primary.includes(q)?3:
+     q.length>1&&(r.aliases.some(s=>s.includes(q))||r.secondary.includes(q))?4:5;
+   if(rank<5)results.push([r,rank]);
+  }
+  results.sort((a,b)=>a[1]-b[1]);
+ }
+ const parts=directory?.parts[n],steps=[];
+ if(parts)parts.forEach((title,i)=>{
+  const r=chapterPart(n,i,title);
+  steps.push(single(r.fragment,r.name,r.type+' · '+r.ref,()=>selectRecord(r)));
+ });
+ const scene=number&&chapterScene(n);
+ if(scene)steps.push(single(scene.fragment,scene.name,scene.type,()=>selectRecord(scene)));
+ const guide=horseQuery.has(q)||q==='购马';
+ if(guide||directory&&['福余卫','满泾卫','哈儿蛮卫'].includes(q)){
+  const r=horseReading;
+  steps.push(single(r.fragment,r.name,'卫印、牧群与交易 · 六段对读',()=>selectRecord(r)));
+ }
+ const cards=results.slice(0,18).map(([r])=>single(r.fragment,r.name,
+  [r.term?'查方位':r.type,r.ref,r.chapter&&!number?'第 '+r.chapter+' 章':''].filter(Boolean).join(' · '),()=>selectRecord(r)));
+ const exact=results[0]?.[1]===0;
+ let lead=0;
+ while(!number&&lead<cards.length&&results[lead][1]<=1)lead++;
+ const top=cards.splice(0,lead);
+ if(number||guide)matches.prepend(...steps,...top);
+ else matches.prepend(...top,...steps);
+ matches.append(...cards);
+ const info=[];
+ if(parts)info.push('同号两篇，请选篇目');
+ if(scene)info.push('章节线索');
+ if(visits.length)info.push(visits.length+' 个站次');
+ if(results.length)info.push((number?'正文提及 ':'地名 ')+results.length+' 条'+(results.length>18?'，列前 18 条':''));
+ if(!info.length&&steps.length)info.push('专题对读');
+ count.textContent=info.join(' · ')||(!directory?'正在读入全部地名，稍后自动查找。':'没找到对应的地名或站次。地图就绪后会继续搜索。');
+ if(number&&results.length)count.textContent+='。提及不一定表示到访。';
+ if(parts)return null;
+ if(number)return matches.querySelector('[data-visit]');
+ if(guide)return steps[0];
+ if(!directory)return null;
+ // A place name on another route is not an instruction to leave this trip.
+ if(exact&&results[1]?.[1]!==0&&visits.filter(x=>normalize(x.name)===q).length<=1)return top[0];
+ if(visits.length>1||results.length>1&&results[0][1]===results[1][1])return null;
+ return top[0]||steps[0]||null;
+}
+root.receive=id=>{
+ if(id==='lookups'){
+  directory=atlasSection(id);
+  for(const key of ['P','gazetteer','landmarks'])directory[key].forEach((r,i)=>indexLocation(r,key,i));
+  if(!lookup.hidden){
+   if(query.value.trim())findVisits();
+   else linkedDetail();
+  }
+ }else{
+  briefs=atlasSection(id);
+  if(openItem)renderDetail(openItem);
+  else if(!lookup.hidden){
+   if(!query.value.trim())linkedDetail();
+   else if(chapterNumber(query.value)>0&&!matches.contains(document.activeElement))findVisits();
+  }
+ }
+};
+root.handoff=readLink=>{
+ const entered=location.hash;
+ transfer=()=>{
+  if(location.hash!==entered)readLink(location.hash||'#area=mexico');
+ };
+};

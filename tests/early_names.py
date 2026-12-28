@@ -1,0 +1,187 @@
+"""Exercise partial delivery of the public site and choices before the first paint."""
+import os,threading
+from web import QA,ROOT,Silent,ready,server,sync_playwright
+
+class Staged(Silent):
+    gates=[threading.Event() for _ in range(3)]
+    def copyfile(self,src,out):
+        if self.path!='/':return super().copyfile(src,out)
+        buf=src.read()
+        start=0
+        for key,gate in zip(['lookups','briefs','data'],self.gates):
+            end=buf.index(('<script type="application/x-atlas-deflate" id="'+key+'">').encode())
+            out.write(buf[start:end]);out.flush()
+            gate.wait(timeout=55)
+            start=end
+        out.write(buf[start:])
+
+def previews(br,url,mobile):
+    mode='phone' if mobile else 'desktop'
+    link='#route=29&stop=7&layers=clans,polities'
+    p=br.new_page(viewport=dict(width=390,height=844) if mobile else dict(width=1280,height=786),
+        is_mobile=mobile,has_touch=mobile,device_scale_factor=2 if mobile else 1,reduced_motion='reduce')
+    p.set_default_timeout(9000)
+    p.add_init_script('window.__atlasProbe=f=>window.readAtlas=f')
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    names,notes,rest=Staged.gates
+    for g in Staged.gates:g.clear()
+    root=p.locator('#reader-start')
+    query=root.locator('input')
+    def pick(selector):
+        item=root.locator(selector)
+        x,y=item.evaluate("""e=>{
+          e.scrollIntoView({block:'nearest'});
+          const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+          if(!e.contains(document.elementFromPoint(x,y)))throw Error('Inaccessible '+e.outerHTML);
+          return [x,y];
+        }""")
+        if mobile:p.touchscreen.tap(x,y)
+        else:p.mouse.click(x,y)
+    def shot(label):
+        p.screenshot(path=QA/f'early-{mode}-{label}.png',scale='css',timeout=6000)
+    def check_link(value):
+        assert p.evaluate('location.hash')==value,p.evaluate('location.hash')
+    def change(value):
+        p.evaluate("""h=>new Promise(done=>{
+          addEventListener('hashchange',()=>done(),{once:true});location.hash=h;
+        })""",value)
+        check_link(value)
+    try:
+        p.goto(url+link,wait_until='commit')
+        p.wait_for_function("document.querySelector('#reader-start')?.hidden===false",polling=60)
+        query.fill('滿涇衛')
+        query.press('Enter')
+        check_link(link)
+        assert not root.locator('[data-record]').count()
+        names.set()
+        p.wait_for_function("document.querySelector('[data-record]')?.dataset.record==='place=479'",polling=60)
+        query.press('Enter')
+        assert '满泾卫'==root.locator('[data-name]').inner_text()
+        assert '正在读取' in root.locator('[data-story]').inner_text()
+        notes.set()
+        p.wait_for_function("document.getElementById('briefs')?.decoded && !document.querySelector('[data-story]').textContent.includes('正在读取')",polling=60)
+        assert '1461' in root.locator('[data-when]').inner_text()
+        shot('name')
+        pick('[data-return]');check_link(link)
+        query.fill('尾村')
+        query.press('Enter')
+        check_link(link)
+        assert root.locator('[data-visit]').count()==3
+        assert root.locator('[data-record="place=148"]').count()==1
+        assert root.locator('[data-results] button').evaluate_all('bs=>bs.every(b=>b.scrollWidth<=b.clientWidth+1)')
+        shot('visits')
+        query.fill('')
+        pick('[data-begin]');pick('[data-next]')
+        r=root.locator('[data-trip]')
+        for value in ('27','28'):
+            r.evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('change'))}",value)
+        assert root.locator('[data-stop]').input_value()=='7'
+        pick('[data-cancel]');check_link(link)
+        for term,idx in [('西山',410),('神高山',409),('红湖',178),('哈兒蠻衛',240)]:
+            query.fill(term);query.press('Enter')
+            assert p.evaluate("new URLSearchParams(location.hash.slice(1)).get('place')")==str(idx),term
+            pick('[data-return]');check_link(link)
+        for number in ('551','787','788','1132','1423'):
+            query.fill(number);query.press('Enter');check_link(link)
+            assert root.locator('[data-record^="figure=chapter-"]').count()==2
+        shot('parts')
+        query.fill('買馬的地方');query.press('Enter')
+        assert '祖瓦罗买马'==root.locator('[data-name]').inner_text()
+        pick('[data-return]');check_link(link)
+        query.fill('金河')
+        assert root.locator('[data-record^="figure=term-"]').count()>=2
+        query.fill('神双姊岛')
+        assert root.locator('[data-visit]').count()==2
+        assert root.locator('[data-record="figure=term-b256533fa4"]').count()==1
+        change('#place=479')
+        assert root.locator('[data-name]').inner_text()=='满泾卫'
+        assert root.locator('[data-return]').is_hidden()
+        query.fill('福余卫')
+        assert root.locator('[data-preview]').is_hidden()
+        query.fill('')
+        assert root.locator('[data-preview]').is_visible()
+        for h,title in [('#figure=horses','祖瓦罗买马'),('#landmark=owikeno-lake','奥威基诺湖'),
+                       ('#figure=term-b256533fa4','神双姊岛'),('#place=480','福余卫')]:
+            change(h)
+            assert root.locator('[data-name]').inner_text()==title
+            assert root.locator('section').evaluate('e=>e.scrollWidth<=e.clientWidth')
+        for n,title in [(1461,'满泾卫'),(1475,'福余卫'),(1558,'黑河')]:
+            change('#figure=chapter-'+str(n))
+            assert title in root.locator('[data-name]').inner_text()
+        shot('reading')
+        change('#figure=horses-5')
+        assert '忽里平寨' in root.locator('[data-story]').inner_text()
+        change('#route=9&stop=14&edition=3')
+        query.fill('奥利诺科河口');query.press('Enter')
+        check_link('#route=9&stop=14&edition=3')
+        change(link)
+        if not mobile:
+            # Type all canonical names through the actual preview controls.
+            counts,missing=p.evaluate("""()=>{
+                const src=document.getElementById('lookups').decoded;
+                const box=document.querySelector('#reader-start input'),missing=[];
+                const counts=[];
+                for(const key of ['P','gazetteer','landmarks']){
+                    let total=0;
+                    for(const [i,row] of src[key].entries()){
+                        const frag=key==='P'?'place='+(i+1):key==='gazetteer'?'figure='+row.id:'landmark='+row.id;
+                        box.value=row.t||row.name;box.dispatchEvent(new Event('input'));
+                        if(!document.querySelector('[data-record="'+frag+'"]'))missing.push([frag,box.value]);
+                        total++;
+                    }
+                    counts.push(total);
+                }
+                return [counts,missing];
+            }""")
+            print('exact records',counts,'missing',len(missing),missing[:8],flush=True)
+            assert not missing
+        query.fill('福餘衛')
+        pick('[data-record="place=480"]')
+        assert '哈尔滨' in root.locator('[data-preview]').inner_text()
+        assert not p.evaluate('!!window.readAtlas')
+        rest.set()
+        s=ready(p)
+        assert s['selection']=='福余卫' and s['leg']==6 and s['states']['route']==28
+        assert all(s['states']['layers'][k] for k in ['clans','polities'])
+        p.locator('[data-do=resume]:visible').first.click()
+        p.wait_for_function("readAtlas().selection==='尾村' && readAtlas().leg===6")
+        assert ready(p)['selection']=='尾村'
+        assert not errors,errors
+        print(mode,'partial name input, changing choices, repeated chapters, direct links and resume OK',flush=True)
+    except Exception:
+        print('errors',errors,'location',p.evaluate('location.hash'),flush=True)
+        if root.count():print(root.locator('section').inner_text()[:355],flush=True)
+        raise
+    finally:
+        for g in Staged.gates:g.set()
+        p.context.close()
+
+def last_click(br,url):
+    p=br.new_page(reduced_motion='reduce')
+    try:
+        # The first map state was read but the preview is still visible.
+        p.add_init_script("""window.__atlasProbe=f=>{
+          window.readAtlas=f;
+          const box=document.querySelector('#reader-start input');
+          box.value='神双姊岛';box.dispatchEvent(new Event('input'));
+          document.querySelector('[data-record="figure=term-b256533fa4"]').click();
+        }""")
+        p.goto(url+'#route=8&stop=9&layers=polities')
+        s=ready(p)
+        assert s['leg']==9 and s['states']['figure']=='term-b256533fa4' and s['states']['layers']['polities']
+        p.locator('[data-do=resume]:visible').first.click()
+        p.wait_for_function("readAtlas().selection==='大水湾' && readAtlas().leg===9")
+        assert ready(p)['selection']=='大水湾'
+        print('last click and pre-1.5 station numbering OK')
+    finally:p.context.close()
+
+if __name__=='__main__':
+    os.environ['PW_TEST_SCREENSHOT_NO_FONTS_READY']='1'
+    with server(ROOT,Staged) as url,sync_playwright() as pw:
+        for mobile in [False,True]:
+            br=pw.webkit.launch(headless=True) if mobile else pw.chromium.launch(channel=os.environ.get('CHANNEL') or None,headless=True)
+            try:
+                previews(br,url,mobile)
+                last_click(br,url)
+            finally:br.close()

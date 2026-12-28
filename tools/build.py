@@ -272,6 +272,31 @@ def pack_indexes(data):
     data['riverExtents']=index_columns(bounds,(1,1,1,10000,10000,10000,10000))
 
 
+def reader_sections(data):
+    """Front-load the searchable fields without adding a second catalogue."""
+    groups = {
+        'P': ('t', 'v', 'n', 'aliases', 'basis', 'group'),
+        'gazetteer': ('name', 'region', 'chapters', 'aliases', 'type', 'id'),
+        'landmarks': ('name', 'en', 'aliases', 'group', 'id', 'type'),
+    }
+    names,notes,rest = {},{},dict(data)
+    for key,fields in groups.items():
+        names[key],notes[key],rest[key] = [],[],[]
+        for item in data[key]:
+            tail = item.copy()
+            face = {k:tail.pop(k) for k in fields if k in tail}
+            body = {k:tail.pop(k) for k in ('info','note') if k in tail}
+            assert {**face,**body,**tail} == item
+            names[key].append(face)
+            notes[key].append(body)
+            rest[key].append(tail)
+    names['mentions'] = rest.pop('mentions')
+    notes['clues'] = rest.pop('clues')
+    # Keep each repeated chapter's own heading, in reading order.
+    names['parts'] = {k:[t for t,refs in pair] for k,pair in data['reading']['parts'].items()}
+    return {key:payload(obj) for key,obj in [('lookups',names),('briefs',notes),('data',rest)]}
+
+
 def build():
     data=metadata()
     # Keep the exact fit of every itinerary even when only the stations
@@ -297,7 +322,10 @@ def build():
     js+='const atlasInflate=(()=>{\n'+text(vendor/'tiny-inflate.js').replace('module.exports = tinf_uncompress;','return tinf_uncompress;')+'\n})();\n'
     own='\n'.join(text(SRC/(name+'.js')) for name in ['core','packs','mesh','depth','geo','labels','icons','credits','reader','names','ui','landmarks','territories','huanghuai','roads','chapters','author','share','interaction'])
     chapter_number=text(SRC/'chapter-number.js').rstrip()
-    own=own.replace('// @chapter-number',chapter_number)
+    name_keys=text(SRC/'name-key.js').rstrip()
+    horse_scenes=text(SRC/'horse-scenes.js').rstrip()
+    own=own.replace('// @chapter-number',chapter_number).replace('// @name-keys',name_keys)
+    own=own.replace('// @horse-scenes',horse_scenes)
     # Compact only our single-line source. Keep the licenses, vendor files,
     # inline site markers, and the line breaks used by JavaScript intact.
     lines=own.splitlines()
@@ -305,6 +333,7 @@ def build():
                not line.lstrip().startswith('//') for line in lines):
         own='\n'.join(line.lstrip() for line in lines
                       if line.strip() and not line.lstrip().startswith('//'))
+    codec=js+text(SRC/'directory.js')
     js+=own
     assert '</script' not in js.lower()
     counts=f"{len(data['P'])} 处地点　{len(data['routes'])} 条路线　{sum(len(r['pts']) for r in data['routes'])} 站"
@@ -353,12 +382,23 @@ def build():
         manifest=pack_manifest(remote,keys)
         # Stream the first chapter cards before the much larger base map.
         # The portable HTML and its no-script file preview stay unchanged.
-        total=len(encoded)+len(manifest)+sum(4*((len(blocks[k])+2)//3) for k in EMBED)
+        sections=reader_sections(data)
+        total=sum(map(len,sections.values()))+len(manifest)+sum(4*((len(blocks[k])+2)//3) for k in EMBED)
         pos,r=next((i,r) for i,r in enumerate(data['routes']) if r.get('series')=='黑狼东征玛雅')
         entry=(text(SRC/'entry.html').replace('// @chapter-number',chapter_number)
                .replace('{{total}}',str(total)).replace('{{version}}',str(data['version']))
                .replace('{{counts}}',counts).replace('{{number}}',str(pos+1)))
-        wp.write(common.replace('</template>\n','</template>\n'+entry,1));op.write(common)
+        op.write(common)
+        # Start station search before downloading the name index and prose.
+        entry=entry.replace('// @locations',text(SRC/'entry-places.js')).replace('// @name-keys',name_keys)
+        entry=entry.replace('// @horse-scenes',horse_scenes)
+        prefix=common.split('<script type="application/x-atlas-deflate" id="data">',1)[0]
+        wp.write(prefix+'<script id="atlas-codec">'+codec+'</script>\n'+entry)
+        for key,content in sections.items():
+            wp.write('<script type="application/x-atlas-deflate" id="'+key+'">'+content+'</script>\n')
+            if key!='data':
+                wp.write('<script>document.getElementById("reader-start").receive("'+key+'")</script>\n')
+        wp.write('<script type="application/json" id="state">null</script>\n')
         wp.write('<script type="application/x-atlas-deflate" id="packs">'+manifest+'</script>\n')
         if not (initial|deferred).issubset(expected):raise ValueError('Missing opening tiles')
         wp.write('<script type="application/json" id="initial">'+compact(sorted(initial))+'</script>\n')
@@ -375,7 +415,7 @@ def build():
                 batches[stage].append('<script type="application/x-atlas-first" id="first_'+k+'">'+b64encode(b).decode()+'</script>\n')
         for key,block in extras.items():
             op.write('<script type="application/octet-stream" id="'+key+'">'+b64encode(block).decode()+'</script>\n')
-        wp.write(tail.removesuffix('</body></html>'))
+        wp.write(tail.replace(js,own,1).removesuffix('</body></html>'))
         print('Viewer available after',wp.tell(),'HTML bytes')
         for batch in batches:
             wp.writelines(batch)
