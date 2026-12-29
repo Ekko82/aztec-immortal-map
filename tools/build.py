@@ -427,7 +427,11 @@ def build():
         entry=entry.replace('// @locations',text(SRC/'entry-places.js')).replace('// @name-keys',name_keys)
         entry=entry.replace('// @horse-scenes',horse_scenes)
         prefix=common.split('<script type="application/x-atlas-deflate" id="data">',1)[0]
+        # Keep the hosted counter outside the saved map and its logic script.
+        usage=text(SRC/'visits.js')
+        assert '</script' not in usage.lower()
         wp.write(prefix+'<script id="atlas-codec">'+codec+'</script>\n'+entry)
+        wp.write('<script id="site-usage">'+usage+'</script>\n')
         for key,content in sections.items():
             wp.write('<script type="application/x-atlas-deflate" id="'+key+'">'+content+'</script>\n')
             if key!='data':

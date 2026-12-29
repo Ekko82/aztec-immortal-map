@@ -352,6 +352,7 @@ if(webEdition&&location.protocol==='file:'){
  panel('share');toast('下载完整离线版，或用浏览器打开在线地图。',6500);
 }
 markHeight();invalidate();
+$('site-usage')?.observeMap?.(()=>lastData&&readyMap()&&!failures.size,()=>({route:rid,step:leg,spot:selected,chapter:pane==='search'&&chapterNumber(input.value)>0&&chapterNumber(input.value)<=D.version})); // @site
 // Playwright can register a read-only observer before page load. No viewer API is installed by default.
 if(typeof window.__atlasProbe==='function'){
  window.__atlasProbe((samples=[])=>({

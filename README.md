@@ -143,7 +143,7 @@ iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-i
 
 电脑可下载 [aztec-immortal-map.html](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html)（约 93.85 MB），双击后用近期版本的浏览器打开。在浏览器地址栏给本地文件名末尾加上 `#figure=roads`，可直接打开修路图。删掉从 `#` 开始的内容，就能回到文件保存时的行程。完整 HTML 已内嵌底图、路线、图层和程序，无需服务器、密钥或网络。切换到卫星或在线高程图层时才会向外部影像服务请求图块。仓库中的 `index.html` 供网站使用，单独保存这个文件会缺少图块。
 
-地图无需登记身份。搜索在浏览器内完成。添加书签和保存进度都会写入本机浏览器，两个操作相互独立。书签不随链接或下载的地图分享。更换浏览器、切换文件路径或清除网站数据可能影响读取。地图不接入第三方访问统计。[GitHub Pages 会出于安全目的记录访问者的 IP 地址](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)。分享链接前请留意其中的阅读位置和章回线索。
+地图无需登记身份。搜索在浏览器内完成。添加书签和保存进度都会写入本机浏览器，两个操作相互独立。书签不随链接或下载的地图分享。更换浏览器、切换文件路径或清除网站数据可能影响读取。官网通过 Cloudflare 汇总打开、加载完成、查看地点、查章节、使用路线和停留互动。统计服务用连接 IP 生成每日变化的代号，按天去重，在后续访问中清理超过 30 天的记录。统计库不保存原始 IP、搜索词、章节号或地图位置。不写入浏览器访客标识，浏览器开启 DNT 或 GPC 时不发送统计请求。单文件离线版不发送统计请求。[GitHub Pages 会出于安全目的记录访问者的 IP 地址](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)。分享链接前请留意其中的阅读位置和章回线索。
 
 </details>
 
