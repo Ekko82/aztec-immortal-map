@@ -14,7 +14,7 @@ function indexRows(columns,scales){
   scales[j]?(sums[j]+=col[i])/scales[j]:col[i]));
 }
 D.mentions=Object.fromEntries(D.mentions.map((ns,i)=>[i<P.length?i:D.gazetteer[i-P.length].id,ns]).filter(pair=>pair[1]));
-D.mesh=indexRows(D.mesh,[8,8,8]);
+D.mesh=indexRows(D.mesh,[200,200,200]);
 D.riverExtents=Object.fromEntries(indexRows(D.riverExtents,[1,1,1,1e4,1e4,1e4,1e4])
  .map(([x,y,zoom,...bounds])=>[x+'_'+y+'_'+zoom,bounds]));
 function routeLine(delta,scale=1e5){
@@ -318,6 +318,7 @@ function invalidate(bits=3){
 function frame(){
  const flags=dirty,v=screenCamera();frameID=dirty=0;
  if(flags&1)paintBackground(v);
+ if(flags&3)updateSources(v);
  if(flags&2){
   // Measure this frame’s scale bar before placing station badges beside it.
   updateFoot(v);

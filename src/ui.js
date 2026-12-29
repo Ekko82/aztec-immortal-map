@@ -423,7 +423,7 @@ function layersHTML(){
   sw('landmarks','山川与岛屿 · 可点击查资料','waves'))+
   rowGroup('历史与现代', (nearHuang(screenCamera())?row('data-open="huang"','waves','黄淮水系与漕运',eraTitles[waterEra()]+' · 阅读图例','ocean'):'')+sw('modern','现代地理对照','city',null,sat,modern())+sw('ancient','墨西哥谷地古湖 · 1519','history',null,modern()||!L.waters,ancient())+
   sw('dikes','岛城堤道与防洪堤','route',null,!ancient(),ancient()&&L.dikes)+sw('county','早期规划县道','route')+sw('grades','后期分级道路','route')+roadEntry()+sw('roads','其他小说陆路示意','map'));
- return head('图层',sourceAt(cam.x,latOf(cam.y))+(D.mesh?' · 中心点可用精度':' · 中心点最高离线精度'))+
+ return head('图层','地图中心 · '+sourceAt(cam.x,latOf(cam.y)))+
  '<div class="bases">'+[['terrain','地形'],['plain','简洁'],['satellite','卫星 · 在线']].map(([k,t])=>'<button class="base" data-base="'+k+'" aria-pressed="'+(k===L.base)+'"><canvas data-preview="'+k+'" width="194" height="112"></canvas>'+t+'</button>').join('')+'</div>'+
  '<div class="inside"><button class="switch" role="switch" data-base="'+(L.base==='online'?'terrain':'online')+'" aria-checked="'+(L.base==='online')+'">'+icon('mountain')+'<span class="grow">在线高程地形 · Mapterhorn</span><i></i></button>'+
  '<p class="muted">'+(webEdition?'基础地图按视野从本站加载。':'基础地图已内嵌。')+'仅在线图层会向 Mapterhorn 请求当前区域的图块。卫星影像采用现代地理，缺图处回退到基础地形。</p></div>'+
@@ -433,7 +433,7 @@ function layersHTML(){
 }
 function shareHTML(){
  const saved=readLocal();
- return head('保存与导出',webEdition?'按需加载地图 · 阅读进度只保存在本机':'离线地图 · 阅读进度只保存在本机')+
+ return head('保存与导出',webEdition?'按需加载地图 · 阅读进度只保存在本机':D.coreOnly?'轻量离线 · 墨西哥中部保留近景地形':'离线地图 · 阅读进度只保存在本机')+
  '<div class="inset stack"><h2>当前视角</h2><p class="fileInfo">'+coords([cam.x,latOf(cam.y)])+' · 缩放 '+fix(cam.z)+
  (rid<0?'':'<br>'+esc(routes[rid].title)+' · '+(leg<0?'全览':'第 '+(leg+1)+' 站'))+(figure?'<br>导览 · '+esc(figure.title)+(figure.regional?' · '+esc(figure.compareViews.find(t=>t[0]===figure.compare)[1]):''):landmark?'<br>查看中 · '+esc(landmark.name):inspected?'<br>查看中 · '+esc(inspected.title):selected>=0?'<br>查看中 · '+esc(P[selected].t):'')+'</p>'+
  action('copyLink','copy','复制当前地图链接','action wide')+
@@ -441,7 +441,7 @@ function shareHTML(){
  action('save','save','保存到此浏览器','soft wide')+(saved?action('restore','history',saved.fromEdition?'恢复第 '+saved.fromEdition+' 章版的进度':'恢复上次保存的视角','soft wide'):'')+
  '<p class="muted">清除浏览器数据可能丢失进度。也可下载带进度的地图，在另一台设备上继续。</p></div>'+
  '<div class="inset stack divider"><h2>下载独立地图</h2><p class="intro">包含当前版本离线地形、图层设置、所选路线和站次。再次打开时自动暂停播放并关闭联网图层。</p>'+
- (webEdition?'<p class="muted">下载时需要联网获取全部图块。手机阅读可直接使用 <a class="mapOpen" href="'+readerURL+'">网页版</a>。也可从 <a class="mapOpen" href="https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html">GitHub 下载初始地图</a>。</p>':'')+
+ (webEdition?'<p class="muted">下载时需要联网获取全部图块。手机阅读可直接使用 <a class="mapOpen" href="'+readerURL+'">网页版</a>。也可从 <a class="mapOpen" href="https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html">下载完整离线地图</a>，或选 <a class="mapOpen" href="https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html">轻量离线地图</a>（墨西哥中部保留精细地形，其他地区为概览）。这两个文件都从初始视角打开。</p>':'')+
  action('html','download','下载带进度的 HTML','soft wide')+
  '<h2 style="margin-top:9px">导出当前地图</h2><p class="intro">重新绘制地形和文字，保留路线与测距线，隐藏浮动面板。</p>'+
  '<div class="line">'+action('png','photo',D.mesh&&compact()?'长边 2048 px':'长边 4096 px','soft grow')+action('bigpng','photo',D.mesh&&compact()?'长边 4096 px':'长边 6144 px','soft grow')+'</div><p id="busy" class="muted" aria-live="polite"></p></div>';
@@ -590,7 +590,7 @@ function spotHTML(id,small=false){
   (p.geoid?'<b>今地查考</b>　'+ext('https://www.geonames.org/'+p.geoid, p.ref+' · GeoNames')+'<br>':'')+
   (p.ref&&!p.geoid?'<b>地名参照</b>　'+esc(p.ref)+'<br>':'')+
   '<b>图钉位置</b>　'+coords(p.co,approx?2:4)+(approx?'（仅作定位）':'')+'<br>'+
-  '<b>周边地形</b>　'+esc(sourceAt(...p.co))+
+  '<b>周边地形</b>　'+esc(sourceAt(...p.co,false))+
   clues.slice().reverse().map(q=>'<div style="margin-top:7px"><b>第 '+q[0]+(q[1]!==q[0]?'–'+q[1]:'')+' 章 · '+esc(q[5])+'</b><br>'+esc(q[3])+'</div>').join('')+'</details>':'')+
   '</article>';
 }
@@ -711,6 +711,19 @@ function unselect(){
  else{selected=-1;renderCard();invalidate(2)}
 }
 const areaChips=all('.top [data-area]');
+// The last terrain worker can finish without redrawing any labels.
+function updateSources(v){
+ const source=sourceAt(v.x,latOf(v.y)),title=source+' · 点击查看来源和图例';
+ if($('attribution').title!==title)$('attribution').title=title;
+ if(pane==='layers'){
+  const node=drawer.querySelector('.panelTop small'),value='地图中心 · '+source;
+  if(node&&node.textContent!==value)node.textContent=value;
+ }
+ if(pane==='about'){
+  const node=$('centerTerrain'),value=coords([v.x,latOf(v.y)])+' · '+source;
+  if(node&&node.textContent!==value)node.textContent=value;
+ }
+}
 function updateFoot(v){
  showWaterYears(v);
  const margin=(v.h-v.k*360)/2;
@@ -729,8 +742,7 @@ function updateFoot(v){
  lastPos=q;$('coord').textContent=coords(q);
  const [w,str]=getScale(v,compact()?77:113);
  $('bar').style.width=w+'px';$('scaleText').textContent=str;
- $('attribution').textContent=compact()?'地图数据':'地图数据 · '+(L.base==='satellite'?'卫星对照':modern()?'现代对照':L.base==='plain'?'简洁地图':'历史地形');
- $('attribution').title=sourceAt(v.x,latOf(v.y))+' · 点击查看来源和图例';
+ $('attribution').textContent=compact()?(D.coreOnly?'轻量离线':'地图数据'):'地图数据 · '+(L.base==='satellite'?'卫星对照':modern()?'现代对照':L.base==='plain'?'简洁地图':'历史地形');
  $('onlineCredit').hidden=!['online','satellite'].includes(L.base);
  $('plus').disabled=v.z>=15.49;$('minus').disabled=v.z<=minimumZoom()+.01;
 }

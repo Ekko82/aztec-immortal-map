@@ -204,19 +204,6 @@ function requestDepth(key){
   failures.add(key);groupError();depthVersion=-1;invalidate(2);
  }).finally(()=>depthRequests.delete(key));
 }
-function encodeBlock(bytes){
- // Match tools/build.py, including the one- to three-byte tail.
- const out=new Uint8Array(5*Math.ceil(bytes.length/4));
- for(let i=0,j=0;i<bytes.length;i+=4,j+=5){
-  let x=bytes[i]*16777216+((bytes[i+1]<<16)|(bytes[i+2]<<8)|bytes[i+3]);
-  for(let k=j+4;k>=j;k--){
-   const v=33+x%85;
-   out[k]=v===60?118:v;
-   x=Math.floor(x/85);
-  }
- }
- return '~'+new TextDecoder().decode(out.subarray(0,Math.ceil(bytes.length*5/4)));
-}
 async function packForTravel(parts){
  if(!webEdition)return;
  const names=Object.keys(groupIndex);
@@ -229,11 +216,10 @@ async function packForTravel(parts){
     const b=await getGroup(name),pieces=[];
     let off=0;
     for(const [key,n] of groupIndex[name]){
-     pieces.push('<script type="text/x-map" id="'+key+'">',
-      encodeBlock(b.subarray(off,off+n)),'</scr'+'ipt>\n');
+     pieces.push([key,b.subarray(off,off+n)]);
      off+=n;
     }
-    out[i]=new Blob(pieces);
+    out[i]=tileGroup(pieces);
     progress('正在下载完整离线地图 '+Math.floor(++done*100/names.length)+'%');
     if(done%7===0)await tick();
    }catch(err){problem=err}

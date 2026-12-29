@@ -126,7 +126,7 @@ atlas.addEventListener('click',e=>{
 });
 drawer.addEventListener('change',e=>{if(e.target.id==='routeYear')changeAnnual(+e.target.value,true)});
 travel.addEventListener('change',e=>{if(e.target.id==='steps')moveToStation(+e.target.value)});
-$('edition').textContent='第 '+D.version+' 章'+(webEdition?' · 在线':' · 离线');
+$('edition').textContent='第 '+D.version+' 章'+(webEdition?' · 在线':D.coreOnly?' · 轻量离线':' · 离线');
 input.addEventListener('focus',()=>{if(pane!=='search')search(input.value)});
 input.addEventListener('input',()=>search(input.value));
 input.addEventListener('keydown',e=>{

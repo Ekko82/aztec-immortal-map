@@ -25,6 +25,10 @@ LAND[[10,20,30,60,70,90,95,100]] = [1,2,3,4,5,6,1,7]
 
 
 def input_grid(span):
+    # A finer quarter-degree source must not replace the original inputs
+    # used to reconstruct the wider layers and their shared borders.
+    if span == .25:
+        return SPEC['inputs'] | SPEC.get('quarterInputs', {})
     # Supplemental one-degree DEMs have no role in the close-up halos.
     return SPEC['inputs'] | SPEC.get('midInputs', {}) if span == 1 else SPEC['inputs']
 
@@ -125,7 +129,8 @@ class Sources:
 
     @lru_cache(6)
     def dem(self,key,density):
-        res = input_grid(1 if density == 256 else 0)[key]
+        span = 1 if density == 256 else .25 if density == 1024 else 0
+        res = input_grid(span)[key]
         # The existing 0.5-degree fjord tiles use GLO-90 on both sides
         # of 126° W. Keep the same halo at this scale only.
         if density==512:
@@ -194,7 +199,7 @@ class Sources:
         # farther north. A quarter block there can support 128 intervals.
         inputs = input_grid(span)
         res = inputs[name(floor(x),floor(y))]
-        # On Tanaga the next GLO-30 window shares the lower density edge.
+        # Older transition blocks may retain a lower density edge.
         coarse = res==90 or name(floor(x),floor(y)) in SPEC.get('quarterHalos',[])
         N = 128 if span==.25 and coarse and y>=50 else 256
         density = round(N/span)
@@ -215,7 +220,7 @@ class Sources:
                 dem,w,h = self.dem(key,density)
                 # A one-cell boundary halo can come from an adjacent GLO-90 tile.
                 # The actual inset always uses a source at least as dense as its grid.
-                if a==floor(x) and b==floor(y) and min(w,h)<density:
+                if (span==.08 or a==floor(x) and b==floor(y)) and min(w,h)<density:
                     raise ValueError(f'{key}: use a finer elevation product')
                 # COP-DEM uses PixelIsPoint, land cover uses PixelIsArea.
                 z[np.ix_(j,i)] = sample(dem,u+.5/w,v+.5/h)
@@ -284,7 +289,7 @@ class Sources:
 
 
 def surface(alt,forest,classes,x,y,span):
-    unit,tolerance = {1:(4,9),.5:(4,8),.25:(3,6),.125:(2,4.5)}[span]
+    unit,tolerance = {1:(4,9),.5:(4,8),.25:(3,6),.125:(2,4.5),.08:(1,3)}[span]
     if 113<=x<121 and 32<=y<39 or -86<=x<-73 and 41<=y<47:
         # Preserve small hills without treating DSM noise as a landform.
         unit,tolerance = {1:(3,6),.5:(2,4),.25:(2,3)}[span]
@@ -334,12 +339,14 @@ def main():
     for arg in ('dem','cover','west','east','cache','output'):
         cli.add_argument('--'+arg,type=Path,required=True)
     cli.add_argument('--extra',type=Path,help='Additional COP-DEM input directory')
+    cli.add_argument('--span',type=float,help='Build only the registered tiles at this span in degrees')
     args = cli.parse_args()
     args.cache.mkdir(parents=True,exist_ok=True)
     args.output.mkdir(parents=True,exist_ok=True)
     src = Sources(args)
     rows = []
     for x,y,span,res,name_ in SPEC['patches']:
+        if args.span is not None and span!=args.span:continue
         if res!=input_grid(span)[name(floor(x),floor(y))]:
             raise ValueError(name_)
         alt,forest,classes = src.patch(x,y,span)

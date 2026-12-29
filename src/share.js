@@ -91,19 +91,21 @@ function downloadHTML(){
  return exportTask(async()=>{
   progress('正在整理随身地图…');await tick();
   const data=JSON.stringify(cardState()).replaceAll('<','\\u003c');
-  const parts=['<!doctype html><html lang="zh-CN">',document.head.outerHTML,'<body>\n',openingGuide,$('shell').outerHTML,'\n',$('data').outerHTML,
+  const parts=['<!doctype html><html lang="zh-CN">',document.head.outerHTML.replace('<meta charset="utf-8">',''),'<body>\n',openingGuide,$('shell').outerHTML,'\n',$('data').outerHTML,
    '\n<script type="application/json" id="state">'+data+'</scr'+'ipt>\n'];
   for(const id of ['atlas-codec','lookups','briefs'])parts.push($(id).outerHTML,'\n'); // @site
-  // Separate binary assets keep the full map out of UTF-16 strings and JS source.
-  const allBlobs=all('script[type="text/x-map"]');
-  for(let i=0;i<allBlobs.length;i+=200){
-   const group=allBlobs.slice(i,i+200).map(el=>el.outerHTML+'\n');
-   parts.push(new Blob(group));progress('打包离线图块 '+Math.round((i+group.length)*100/allBlobs.length)+'%');await tick();
+  const embedded=all('script[type="text/x-map"][id]');
+  if(embedded.length)parts.push(tileGroup(embedded.map(el=>[el.id,bytes(el.id)])));
+  const groups=all('script[data-tiles]');
+  for(let i=0;i<groups.length;i++){
+   parts.push(new Blob([wideText(groups[i].outerHTML+'\n')]));
+   if(i%15===0){progress('打包离线图块 '+Math.round((i+1)*100/groups.length)+'%');await tick()}
   }
   await packForTravel(parts);
   parts.push($('logic').outerHTML,'\n</body></html>');
   const name=rid>=0?'-行程'+pad2(rid+1)+(leg>=0?'-第'+(leg+1)+'站':''):selected>=0?'-'+P[selected].t:'-阅读进度';
-  sendFile(new Blob(parts,{type:'text/html;charset=utf-8'}),'阿兹特克的永生者-'+D.version+(D.mesh?'-矢量':'')+name+'.html');
+  const output=[new Uint8Array([255,254]),...parts.map(p=>typeof p==='string'?wideText(p):p)];
+  sendFile(new Blob(output,{type:'text/html;charset=utf-16le'}),'阿兹特克的永生者-'+D.version+(D.coreOnly?'-轻量离线':D.mesh?'-矢量':'')+name+'.html');
  });
 }
 function pngCredits(w,h){

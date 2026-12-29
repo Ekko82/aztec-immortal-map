@@ -51,9 +51,9 @@ function aboutHTML(){
  '<p>'+ext('https://www.historylink.org/File/686','华盛顿湖 1916 年水系改造')+'影响西雅图附近的湖面和出水口。提莫部采用'+ext('https://www.oregonencyclopedia.org/articles/tillamook_bay/','提拉莫克湾东岸')+'附近的地理参照。建州一带的赫图阿拉只用于定位，'+ext('https://www.dpm.org.cn/lemmas/244892.html','努尔哈赤所筑的城')+'晚于小说时代。</p>'+
  '<p>'+ext('https://www.amsclae.gob.gt/2015/05/21/segundo-informe/','危地马拉湖区管理局 AMSCLAE')+'记录阿蒂特兰湖没有可见的自然地表出口。湖以南流向太平洋的河段参考 HydroSHEDS v2.0，结合地形与湖面分开绘制。</p>'+
  '<h2>离线地形与地表资料</h2>'+
- '<div class="paneNote"><b>地图中心</b>　'+coords([cam.x,latOf(cam.y)])+'<br>'+esc(sourceAt(cam.x,latOf(cam.y)))+'</div>'+
+ '<div class="paneNote"><b>地图中心</b>　<span id="centerTerrain">'+coords([cam.x,latOf(cam.y)])+' · '+esc(sourceAt(cam.x,latOf(cam.y)))+'</span></div>'+
  '<p>近景由 '+ext('https://doi.org/10.5270/ESA-c5d3d65','Copernicus DEM GLO-30 与 GLO-90')+' 生成，远景参考 '+ext('https://doi.org/10.25921/fd45-gt74','NOAA ETOPO 2022')+' 60 角秒数据。高程点组成三角网，用来绘制山影与等高线。标示的间距指当地南北方向最密的顶点间距，平缓地带会更稀疏，图上峰顶高程可能低于实测值。</p>'+
- '<p>钦聪灿、湖中都城、河口县、满泾卫和铁岭卫附近的近景网格最细约 54 米。锦蛇城、亚马逊河口和好望角约 109 米，水獭城和神孤山岛约 217 米。240 处行程地点的近景都在这三档内，途中与域外多处更稀。海底水深另计。'+ext(repo+'/blob/main/docs/accuracy.md','各地最细间距')+'。</p>'+
+ '<p>'+(D.coreOnly?'轻量离线地图保留全部地名、路线和水系。墨西哥中部（西经 103° 到 97°、北纬 18° 到 22°）保留近景，其他地区使用概览地形。':'全部 240 处行程地点都有约 109 米或更细的近景网格。满泾卫和铁岭卫约 54 米，水獭城和神雪母港约 109 米。')+'钦聪灿、湖中都城、河口县和烟峰神山附近局部达到约 35 米，等高线使用相邻连续网格（最细约 54 米）。海底水深另计。'+ext(repo+'/blob/main/docs/accuracy.md','各地最细间距')+'。</p>'+
  '<p>'+esc(copCredit(30))+'</p><p>'+esc(copCredit(90))+'</p>'+
  '<p>水獭城附近的湖岸参考 2021 年卫星水面分类，包含季节变化和现代水利工程的影响。马兰湖残存水面只在现代对照中显示。帕努科河口的船迹表示进入河道的大致方向。</p>'+
  '<p>部分林地、冰雪、裸地和水面从 '+ext('https://esa-worldcover.org/en/data-access','ESA WorldCover 2021 v200')+' 提取、简化和重新设色，'+ext('https://doi.org/10.5281/zenodo.7254221','Zanaga et al. (2022)')+'，'+cc+'。'+forestCredit+'</p>'+

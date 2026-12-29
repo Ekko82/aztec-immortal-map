@@ -98,10 +98,10 @@ def test():
         ident='_'.join(f'{v:g}' for v in key)
         if ident in spec.get('transitionDiv',{}):
             assert r[3]==spec['transitionDiv'][ident]
-        assert r[3]/s<=3600/(res/30) and (s!=.125 or res==30)
+        assert r[3]/s<=3600/(res/30) and (s>.125 or res==30)
         counts[round(111195*s/r[3])]+=1
         for dx,dy in [(s,0),(-s,0),(0,s),(0,-s)]:
-            other=(x+dx,y+dy,s)
+            other=(round(x+dx,3),round(y+dy,3),s)
             if other in rows:
                 pairs.add(tuple(sorted((key,other))))
     nearby=set(extra)|{k for pair in pairs for k in pair}

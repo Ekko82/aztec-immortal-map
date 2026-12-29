@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="拖动分界线，比较《阿兹特克的永生者》地图 v1.5.4 与 v1.6.0 的帕茨夸罗湖南岸、银尖城河谷和鸦鹘关。">
+<title>山脊与河谷 · 《阿兹特克的永生者》地图地形对照</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#133c41;--mute:#496666;--teal:#006b62;--line:#ceded7;--paper:#f6f8f3}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(100% - 48px,1120px);margin:auto}
+h1,h2,p,figure{margin:0}
+a,button{touch-action:manipulation;color:var(--teal);text-underline-offset:4px}
+button{cursor:pointer;font:inherit;background:none;border:0;padding:0}
+button:disabled{opacity:.5;cursor:default}
+a,nav button,.actions button{white-space:nowrap}
+:focus-visible{outline:3px solid #b55604;outline-offset:3px}
+[hidden]{display:none!important}
+header,.brand,.intro,nav,.actions,.modes,.caption,.links{display:flex;align-items:center}
+header,.intro,.actions,.caption{justify-content:space-between}
+header{padding:15px 0;border-bottom:1px solid var(--line);font-size:14px;font-weight:650;gap:10px}
+.brand{gap:6px}
+.brand svg{width:32px;color:var(--teal)}
+.links{gap:20px}
+header a,.caption a{text-decoration:none}
+header a:hover,.caption a:hover{text-decoration:underline}
+.intro{gap:12px;margin:18px 0 15px;flex-wrap:wrap}
+h1{font-size:clamp(26px,3vw,36px);line-height:1.3;letter-spacing:.04em}
+nav{gap:5px}
+nav button{border-radius:24px;font-size:15px;min-height:42px;border:1px solid var(--line);padding:6px 18px;color:var(--ink)}
+button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:650}
+@media(hover:hover){button[aria-pressed=false]:hover,#fit:hover{background:#e1ede6}}
+figure{background:white;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.stage{position:relative;overflow:hidden;isolation:isolate;aspect-ratio:1120/664;background:#e3eee7;--split:42%}
+#pair,#images,img,.load,#split{position:absolute;inset:0;width:100%;height:100%}
+img{object-fit:cover;object-position:var(--focus,50%) 50%;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.load{display:grid;place-content:center;justify-items:center;gap:8px;font-size:14px}
+.load button{color:white;background:var(--teal);border-radius:9px;min-height:42px;padding:5px 16px}
+.tag{position:absolute;top:14px;padding:4px 10px;line-height:1.5;border-radius:7px;background:#183f48ed;color:white;font-size:14px;font-weight:550;pointer-events:none;white-space:nowrap}
+.left{left:14px}.right{right:14px;background:#006658f5}
+.line{position:absolute;left:var(--split);top:0;bottom:0;width:3px;transform:translateX(-50%);background:white;box-shadow:0 0 5px #14382b88;pointer-events:none}
+.knob{position:absolute;top:56%;left:50%;transform:translate(-50%,-50%);background:#143f45;color:white;border:2px solid white;border-radius:50%;width:42px;height:42px;display:grid;place-items:center;box-shadow:0 1px 6px #03211b4a}
+.knob svg{width:24px}
+#split{margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y pinch-zoom;appearance:none;-webkit-appearance:none}
+#split::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:50px}
+#split::-moz-range-thumb{width:2px;border:none;height:50px}
+#pair:has(input:focus-visible){outline:3px solid #b55604;outline-offset:-4px}
+#pair:has(input:focus-visible) .knob{outline:3px solid #b55604;outline-offset:2px}
+.actions{gap:8px;font-size:14px;flex-wrap:wrap;padding:10px 16px;background:#fdfefb;border-bottom:1px solid var(--line)}
+.actions p{color:var(--mute)}
+.modes{gap:5px}
+.actions button{min-height:40px;padding:5px 12px;border-radius:9px}
+.actions button[aria-pressed=false],#fit{border:1px solid var(--line)}
+#fit{display:none}
+.caption{padding:16px 20px 19px;gap:20px}
+.caption a{font-size:15px;font-weight:650}
+h2{font-size:20px;line-height:1.5;margin-bottom:3px}
+.caption p{max-width:48em}
+footer{color:var(--mute);font-size:14px;margin:17px 2px 28px}
+footer p+p{margin-top:5px}
+@media(max-width:700px){
+ main{width:calc(100% - 24px)}
+ header{font-size:12px;padding:12px 0}
+ .brand{gap:0}.brand svg{display:none}.links{gap:12px}
+ .intro{display:block;margin:13px 0 11px}
+ nav{display:grid;grid-template-columns:1.16fr 1fr .85fr;gap:5px;margin-top:10px}
+ nav button{font-size:14px;padding:5px 3px;min-height:42px}
+ .stage:not(.whole){height:min(110vw,53vh);height:min(110vw,53svh);min-height:calc((100vw - 26px)*.593);aspect-ratio:auto}
+ .tag{font-size:12px;top:9px;padding:4px 7px}.left{left:8px}.right{right:8px}
+ .knob{width:36px;height:36px}.knob svg{width:21px}
+ .actions{padding:8px;gap:6px}
+ .actions p{display:none}
+ .modes{gap:4px}
+ #fit{display:block}
+ .actions button{font-size:14px;padding:6px 11px;min-height:42px}
+ .caption{padding:13px;align-items:flex-start;display:grid;grid-template-columns:1fr auto;gap:4px 7px}
+ .caption div{display:contents}
+ .caption p{grid-row:2;grid-column:1/-1;font-size:15px}
+ .caption a{font-size:13px;line-height:26px}
+ h2{font-size:17px;margin:0}
+ footer{font-size:13px;margin-top:12px}
+}
+@media(max-width:364px){
+ .brand span{display:none}
+ .links{gap:7px}
+ .actions button{font-size:13px;padding:4px 7px}
+ nav button{font-size:13px}
+ .tag{font-size:11px}
+ h2{font-size:16px}
+}
+@media(max-height:520px) and (min-width:540px){
+ main{width:calc(100% - 24px)}
+ header{padding:4px 0;font-size:12px}.brand svg{width:22px}
+ .intro{display:flex;margin:5px 0;gap:4px}
+ h1{font-size:21px}
+ nav{margin:0;display:flex}nav button{font-size:13px;min-height:36px;padding:5px 12px}
+ figure{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,30%);grid-template-rows:auto 1fr}
+ .stage,.stage:not(.whole){grid-row:1/3;aspect-ratio:1120/664;min-height:0;height:auto;align-self:center}
+ figcaption{display:contents}
+ .actions{padding:7px;gap:4px;justify-content:center}
+ .actions button{font-size:13px;min-height:38px;padding:4px 8px}
+ .actions p,#fit{display:none}
+ .caption,.caption div{display:block}
+ .caption{padding:8px 12px;font-size:13px;align-self:start}.caption p{font-size:13px}.caption a{display:inline-block;font-size:13px;margin-top:6px}
+ h2{font-size:16px}.tag{font-size:12px;top:9px}.left{left:9px}.right{right:9px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand">
+  <svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M1 22 12 5l6 9 7-11 10 19H1Z"/><path d="m8 11 4 2 3-3m6 0 4 2 3-3m-15 13 5-8"/></svg>
+  <strong>《阿兹特克的永生者》<span>地图</span></strong>
+ </div>
+ <div class="links"><a href="compare.html">往期对照</a><a href="../?v=1.6.0">打开地图 ↗</a></div>
+</header>
+<div class="intro">
+ <h1>山脊与河谷</h1>
+ <nav aria-label="选择地形对照">
+  <button data-key="lakes">帕茨夸罗湖</button>
+  <button data-key="south">银尖城</button>
+  <button data-key="pass">鸦鹘关</button>
+ </nav>
+</div>
+<noscript>请启用 JavaScript 来拖动分界线，或从页首打开地图。</noscript>
+<figure>
+ <div class="stage" aria-busy="true">
+  <div id="pair" hidden>
+   <div id="images"></div>
+   <span class="tag left"></span><span class="tag right"></span>
+   <div class="line" aria-hidden="true"><span class="knob">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg>
+   </span></div>
+   <input id="split" type="range" min="0" max="100" value="42" step="1" aria-label="旧版画面占比，按左右方向键调整">
+  </div>
+  <div class="load"><p role="status">正在载入两张地图…</p><button id="retry" hidden>重新载入</button></div>
+ </div>
+ <figcaption>
+  <div class="actions">
+   <div class="modes" role="group" aria-label="对照方式">
+    <button data-x="100">旧版</button><button data-x="42">左右对照</button><button data-x="0">新版</button>
+   </div>
+   <button id="fit">看全图</button>
+   <p>拖动白线，左边是旧版，右边是新版。</p>
+  </div>
+  <div class="caption">
+   <div aria-live="polite"><h2></h2><p></p></div>
+   <a id="open" href="../?v=1.6.0">到图上看 ↗</a>
+  </div>
+ </figcaption>
+</figure>
+<footer>
+ <p>每组图都截自 v1.5.4 和 v1.6.0 的离线地图，中心、缩放和窗口大小相同。图上米数为视野中心处地形网格的最细南北间距，不能据此推算定位或高程误差。</p>
+ <p>近景高程来自 Copernicus DEM GLO-30 和 GLO-90。地表模型包含树冠和建筑，古代湖岸为示意。<a href="https://github.com/Ekko82/aztec-immortal-map/blob/main/SOURCES.md">资料来源与许可</a></p>
+</footer>
+</main>
+<script>
+const scenes=[
+ {key:'lakes',view:'-101.69,19.49,12.24',old:109,now:35,
+  title:'两湖之间的山脊',note:'沿帕茨夸罗湖南岸往下看。锡拉温湖右上方有一片扇形山坡，拖过白线，可以分辨出一条条伸向湖边的山脊。'},
+ {key:'south',view:'-96.754,17.043,11.75',old:217,now:109,
+  title:'银尖城外的河谷',note:'从银尖城沿河向南，阿尔班圣山就在河的西侧。对照河道转弯处的东岸，原来连成一片的山影里能看出几条小山沟。'},
+ {key:'pass',view:'124.51,41.56,12.1',old:109,now:54,
+  title:'鸦鹘关北面的岔谷',note:'从鸦鹘关往上看，浅绿色的谷地向北分岔。左右拖动白线，可以看到两侧的小山脊怎样伸入谷地。'}
+];
+const $=s=>document.querySelector(s);
+const stage=$('.stage'),pair=$('#pair'),range=$('#split'),left=$('.left'),right=$('.right');
+const tabs=[...document.querySelectorAll('[data-key]')],modes=[...document.querySelectorAll('[data-x]')];
+const retry=$('#retry'),fit=$('#fit'),statusText=$('[role=status]');
+function slide(value){
+ range.value=value;
+ const n=Number(range.value);
+ stage.style.setProperty('--split',n+'%');
+ range.setAttribute('aria-valuetext','旧版占 '+n+'%，新版占 '+(100-n)+'%');
+ $('.line').hidden=n===0||n===100;
+ const w=stage.clientWidth,margin=w<345?120:w<700?135:166;
+ left.hidden=w*n/100<margin;
+ right.hidden=w*(100-n)/100<margin;
+ for(const b of modes)b.setAttribute('aria-pressed',b.dataset.x==='42'?n>0&&n<100:n===Number(b.dataset.x));
+}
+range.oninput=()=>slide(range.value);
+for(const b of modes)b.onclick=()=>slide(b.dataset.x);
+window.addEventListener('resize',()=>slide(range.value));
+fit.onclick=()=>{
+ const full=stage.classList.toggle('whole');
+ fit.textContent=full?'看局部':'看全图';
+};
+function picture(key,version,description,older){
+ const img=new Image();
+ if(older)img.id='before';
+ img.alt=description;
+ img.src='terrain-160/'+key+'-'+version+'.webp';
+ return img.decode().then(()=>img);
+}
+let ticket=0;
+async function show(){
+ const s=scenes.find(row=>location.hash==='#'+row.key)||scenes[0];
+ const load=++ticket;
+ for(const b of tabs)b.setAttribute('aria-pressed',s.key===b.dataset.key);
+ for(const b of modes)b.disabled=true;
+ stage.setAttribute('aria-busy','true');
+ pair.hidden=true;
+ $('.load').hidden=false;
+ retry.hidden=true;
+ statusText.textContent='正在载入'+s.title+'…';
+ $('h2').textContent=s.title;
+ $('.caption p').textContent=s.note;
+ $('#open').href='../?v=1.6.0#view='+s.view;
+ left.textContent='v1.5.4 · 约 '+s.old+' 米';
+ right.textContent='v1.6.0 · 约 '+s.now+' 米';
+ try{
+  const pics=await Promise.all([
+   picture(s.key,'160',s.title+'，新版'),
+   picture(s.key,'154',s.title+'，旧版',true)
+  ]);
+  if(load!==ticket)return;
+  $('#images').replaceChildren(...pics);
+  slide(range.value);
+  pair.hidden=false;
+  $('.load').hidden=true;
+  for(const b of modes)b.disabled=false;
+ }catch(error){
+  if(load!==ticket)return;
+  statusText.textContent='这组地图未能载入。';
+  retry.hidden=false;
+ }finally{
+  if(load===ticket)stage.setAttribute('aria-busy','false');
+ }
+}
+for(const b of tabs)b.onclick=()=>{location.hash=b.dataset.key};
+retry.onclick=show;
+window.addEventListener('hashchange',show);
+show();
+</script>
+</body>
+</html>

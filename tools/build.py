@@ -10,6 +10,7 @@ from base64 import a85encode,b64encode,b64decode
 from pathlib import Path
 from hashlib import sha256
 from itertools import groupby
+import portable_tiles
 from contextlib import contextmanager
 from uuid import uuid4
 from math import floor
@@ -21,7 +22,7 @@ DATA=ROOT/'data'
 MOBILE=DATA/'mobile'
 PACKS=DATA/'packs'
 INDEX=DATA/'pack-index.json'
-EMBED={'world_0_0','water_0_0'}
+EMBED={'water_0_0'}
 SITE='https://ekko82.github.io/aztec-immortal-map/'
 def jread(path):
     return json.loads(path.read_bytes())
@@ -168,6 +169,7 @@ def metadata():
         data[key]=jread(DATA/(name+'.json'))
     data['license']=text(ROOT/'licenses/GSHHG-license.txt')
     data['scales']=jread(MOBILE/'scales.json')
+    data['outline']=outline()
     # The trailing byte length belongs to the packer. File requests use
     # the group manifest, and the portable reader uses embedded blocks.
     data['mesh']=[r[:-1] for r in jread(MOBILE/'mesh/index.json')]
@@ -216,7 +218,8 @@ def split_water(raw):
     # The editable packet keeps its stable ring order for the geography tools.
     # The browser needs modern shores only when comparing the two periods.
     from vectors import decode, encode
-    west,modern,east=[],[],[]
+    from vectors import SCALES
+    west,modern,east,north=[],[],[],[]
     for mode,points in decode(raw):
         if mode in (2,4):
             modern.append((mode,points))
@@ -225,8 +228,33 @@ def split_water(raw):
         # No water ring in this edition crosses Greenwich.
         lo,hi=min(points)[0],max(points)[0]
         if lo<0<hi:raise ValueError('Choose a split outside this water body')
-        (east if lo>=0 else west).append((mode,points))
-    return encode(west),encode(modern),encode(east)
+        if lo>=0:
+            east.append((mode,points))
+            continue
+        # A latitude band with no shoreline avoids splitting any lake or hole.
+        low,high=min(y for x,y in points),max(y for x,y in points)
+        border=33*SCALES['water']
+        if low<=border<=high:raise ValueError('Lake on the western water boundary')
+        (north if low>border else west).append((mode,points))
+    return encode(west),encode(modern),encode(east),encode(north)
+
+
+def outline():
+    """A coarse loading mask only. Depth queries wait for the actual coastline."""
+    from vectors import decode, encode, SCALES
+    name,parts=next((k,t) for k,t in jread(INDEX).items() if k.startswith('world-'))
+    (_,raw),=assets({name:parts})
+    # Keep the endpoints at the antimeridian, and only thin the interior of a run.
+    step=SCALES['world']//3
+    simplified=[]
+    for tag,points in decode(raw):
+        line=[points[0]]
+        for x,y in points[1:-1]:
+            a,b=line[-1]
+            if abs(x-a)>=step or abs(y-b)>=step or abs(x)==180*SCALES['world']:
+                line.append((x,y))
+        if len(line)>=3:simplified.append((tag,line+[points[-1]]))
+    return b64encode(encode(simplified)).decode()
 
 
 def index_columns(rows, scales):
@@ -275,9 +303,9 @@ def pack_indexes(data):
     mentions=data['mentions']
     if mentions.keys()-set(keys):raise ValueError('Orphan chapter mention')
     data['mentions']=[mentions.get(k,'') for k in keys]
-    # Eighth-degree mesh boundaries and 1e-4 degree river bounds
-    # already use these grids in the source; no vertices are resampled.
-    data['mesh']=index_columns(data['mesh'],(8,8,8,None,None,None,None))
+    # A 1/200 degree index fits the existing 1/8 and 2/25 degree tiles.
+    # The 1e-4 degree river bounds use their original units too.
+    data['mesh']=index_columns(data['mesh'],(200,200,200,None,None,None,None))
     bounds=[[*map(int,k.split('_')),*box] for k,box in data['riverExtents'].items()]
     data['riverExtents']=index_columns(bounds,(1,1,1,10000,10000,10000,10000))
 
@@ -312,19 +340,43 @@ def reader_sections(data):
 
 
 @contextmanager
-def write_page(path):
+def write_page(path, portable=False):
     # A reader can open the previous file while the next one is being built.
     # Close the complete page before swapping it in, including on Windows.
     # Create the file in the destination folder. A private temporary
     # directory can give the moved page owner-only permissions on Windows.
     staged=path.with_name('.'+path.name+'.'+uuid4().hex+'.tmp')
-    stream=staged.open('x',encoding='utf8',newline='\n')
+    stream=staged.open('x',encoding='utf-16-le' if portable else 'utf8',newline='\n')
     try:
         with stream:
+            if portable:stream.write('\ufeff')
             yield stream
         staged.replace(path)
     finally:
         staged.unlink(missing_ok=True)
+
+
+def in_core(row):
+    """Keep full detail in central Mexico. Retain every overview elsewhere."""
+    x,y,span=row[:3]
+    return span>1 or (x < -97 and x+span > -103 and y < 22 and y+span > 18)
+
+
+def compact_relief(data):
+    # No mesh resampling. Use a new index so a missing detail level can
+    # neither be requested nor advertised by the elevation inspector.
+    pairs=[(r,m) for r,m in zip(data['mesh'],data['detail'],strict=True) if in_core(r)]
+    return {**data,'coreOnly':True,'mesh':[r for r,m in pairs],'detail':[m for r,m in pairs]}
+
+
+def write_portable(path,header,encoded,tail,blocks,extras,order_keys):
+    with write_page(path,portable=True) as stream:
+        stream.write(header.replace('<meta charset="utf-8">','').replace(encoded,portable_tiles.encode(b64decode(encoded))))
+        ordered=((k,blocks[k]) for k in order_keys)
+        for pages in chunks(ordered,210000):
+            stream.write(portable_tiles.group(pages))
+        stream.write(portable_tiles.group(extras.items()))
+        stream.write(tail)
 
 
 def build():
@@ -350,7 +402,7 @@ def build():
     js='/* Original atlas code only. Third-party material retains its own terms.\n'+text(ROOT/'LICENSE')+'\n*/\n'
     js+='/* tiny-inflate 1.0.3\n'+text(vendor/'tiny-inflate.LICENSE')+'*/\n'
     js+='const atlasInflate=(()=>{\n'+text(vendor/'tiny-inflate.js').replace('module.exports = tinf_uncompress;','return tinf_uncompress;')+'\n})();\n'
-    own='\n'.join(text(SRC/(name+'.js')) for name in ['core','packs','mesh','depth','geo','labels','icons','credits','reader','names','ui','landmarks','territories','huanghuai','roads','chapters','author','share','interaction'])
+    own='\n'.join(text(SRC/(name+'.js')) for name in ['core','portable','packs','mesh','depth','geo','labels','icons','credits','reader','names','ui','landmarks','territories','huanghuai','roads','chapters','author','share','interaction'])
     chapter_number=text(SRC/'chapter-number.js').rstrip()
     name_keys=text(SRC/'name-key.js').rstrip()
     horse_scenes=text(SRC/'horse-scenes.js').rstrip()
@@ -386,8 +438,12 @@ def build():
     cards='<script type="application/json" id="journeys">'+compact(journeys).replace('<','\\u003c')+'</script>'
     common=head+splash+'\n<template id="shell">'+text(SRC/'shell.html')+cards+'</template>\n'
     keys=address_keys(data)
+    lite=compact_relief(data)
+    keep={'mesh_'+'_'.join(f'{v:g}' for v in r[:3]) for r in lite['mesh']}
+    pack_indexes(lite)
     pack_indexes(data)
     encoded=payload(data)
+    compact_data=payload(lite)
     common+='<script type="application/x-atlas-deflate" id="data">'+encoded+'</script>\n'
     common+='<script type="application/json" id="state">null</script>\n'
     tail='<script id="logic">(()=>{\n"use strict";\n'+js+'\n})();</script>\n</body></html>'
@@ -402,11 +458,12 @@ def build():
     web=ROOT/'index.html'
     offline=ROOT/'dist/aztec-immortal-map.html'
     offline.parent.mkdir(exist_ok=True)
-    with write_page(web) as wp,write_page(offline) as op:
+    pocket=offline.with_name('aztec-immortal-map-lite.html')
+    with write_page(web) as wp:
         remote={group:parts for group,parts in index.items() if parts[0][0] not in EMBED}
         blocks=dict(assets(index))
-        blocks['water_0_0'],today,east=split_water(blocks['water_0_0'])
-        extras={'water_1_0':today,'water_2_0':east,'tracks_0_0':tracks,'cities_0_0':cities}
+        blocks['water_0_0'],today,east,north=split_water(blocks['water_0_0'])
+        extras={'water_1_0':today,'water_2_0':east,'water_3_0':north,'tracks_0_0':tracks,'cities_0_0':cities}
         for key,block in extras.items():
             overlay='overlays/'+key.split('_')[0]+'-'+sha256(block).hexdigest()[:16]
             file=DATA/(overlay+'.bin')
@@ -422,7 +479,7 @@ def build():
         entry=(text(SRC/'entry.html').replace('// @chapter-number',chapter_number)
                .replace('{{total}}',str(total)).replace('{{version}}',str(data['version']))
                .replace('{{counts}}',counts).replace('{{number}}',str(pos+1)))
-        op.write(common)
+        # Both portable files use the exact same retained blocks as the web map.
         # Start station search before downloading the name index and prose.
         entry=entry.replace('// @locations',text(SRC/'entry-places.js')).replace('// @name-keys',name_keys)
         entry=entry.replace('// @horse-scenes',horse_scenes)
@@ -441,27 +498,29 @@ def build():
         if not (initial|deferred).issubset(expected):raise ValueError('Missing opening tiles')
         wp.write('<script type="application/json" id="initial">'+compact(sorted(initial))+'</script>\n')
         batches=[[],[]]
-        # Keep the portable HTML byte-for-byte stable across web regrouping.
+        # Bound the number of DOM nodes but keep each block independently addressable.
+        # This ordering is stable across web regrouping.
+        ordered=[n+'_'+k for n,k,*_ in sorted(records(),key=order)]
+        write_portable(offline,common,encoded,local_tail,blocks,extras,ordered)
+        small=common.replace(encoded,compact_data).replace('</title>',' · 轻量离线</title>')
+        write_portable(pocket,small,compact_data,local_tail,blocks,extras,
+                       (k for k in ordered if not k.startswith('mesh_') or k in keep))
         for name,key,*_ in sorted(records(),key=order):
             k=name+'_'+key
             b=blocks.pop(k)
-            # Share the same inert text format for the overview and every offline tile.
-            line='<script type="text/x-map" id="'+k+'">'+travel_block(b)+'</script>\n'
-            op.write(line)
-            if k in EMBED:wp.write(line)
+            if k in EMBED:
+                wp.write('<script type="text/x-map" id="'+k+'">'+travel_block(b)+'</script>\n')
             elif k in initial:
                 stage=1 if k.startswith('ocean_') else 0
                 batches[stage].append('<script type="application/x-atlas-first" id="first_'+k+'">'+b64encode(b).decode()+'</script>\n')
-        for key,block in extras.items():
-            op.write('<script type="text/x-map" id="'+key+'">'+travel_block(block)+'</script>\n')
         wp.write(tail.replace(js,web_js,1).removesuffix('</body></html>'))
         print('Viewer available after',wp.tell(),'HTML bytes')
         for batch in batches:
             wp.writelines(batch)
             wp.write('<script>document.dispatchEvent(new Event("atlas-tiles"))</script>\n')
-        wp.write('</body></html>');op.write(local_tail)
+        wp.write('</body></html>')
     print(counts,len(keys),'blocks')
-    for p in (web,offline):print(p.name,p.stat().st_size,'bytes')
+    for p in (web,offline,pocket):print(p.name,p.stat().st_size,'bytes')
 if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)
     action=cli.add_mutually_exclusive_group()

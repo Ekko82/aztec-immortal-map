@@ -1,6 +1,7 @@
-// Assets are individually addressable inert elements. No request is required for local data.
+// In local files a tile has an offset in an inert script, with no network fallback.
 function bytes(key){
- return parseBlock($(key).textContent);
+ const el=$(key);
+ return el?parseBlock(el.textContent):localTile(key);
 }
 // Embedded map tiles carry a ~ prefix. Ascii85 uses an extra
 // digit per byte group, so the final short group is padded with digit 84.
@@ -21,6 +22,7 @@ function travelBytes(raw){
  return bytes;
 }
 function parseBlock(raw){
+ if(raw.charCodeAt(0)>=256)return unpackTile(raw);
  if(raw[0]==='~')return travelBytes(raw);
  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(raw);
  const bin=atob(raw), arr=new Uint8Array(bin.length);
@@ -151,8 +153,10 @@ function decodePaths(b,kind,modernOnly,runoff){
  }
  return {rows,count};
 }
-const globalPaths={};
-for(const name of ['world','water'])globalPaths[name]=decodePaths(D.mesh?expand(name+'_0_0'):bytes(name+'_0_0'),name);
+// The temporary outline is used only while the selected coast is loading.
+// Large-scale views do not need the full small-scale world geometry.
+const globalPaths={world:decodePaths(expand('',parseBlock(D.outline)),'world'),
+ water:decodePaths(expand('water_0_0'),'water')};
 const channelPaths=decodePaths(expand('',parseBlock(D.channels.grid)),'water').rows;
 const channels=D.channels.areas.map(({id,name,bounds:[w,s,e,n]})=>({p:channelPaths[id].p,name,w,e,s:merc(s),n:merc(n)}));
 channels.push({p:amurWater,name:'黑龙江水系',w:136.69,e:140.12,s:merc(49.75),n:merc(51.77),
@@ -194,11 +198,11 @@ function asset(key,priority=10,url=null){
 async function decodeAsset({key,url},signal){
  if(D.mesh&&!url){
   const block=webEdition?await loadBlock(key):null;
-  if(key==='water_2_0'){
-   // Merge the eastern rings once. The small cache entry has no rows
+  if(key==='water_2_0'||key==='water_3_0'){
+   // Merge each set of rings once. The small cache entry has no rows
    // to evict, so revisiting a lake cannot add an even-odd path twice.
    const extra=decodePaths(expand(key,block),'water');
-   if(!extra.rows[0]||!extra.rows[1])throw Error('Incomplete eastern shores');
+   if(!extra.rows[0]||(key==='water_2_0'&&!extra.rows[1]))throw Error('Incomplete lake shores');
    const rows=globalPaths.water.rows;
    for(const [mode,row] of Object.entries(extra.rows)){
     if(!rows[mode]){rows[mode]=row;continue}
@@ -292,9 +296,9 @@ function submit(){
  cacheTrim();pump();
 }
 function readyMap(){return !(rid>=0&&tracksPending)&&!incoming.size&&!depthRequests.size&&!frameID&&!refreshID&&!running.size&&!queue.length&&!anim&&!dirty&&!panActive}
-function sourceAt(lon,lat){
+function sourceAt(lon,lat,visible=true){
  if(lat<-60)return '南极陆岸与冰架 · 现代轮廓示意';
- if(D.mesh)return meshSource(lon,lat);
+ if(D.mesh)return meshSource(lon,lat,visible);
  const x=wrap(lon), y=merc(lat), d=rawGrids.get(Math.floor(x)+','+Math.floor(lat));
  if(d===3600)return 'GLO-30 · 纬向约 31 米';
  if(d===1200)return 'GLO-90 · 纬向约 93 米';
@@ -383,11 +387,13 @@ function wantMap(v){
  // Modern reservoirs and present-day shores also travel inside the offline file.
  D.modern=modern()?asset('cities_0_0',-48)?.names||[]:[];
  if(L.waters&&copies(v,0,180).length)asset('water_2_0',-63);
+ if(L.waters&&v.n>merc(33)&&copies(v,-180,0).length)asset('water_3_0',-63);
  const now=modern()&&L.waters?asset('water_1_0',-62)?.rows:null;
  for(const mode of [2,4])globalPaths.water.rows[mode]=now?.[mode];
- const worlds=copies(v,-180,180).map(offset=>[globalPaths.world.rows,offset]);
  const shores=v.z>=5.27?groups(v,'coast'):null;
- const coastPending=shores?.some(([p])=>!p);
+ const overview=!shores||failures.size&&shores.some(([p])=>!p)?asset('world_0_0',-64):cache.get('world_0_0');
+ const worlds=copies(v,-180,180).map(offset=>[overview?.rows||globalPaths.world.rows,offset]);
+ const coastPending=shores?shores.some(([p])=>!p):!overview;
  const baseLand=shores&&!coastPending?shores:worlds;
  // The coast and terrain packets stop at 60° S. Keep the independent
  // Antarctic mask at every zoom, including in the land/water query.
@@ -701,7 +707,7 @@ function paintBackground(v){
   bg.drawImage(back,dx,dy,buffer.w*scale,buffer.h*scale);
   return;
  }
- const pad=compact()?68:114;
+ const pad=active?(compact()?68:114):12;
  const bv=screenCamera(v,v.w+pad*2,v.h+pad*2,v.r);
  sizeCanvas(back,bv.w,bv.h,bv.r);
  const job=wantMap(bv);

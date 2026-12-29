@@ -10,6 +10,18 @@
 - **黄河、淮河与漕运**　依据[《明史》卷八十三](https://zh.wikisource.org/zh-hans/明史/卷83)、[卷八十五](https://zh.wikisource.org/zh-hans/明史/卷85)、[卷八十七](https://zh.wikisource.org/zh-hans/明史/卷87)以及地方水利资料、海岸变化研究推绘。历史层选画部分支流，未使用现代三角洲外缘反推明代岸线。[逐段史料和画法](docs/huanghuai.md)
 - **北美地形题名**　[科罗拉多高原](https://www.nps.gov/articles/the-colorado-plateau.htm)、[落基山脉东缘](https://ngmdb.usgs.gov/docs/pamphlets/2407_t.pdf#page=4)、[大平原](https://pubs.usgs.gov/pp/1794/b/pp1794b.pdf)和[墨西哥湾沿岸平原](https://store.usgs.gov/assets/MOD/StoreFiles/Ecoregion/207232_la_front.pdf#page=1)用于辨认区域。题字位置不能代表边界。
 
+### v1.6.0 地名与地形
+
+[地点与路线](data/story.json)收录 680 个地点、29 条路线。重复停靠计入 306 个站次，去重后共 240 处。[方位索引](data/gazetteer.json)另有 1,044 条记录。索引中的地名可以借附近地点说明方位，并非每条都有独立坐标。
+
+本版新增的六处[地理参照](docs/chapters.md)均未计入人物行程。图钉标出相关城市或遗址的大致位置，府衙、城墙和郡界未作复原。
+
+- **第 245 章的气候对照**　怀庆府、彰德府、岷州卫分别参照[焦作市历史沿革](https://www.jiaozuo.gov.cn/zjjz/lsyg/)、[安阳县历史沿革](https://www.ayx.gov.cn/2026/07-27/3654107.html)和[《岷县志》](https://www.gsdfszw.org.cn/gsxz/dxs_276/mx/201708/P020171013380415353321.pdf#page=110)。英格兰诺福克郡以[郡历史环境档案中的诺里奇](https://www.heritage.norfolk.gov.uk/record-details?uid=%27TNF1542%27)为参照。
+- **第 592 章的山城与第 1693 章的府城**　钓鱼城参照[重庆考古的合川区钓鱼城遗址介绍](https://www.cqkaogu.cn/web/article/1420144659981357056/web/content_1420144659981357056.html)。大名府按[河北省文化和旅游厅的沿革记述](https://whly.hebei.gov.cn/c/2022-07-20/567842.html)，取明代水灾后迁建的府城一带。
+- **现代坐标**　Wikidata（CC0）提供[沁阳](https://www.wikidata.org/wiki/Q1359226)、[岷县](https://www.wikidata.org/wiki/Q1201714)和[钓鱼城](https://www.wikidata.org/wiki/Q195821)的参照点。GeoNames（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）提供[安阳](https://www.geonames.org/1785294/)、[诺里奇](https://www.geonames.org/2641181/)和[大名镇](https://www.geonames.org/1813915/)的参照点。
+
+[山脊与河谷对照图](https://ekko82.github.io/aztec-immortal-map/docs/terrain-160.html)可比较帕茨夸罗湖南岸、银尖城河谷和鸦鹘关补绘前后的山形。下文列出[高程来源、格距与复建方法](#地形冰雪与植被)。
+
 ### v1.5.3 增补资料
 
 - **北海道西岸**　[日本国土交通省北海道开发局](https://www.hkd.mlit.go.jp/ot/koumu/vu2tjq0000000epl.html)记载尻别川流经羊蹄山麓，从兰越町港入日本海。以[河口水位站](https://www1.river.go.jp/cgi-bin/SiteInfo.exe?ID=301041281103060)为现代南岸参照。图钉、近岸虚线和推绘航迹均不表示已知的历史泊位。[三次交易与两处河口](docs/chapters.md#金符和工匠在哪里交接)按小说章节整理。
@@ -125,7 +137,7 @@ Lehner, B., Roth, A., Huber, M., Anand, M., Thieme, M. (2022). [A sharper look a
 
 ## 地形、冰雪与植被
 
-近景高程采用 [Copernicus DEM GLO-30 和 GLO-90](https://doi.org/10.5270/ESA-c5d3d65)，用于三角网、山影、等高线和局部河谷的地形核对。网格按地形简化，标出的顶点间距不能当作定位精度。以下保留[数据提供方要求的署名](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)。
+近景高程采用 [Copernicus DEM GLO-30 和 GLO-90](https://doi.org/10.5270/ESA-c5d3d65)，用于三角网、山影、等高线和局部河谷的地形核对。网格按地形简化，采样间距不能当作定位精度或高程误差。以下保留[数据提供方要求的署名](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)。
 
 > produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 >
@@ -135,15 +147,40 @@ Lehner, B., Roth, A., Huber, M., Anand, M., Thieme, M. (2022). [A sharper look a
 
 > © ESA WorldCover project / Contains modified Copernicus Sentinel data (2020/2021) processed by ESA WorldCover consortium.
 
-新增近景的原始高程来自 [Copernicus DEM 公共存档](https://registry.opendata.aws/copernicus-dem/)。[网格清单](data/terrain-detail.json)逐块记录源产品，地图上的采样间距与源数据间距见[精度说明](docs/accuracy.md#地形与水深)。点击陆地得到的数字是现代地表估值，可能含树冠与建筑。
-
 区域植被另参考 [GLCNMO 2013，Version 3](https://github.com/globalmaps/gm_lc_v3)，按地图比例合并和简化类别。
 
 > Global Land Cover by National Mapping Organizations: GLCNMO Version 3 © Geospatial Information Authority of Japan, Chiba University and Collaborating Organizations
 
 环北极地表采用 Martha Raynolds 与 Donald Walker（2019）的 [Raster Circumpolar Arctic Vegetation Map, v1](https://doi.org/10.17632/c4xj5rv6kv.1)。对原始 1 公里网格进行了类别合并、重投影和重新设色，用于表现苔原、裸岩和冰雪。该资料依 [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/) 许可，限非商业使用。
 
+### v1.6.0 的地形采样
+
+[全图地形索引](data/mobile/mesh/index.json)共有 8,747 块，包含同一地区在不同缩放层级的地形。下表只统计[补图清单](data/terrain-detail.json)登记的 3,791 块，按各块内部采用的[Copernicus DEM 源产品](https://registry.opendata.aws/copernicus-dem/)分列。最细南北格距按纬度跨度乘每度约 111.2 公里、再除以每边分格数计算。
+
+| 最细南北格距 | 纬度跨度 ÷ 分格数 | GLO-30（块） | GLO-90（块） | 合计（块） |
+|---|---|---:|---:|---:|
+| 约 35 米 | 0.08° ÷ 256 | 94 | 0 | 94 |
+| 约 54 米 | 0.125° ÷ 256 | 405 | 0 | 405 |
+| 约 109 米 | 0.25° ÷ 256 | 549 | 1,346 | 1,895 |
+| 约 217 米 | 0.25° ÷ 128 或 0.5° ÷ 256 | 88 | 1,014 | 1,102 |
+| 约 434 米 | 0.5° ÷ 128 或 1° ÷ 256 | 15 | 238 | 253 |
+| 约 869 米 | 1° ÷ 128 | 0 | 42 | 42 |
+| 合计 | | 1,151 | 2,640 | 3,791 |
+
+GLO-30 和 GLO-90 沿南北方向分别每 1 角秒、3 角秒取样。高纬度的源图每度经度所含列数较少。[地形生成器](tools/terrain_detail.py)按原图行列数限制内部取样密度，边缘可取相邻图幅的样本，与旧图共用边界点。平地会合并三角形，缩小时会换用更粗的网格。点击陆地得到的数字是现代地表估值，可能含树冠与建筑。详见[精度说明](docs/accuracy.md#地形与水深)。
+
+按每处站位坐标可用的最细一级核对，240 处行程站位中，4 处约 35 米、56 处约 54 米、180 处约 109 米。站与站之间的山路、河道和海岸会经过不同层级的网格。
+
+### 本版补绘范围与复建
+
+- **美洲**　[美洲分区复建说明](docs/america-relief.md)列出墨西哥谷地、帕茨夸罗湖、古巴、玛雅地区等 17 个分区的高程与地表资料。另沿山口、军镇和海岸补绘墨西哥路线，将 38 处站位的最细格距从约 217 米细化至约 109 米。
+- **北太平洋**　鹰岛部、神大地港、塔娜迦岛、神雪母港、神祖母港和桦太河口六处站位采用 GLO-30，最细约 109 米。神雪母港以西的阿图岛山脊也沿用这一格距，外围约 217 米。阿瓦恰火山与科里亚克斯基火山附近约 54 米，向东跨过东经 159° 后约 109 米。这次补入 GLO-30 的 N53E159，原来的 GLO-90 保留在较粗的层级。清单中的 `quarterInputs` 为 0.25° 地形单列原图，较宽范围仍可沿用 GLO-90。
+- **东北亚**　辽东山口、长白山、黑龙江下游、库页岛、北海道、千岛群岛和勘察加局部使用 Copernicus DEM。[辽河与松花江流域的中景](tools/amur_relief.py)用 NOAA NCEI 的 [ETOPO 2022 地表高程](https://doi.org/10.25921/fd45-gt74)与 GLCNMO 2013 复建，选择 `--fuyu` 可生成 32 块约 2.17 公里格距的过渡地形。
+- **六处地理参照**　[复建说明](docs/reference-relief.md)列出 GLO-90 图幅及 ETOPO 2022 过渡网格。诺福克郡取诺里奇附近约 217 米的格距，其余五处约 109 米。
+
 ## 离线阅读和联网服务
+
+仅[地图官网](https://ekko82.github.io/aztec-immortal-map/)向独立的免费 Cloudflare Worker 发送六种固定事件的计数。计数请求不含搜索词、章节号或位置。离线版不发送统计请求。
 
 下载单文件 HTML 后，无需联网即可查看地点、剧情路线和内置地形。手动开启「卫星」或「在线高程地形」时，浏览器会向 `tiles.mapterhorn.com` 请求所查看区域的图块。服务端可通过请求获知浏览区域与网络地址。离线 HTML 不打包在线影像或高程图块。各图源的提供者、许可和署名见 [Mapterhorn 数据来源](https://mapterhorn.com/attribution/)及[服务说明](https://mapterhorn.com/faq/)。访问地图以外的链接也需要联网。
 

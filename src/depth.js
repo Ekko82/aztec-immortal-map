@@ -262,7 +262,8 @@ function readingAt(point,v){
   return ['南极地区 · 冰架','浮在海上的大陆冰体，未提供冰厚或冰下水深'];
  if(!land)return marineReading(x,y);
  if(point[1]<-60)return ['南极地区 · 陆地','陆地与浮冰架分层绘制，仅提供概览岸线，暂无近景高程'];
- if(L.waters&&x>=0&&!cache.has('water_2_0'))return failures.has('water_2_0')?
+ const packet=x>=0?'water_2_0':point[1]>33?'water_3_0':null;
+ if(L.waters&&packet&&!cache.has(packet))return failures.has(packet)?
   ['湖岸资料未载入','请检查网络并重试']:['正在载入湖岸',''];
  if(L.waters&&modern()&&!globalPaths.water.rows[2])return failures.has('water_1_0')?
   ['现代水面未载入','请检查网络并重试']:['正在载入现代水面',''];

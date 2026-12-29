@@ -1,6 +1,6 @@
 # 《阿兹特克的永生者》互动地图
 
-**[打开地图](https://ekko82.github.io/aztec-immortal-map/)** · [离线版 93.85 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
+**[打开地图](https://ekko82.github.io/aztec-immortal-map/)** · [轻量离线 28.60 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) · [完整离线 75.56 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
 
 从王都**钦聪灿**向东到**湖中都城**，要经过哪些山河？点图查看墨西哥中部全景。
 
@@ -11,7 +11,7 @@
   </picture>
 </a>
 
-书友为挥剑斩云梦的小说整理了 **674 处地点与区域、29 条路线、306 个站次**。另有 1,040 条方位资料和 172 张地理卡。含剧透。
+书友为挥剑斩云梦的小说整理了 **680 处地点与区域、29 条路线、306 个站次**。另有 1,044 条方位资料和 172 张地理卡。含剧透。
 
 ## 一座临湖，一座在湖中
 
@@ -109,7 +109,9 @@
 
 ## 地图放大后能看清什么？
 
-拖动分界线，对照同一视野里的[黑龙江下游](https://ekko82.github.io/aztec-immortal-map/docs/compare.html#amur)、[太行山](https://ekko82.github.io/aztec-immortal-map/docs/compare.html#taihang)、[加拿大峡湾](https://ekko82.github.io/aztec-immortal-map/docs/compare.html#fjords)、[富士山以北](https://ekko82.github.io/aztec-immortal-map/docs/compare.html#fuji)和[内华达山脉](https://ekko82.github.io/aztec-immortal-map/docs/compare.html#nevada)。在地图上点「图层」可以查当前中心的地形间距。[分区精度与测量说明](docs/accuracy.md#地形与水深)
+拖动分界线，看看[帕茨夸罗湖](https://ekko82.github.io/aztec-immortal-map/docs/terrain-160.html#lakes)周围的山脊、[银尖城](https://ekko82.github.io/aztec-immortal-map/docs/terrain-160.html#south)附近的河谷和[鸦鹘关](https://ekko82.github.io/aztec-immortal-map/docs/terrain-160.html#pass)两侧的山口。完整版中，钦聪灿、湖中都城和河口县附近部分区域的地形网格间距约 35 米。沿 29 条路线走到的 240 个不同地点，最细地形网格间距都在约 109 米以内。这个数值描述地形采样，不能用来判断古城或小说地点的定位误差。
+
+还可以对照[黑龙江下游](https://ekko82.github.io/aztec-immortal-map/docs/compare.html#amur)、[太行山](https://ekko82.github.io/aztec-immortal-map/docs/compare.html#taihang)、[加拿大峡湾](https://ekko82.github.io/aztec-immortal-map/docs/compare.html#fjords)、[富士山以北](https://ekko82.github.io/aztec-immortal-map/docs/compare.html#fuji)和[内华达山脉](https://ekko82.github.io/aztec-immortal-map/docs/compare.html#nevada)。在地图上点「图层」可以查当前中心的地形间距。[分区精度与测量说明](docs/accuracy.md#地形与水深)
 
 ## 边读边查
 
@@ -139,11 +141,20 @@
   <a href="https://ekko82.github.io/aztec-immortal-map/#chapter=835"><img src="docs/bookmarks-phone.png" alt="书签区分两次到访尾村，另示第 835 章" width="235"></a>
 </p>
 
-iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-immortal-map/)，无需另存文件、登录或安装。入口网页约 2.00 MB，地形与河网按视野加载。390 × 844 的 WebKit 模拟窗口打开默认地图共读取约 2.99 MB。这里按解压后的文件大小计，实际流量受网络压缩和缓存影响。直达远方时，网页会尽量只读当前画面需要的[部分图块](docs/development.md#按视野读取文件片段)。网络慢时，可以先搜「满泾卫」或「福余卫」，地名和说明一到就会显示。输入「835」或「第八百三十五章」可先读返航，输入「尾村」可区分三次到访。选站后地图会自动定位。中途查别处，地图载入后仍可继续原行程。聊天应用或系统文件预览有时无法运行交互地图。
+iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-immortal-map/)，无需另存文件、登录或安装。入口网页约 1.67 MB，地形与河网按视野加载。390 × 844 的 WebKit 模拟窗口打开默认地图共读取约 2.56 MB。这里按解压后的文件大小计，实际流量受网络压缩和缓存影响。直达远方时，网页会尽量只读当前画面需要的[部分图块](docs/development.md#按视野读取文件片段)。网络慢时，可以先搜「满泾卫」或「福余卫」，地名和说明一到就会显示。输入「835」或「第八百三十五章」可先读返航，输入「尾村」可区分三次到访。选站后地图会自动定位。中途查别处，地图载入后仍可继续原行程。聊天应用或系统文件预览有时无法运行交互地图。
 
-电脑可下载 [aztec-immortal-map.html](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html)（约 93.85 MB），双击后用近期版本的浏览器打开。在浏览器地址栏给本地文件名末尾加上 `#figure=roads`，可直接打开修路图。删掉从 `#` 开始的内容，就能回到文件保存时的行程。完整 HTML 已内嵌底图、路线、图层和程序，无需服务器、密钥或网络。切换到卫星或在线高程图层时才会向外部影像服务请求图块。仓库中的 `index.html` 供网站使用，单独保存这个文件会缺少图块。
+电脑上下载任一 HTML 文件，双击后用近期版本的浏览器打开。
 
-地图无需登记身份。搜索在浏览器内完成。添加书签和保存进度都会写入本机浏览器，两个操作相互独立。书签不随链接或下载的地图分享。更换浏览器、切换文件路径或清除网站数据可能影响读取。官网通过 Cloudflare 汇总打开、加载完成、查看地点、查章节、使用路线和停留互动。统计服务用连接 IP 生成每日变化的代号，按天去重，在后续访问中清理超过 30 天的记录。统计库不保存原始 IP、搜索词、章节号或地图位置。不写入浏览器访客标识，浏览器开启 DNT 或 GPC 时不发送统计请求。单文件离线版不发送统计请求。[GitHub Pages 会出于安全目的记录访问者的 IP 地址](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)。分享链接前请留意其中的阅读位置和章回线索。
+| 离线地图 | 适合怎么读 |
+| --- | --- |
+| [轻量版 · 28.60 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) | 跟着墨西哥中部主线阅读。保留当地近景和其他地区的概览，完整保留地名、路线、河湖和章节检索。 |
+| [完整版 · 75.56 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) | 跟着远航去北太平洋、古巴、辽东，放大看各地的山脉与河谷。内嵌网页版全部离线地形。 |
+
+在浏览器地址栏给本地文件名末尾加上 `#figure=roads`，可直接打开修路图。删掉从 `#` 开始的内容，就能回到文件保存时的行程。两份 HTML 都内嵌各自的底图、路线、图层和程序，无需服务器、密钥或网络。切换到卫星或在线高程图层时才会向外部影像服务请求图块。仓库中的 `index.html` 供网站使用，单独保存这个文件会缺少图块。
+
+地图无需登记身份。搜索在浏览器内完成。添加书签和保存进度都会写入本机浏览器，两个操作相互独立。书签不随链接或下载的地图分享。更换浏览器、切换文件路径或清除网站数据可能影响读取。
+
+**联网说明**　官网通过 Cloudflare 汇总打开、加载完成、查看地点、查章节、使用路线和停留互动。统计服务用连接 IP 生成每日变化的代号，按天去重，在后续访问中清理超过 30 天的记录。统计库不保存原始 IP、搜索词、章节号或地图位置。不写入浏览器访客标识，浏览器开启 DNT 或 GPC 时不发送统计请求。单文件离线版不发送统计请求。[GitHub Pages 会出于安全目的记录访问者的 IP 地址](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)。分享链接前请留意其中的阅读位置和章回线索。
 
 </details>
 
@@ -153,7 +164,7 @@ iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-i
 
 [章节和站次](docs/chapters.md) · [山川与岛屿](docs/landmarks.md) · [沿河看下游](docs/downstream.md) · [历史版本](https://github.com/Ekko82/aztec-immortal-map/releases)
 
-[政区与族群导读](docs/territories.md) · [地形精度与水系核验](docs/accuracy.md) · [数据来源和署名](SOURCES.md) · [构建与测试](docs/development.md) · [反馈地点或路线问题](https://github.com/Ekko82/aztec-immortal-map/issues/new)
+[政区与族群导读](docs/territories.md) · [本次地形对照](https://ekko82.github.io/aztec-immortal-map/docs/terrain-160.html#lakes) · [地形精度与水系核验](docs/accuracy.md) · [数据来源和署名](SOURCES.md) · [构建与测试](docs/development.md) · [反馈地点或路线问题](https://github.com/Ekko82/aztec-immortal-map/issues/new)
 
 发现河道断裂、地名不符或缺了一段行程时，欢迎贴上地图链接、章号和一句说明。截图请裁去个人信息。请勿贴整章原文。
 

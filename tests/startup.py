@@ -12,8 +12,9 @@ def record():
     fixture=root/'trace.html'
     marker='progress:{pending:running.size,queued:queue.length}'
     doc=FILE.read_bytes()
-    assert doc.count(marker.encode())==1
-    fixture.write_bytes(doc.replace(marker.encode(),b'neededKeys:[...needed.keys()],'+marker.encode()))
+    key=marker.encode('utf-16-le')
+    assert doc.count(key)==1
+    fixture.write_bytes(doc.replace(key,'neededKeys:[...needed.keys()],'.encode('utf-16-le')+key))
     del doc
     sizes=[(320,568),(360,640),(375,667),(375,812),(390,844),(393,852),
            (402,874),(414,896),(428,926),(430,932),(440,956),(390,724),(430,790)]

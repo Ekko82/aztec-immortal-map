@@ -9,13 +9,19 @@ python tools/paths.py
 python tools/build.py
 ```
 
-用浏览器打开生成的 `dist/aztec-immortal-map.html` 即可离线阅读。网页入口为 `index.html`，请连同 `data/packs/` 和 `data/overlays/` 一起部署。开发时可选用以下命令在本机预览网页，使用结束后按 Ctrl+C 关闭。
+构建得到两份可直接打开的 HTML。完整版为 `dist/aztec-immortal-map.html`。轻量版 `dist/aztec-immortal-map-lite.html` 保留与西经 103° 至 97°、北纬 18° 至 22° 相交的地形块及各地跨度大于一度的概览，其他图层与章节不变。两版按需解出分组内的单块数据。网页入口为 `index.html`，请连同 `data/packs/` 和 `data/overlays/` 一起部署。开发时可选用以下命令在本机预览网页，使用结束后按 Ctrl+C 关闭。
 
 ```sh
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
 浏览器访问上一步显示的本机地址。网页与离线版都可以用地址中的片段直达某个视野。带进度的离线文件优先打开链接指向的视野，去掉片段可回到文件内保存的进度。网址片段支持 `#area=valley`、`#route=28&stop=3`、`#place=172` 和 `#view=-91.134,14.39,10.1`。网址中的序号从 1 开始，源码索引从 0 开始。公开分享链接由 `src/share.js` 生成。若在别处部署，还需修改该文件和 `tools/build.py` 的站点地址。
+
+### 离线文件和在线统计
+
+单文件以带签名的 UTF-16LE 写入。[`tools/portable_tiles.py`](../tools/portable_tiles.py) 把压缩流装入避开标记、控制符和代理项的 15 或 16 位码字。[`src/portable.js`](../src/portable.js) 在浏览器里恢复原始字节。网页导出带进度文件时使用相同编码。
+
+[`src/visits.js`](../src/visits.js) 只在官方网页地址运行。每页至多发送六个固定信号，分别为打开、加载完成、看地点、查章节、使用路线和阅读互动。最后一项要求页面成功加载、前台累计至少 30 秒且有主动操作。脚本不发送搜索内容或位置。DNT、GPC、自动化测试和其他部署地址不计。统计连接失败时停止上报，地图继续运行。构建和导出的离线 HTML 均不含该脚本和统计请求地址。
 
 ## 修改数据
 
@@ -57,7 +63,7 @@ python tests/roads.py
 
 运行 `python tests/terrain.py` 可直接检查图包。它核对新增/重制分块的采样密度与源产品，并从压缩块解出共边，逐点比较高度、林木覆盖与地表类别。
 
-复现此次高程加工需要 NumPy、SciPy 与 Rasterio。原始 DEM 按 [清单](../data/terrain-detail.json) 中的 `inputs`、`midInputs` 与 `coarseHalos` 准备。补充输入 `midInputs` 只用于跨度一度的网格。`transitionDiv` 指定外围网格分格数，`legacyRims` 保留与已发布网格共用的边界采样。使用 [Copernicus DEM](https://registry.opendata.aws/copernicus-dem/) 的未重投影 GeoTIFF，以西南角和产品编号命名，例如 `N19W102-30.tif`。126°W 附近的 217 米层沿用 GLO-90 边缘数据，更近的层级采用 GLO-30。
+复现此次高程加工需要 NumPy、SciPy 与 Rasterio。原始 DEM 按 [清单](../data/terrain-detail.json) 中的 `inputs`、`midInputs`、`quarterInputs`、`coarseHalos` 与 `quarterHalos` 准备。`midInputs` 为一度层选源，`quarterInputs` 为四分之一度层选源。同一图幅可能需要同时保留两个产品，例如阿瓦恰火山东侧的 N53E159。`transitionDiv` 指定外围网格分格数，`legacyRims` 保留与已发布网格共用的边界采样。使用 [Copernicus DEM](https://registry.opendata.aws/copernicus-dem/) 的未重投影 GeoTIFF，以西南角和产品编号命名，例如 `N19W102-30.tif`。126°W 附近的 217 米层沿用 GLO-90 边缘数据，更近的层级采用 GLO-30。
 
 将 [WorldCover 2021 v200](https://esa-worldcover.org/en/data-access) Map 层以 3° 网格西南角命名后放入 `work/cover`，如 `N60W147.tif`。使用范围由 `Sources.cover` 指定。若部分 DEM 放在第二个目录，可用 `--extra work/extra-dem` 补充。另准备 [GLCNMO 2013](https://github.com/globalmaps/gm_lc_v3) 西北、东北两个半球的原网格，分别作为 `--west` 和 `--east`。更换 WorldCover 版本时请选用空缓存目录。
 
@@ -88,12 +94,12 @@ index.write_text(json.dumps(rows, separators=(",", ":")) + "\n", encoding="utf8"
 常规构建直接使用仓库中的图包。只有更新高程后、希望将更小的地形包写回项目时，才需要 NumPy 和 Numba。先在项目根目录运行以下命令。
 
 ```sh
-python tools/repack_surfaces.py work/compact
+python tools/repack_surfaces.py work/compact --overview
 ```
 
 它在 `work/compact/data/` 写出两份完整索引和有变化的图包。不变的文件仍在原目录。将这个目录的内容合并到工作副本的 `data/`，保留其他图包。核对新旧索引和测试结果后再清理无引用的旧包。已压缩的图包可以直接重复使用。
 
-- **编码**　首四字节为小端长度，最高位标记新编码。普通分块沿用原始 DEFLATE。新分块接着保存原网格的三个头字节、三个字节的地类尾段长度，再以区间编码分别记录三角形分裂、植被、高程预测差和地类。只重编跨度不超过一度、节约至少 100 字节且超过 6% 的非首屏地形。网格密度、量化步长、每个顶点和共享边都保留。
+- **编码**　第四字节 128 表示按旧顺序编码，129 表示按三角网结构预测，二者都能还原原始网格。新格式用三个字节保存顶点数，分开记录分裂标志、植被、地类和相对预测高程之差。只有节约至少 100 字节且超过 6% 时才采用新格式。`--overview` 包含大于一度的图块，默认保留首屏的编码。只改变存储方式，不移动顶点。
 - **渲染**　[`src/mesh.js`](../src/mesh.js) 最多启动两个内嵌 Worker。它们生成山体阴影所需的像素，空闲后退出。浏览器不允许创建 Worker 时沿用页面内解码。小屏首屏概览直接在页面处理。只有更细图层在含缓冲区的整个视野里都不透明时才跳过未请求的中间层，保留概览，遇到加载失败恢复请求。
 - **概览**　`python tools/amur_relief.py work/etopo60.tif work/ne.tif work/regional --regional` 复现华北、本州与黑龙江下游的 136 块概览。输出 `patch.json` 及 `data/packs/`。用清单中的西南角和跨度识别对应记录。
 
@@ -326,6 +332,29 @@ python tests/seasonal.py
 ```
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，按上文先解包、再用 `--pack-from` 重新分组，最后运行 `python tests/web.py`。
+
+### v1.6.0 的验收记录
+
+网站入口 1,669,870 字节。完整单文件 75,561,380 字节，轻量单文件 28,600,904 字节。与 v1.5.4 的 93,849,237 字节相比，分别减少约 19.5% 和 69.5%。两版均保留 680 个定位标记、1,044 条方位资料、29 条路线、306 个站次以及水系和势力资料。
+
+| 默认视野，浏览器不使用缓存 | v1.5.4 | v1.6.0 |
+| --- | ---: | ---: |
+| WebKit 移动模拟，390 × 844，像素比 2 | 2,995,384 字节 | 2,562,620 字节 |
+| Edge 桌面，1440 × 876，像素比 1 | 6,314,893 字节 | 4,483,028 字节 |
+
+以上为本地服务器支持 HTTP Range 时，首次显示所需的 HTML 与地图包响应体之和。实际站点可能再压缩或返回整包。WebKit 用触控视口模拟，未使用实体 iPhone。
+
+- 地形清单内的 3,791 块补图共 54,721,839 个顶点。5,323 条同级共边的 1,342,795 对共同采样点，高程、树木与地类不一致数均为零。
+- 逐块比较离线文件，完整版 14,027 个内嵌块、轻量版 8,746 个，解码结果与保留的源数据一致。两端分别在断网状态下检查两份地图的 19 项检索、带进度导出和重开、继续行程及两档 PNG。
+- 检查 680 处地点、两种视口的全部路线和 306 个站次，比较同视野开关路线前后的地名。按 1 至 1800 逐章查询，1,796 个编号有索引，1,789 个编号可定位。章节覆盖有缺口，详见[章节核对说明](chapters.md)。
+- 在桌面和移动模拟各截取 39 个视野，检查载入错误与标注重叠。修正切站后旧精度提示残留。阿瓦恰火山东侧补入对应 DEM 后，另在每端复验含火山、神雪母港、辽东及湖区在内的 15 个视野。
+- 首次请求、整包回退、异常区间、断网、拖动、缩放、触摸与双击均做过浏览器测试。网页计数在隔离页面拦截请求，验证禁用统计、请求中断、加载、主动查看与前台计时。
+
+```sh
+python tests/portable.py
+python tests/portable.py dist/aztec-immortal-map-lite.html
+python tests/visits.py
+```
 
 ### v1.5.4 的验收记录
 

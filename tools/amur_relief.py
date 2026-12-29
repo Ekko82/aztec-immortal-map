@@ -52,6 +52,17 @@ def regional_layout():
                 yield float(x),float(y),1.25
 
 
+
+def fuyu_layout():
+    # Connect the Liao and Songhua basins to the existing overview
+    # without overwriting the earlier Changbai or Qiqihar sheets.
+    for west,south,east,north in ((120,40,127.5,45), (126.25,45,130,47.5),
+                                  (126.25,47.5,128.75,48.75)):
+        for y in np.arange(south,north,1.25):
+            for x in np.arange(west,east,1.25):
+                yield float(x),float(y),1.25
+
+
 def overview(t, x, y):
     # Match the low-pass filter of the adjacent 5-degree ETOPO meshes.
     d = 300 / 128
@@ -90,9 +101,9 @@ def vegetation(src, x, y, span, n):
     return forest, votes.argmax(axis=0).astype('u1')
 
 
-def blocks(root, dem, east, regional=False):
+def blocks(root, dem, east, regional=False, fuyu=False):
     data, loc = setup(root)
-    cells = list(regional_layout() if regional else layout())
+    cells = list(fuyu_layout() if fuyu else regional_layout() if regional else layout())
     assert len(set(cells)) == len(cells)
     # Keep old vegetation along existing borders. No old height is used.
     nearby = {(x+a*s, y+b*s, s) for x, y, s in cells
@@ -128,11 +139,11 @@ def blocks(root, dem, east, regional=False):
             yield [x,y,s,n,unit,tol,count,len(payload)], payload
 
 
-def generate(root, dem, east, output, regional=False):
+def generate(root, dem, east, output, regional=False, fuyu=False):
     folder = output/'data/packs'
     folder.mkdir(parents=True, exist_ok=True)
     patch = {'mesh': [], 'packs': {}}
-    sheets = list(blocks(root, dem, east, regional))
+    sheets = list(blocks(root, dem, east, regional, fuyu))
     entries = []
     for row, packet in sorted(sheets, key=lambda entry: entry[0][:2]):
         patch['mesh'].append(row)
@@ -153,5 +164,6 @@ if __name__ == '__main__':
     parser.add_argument('output', type=Path)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument('--regional', action='store_true', help='Taihang, Honshu and lower Amur surroundings')
+    parser.add_argument('--fuyu', action='store_true', help='Liao and Songhua basins')
     a = parser.parse_args()
-    generate(a.root, a.dem, a.east, a.output, a.regional)
+    generate(a.root, a.dem, a.east, a.output, a.regional, a.fuyu)

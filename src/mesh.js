@@ -1,37 +1,64 @@
 // The payload is a conforming, adaptive triangular surface, with two root
 // faces per block. Edges have a shared split flag and optional elevation vertex.
 // Contours are intersections with faces, not embedded lines from the HD atlas.
-const blocks=new Map(), levels=[10,2.5,5,1.25,1,.5,.25,.125];
-const tileOf=(x,y,size)=>wrap(x)+'_'+y+'_'+size;
+const blocks=new Map(), levels=[10,2.5,5,1.25,1,.5,.25,.125,.08];
+// A 0.08° inset is not exactly representable as a binary fraction.
+// Keep its key identical for a direct lookup and a walk through adjacent cells.
+const tileOf=(x,y,size)=>size===.08
+ ?Math.round(wrap(x)*100)/100+'_'+Math.round(y*100)/100+'_'+size
+ :wrap(x)+'_'+y+'_'+size;
 for (const [i,[x,y,size,n,dz,tol,count]] of D.mesh.entries()) {
  const key=tileOf(x,y,size);
  blocks.set(key,{key,source:D.detail[i],w:x,s:merc(y),e:x+size,n:merc(y+size),south:y,size,div:n,d:n/size,pad:1,dz,tol,count});
 }
 function finestMesh(lon,lat){
  let best;
- for(const s of [.125,.25,.5,1,1.25,5,2.5,10]){
-  const block=blocks.get(tileOf(Math.floor(wrap(lon)/s)*s,Math.floor(lat/s)*s,s));
+ for(const s of [.08,.125,.25,.5,1,1.25,5,2.5,10]){
+  const block=blocks.get(tileOf(Math.floor(wrap(lon)/s+1e-10)*s,Math.floor(lat/s+1e-10)*s,s));
   if(block&&s<=1)return block;
   if(block&&(!best||block.d>best.d))best=block;
  }
  return best;
 }
-function meshSource(lon,lat){
+// The most detailed mesh may still be fading in, or at its feathered
+// boundary. Report the level contributing the most colour at this point.
+function visibleDensity(lon,lat){
+ const x=wrap(lon),layers=lastData?.terrain||[];
+ let d=0,weight=0,through=1;
+ for(let i=layers.length-1;i>=0&&through>.001;i--){
+  const [b,,,opacity]=layers[i];
+  if(x<b.w||x>=b.e||lat<b.south||lat>=b.south+b.size)continue;
+  surfaceRim(b);
+  let alpha=opacity;
+  if(b.rim){
+   const u=(x-b.w)/b.size,v=(lat-b.south)/b.size;
+   let margin=1;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    if(!(b.rim&(1<<((dy+1)*3+dx+1))))continue;
+    margin=Math.min(margin,Math.hypot(dx<0?u:dx>0?1-u:0,dy<0?v:dy>0?1-v:0));
+   }
+   const f=Math.min(1,margin/featherWidth(b.size));
+   alpha*=f*f*(3-2*f);
+  }
+  if(through*alpha>weight){d=b.d;weight=through*alpha}
+  through*=1-alpha;
+ }
+ return d;
+}
+function meshSource(lon,lat,visible){
  const block=finestMesh(lon,lat);
  if(!block)return '矢量海岸与水域';
- const x=wrap(lon),y=merc(lat);
- const d=Math.max(0,...(lastData?.terrain||[]).filter(([b,,,alpha])=>
-  b.w<=x&&x<b.e&&b.s<=y&&y<b.n&&alpha>.02).map(([b])=>b.d));
- const available=distText(111.195/block.d);
+ const d=visible&&L.base==='terrain'?visibleDensity(lon,lat):0;
  const here=d&&d<block.d?'当前层约 '+distText(111.195/d)+' · ':'';
- const source=block.source;
- return (source?'GLO-'+source:block.size===1.25?'ETOPO 2022':'三角网')+' · '+here+'此处最细约 '+available;
+ const label=block.source?'GLO-'+block.source+' 三角网':block.size===1.25?'ETOPO 2022 三角网':'三角网';
+ return here+label+' · 此处最细约 '+distText(111.195/block.d);
 }
-// A mesh with tag 128 stores the same vertex stream as the DEFLATE blocks.
-// The length after the header is the number of bytes carrying land classes.
+// Both range codecs restore the original TIN byte stream. The second
+// length is the land-class tail for 128, or the full vertex count for 129.
 function expandSurface(data){
  const size=data[0]+(data[1]<<8)+(data[2]<<16);
- const tail=data[7]+(data[8]<<8)+(data[9]<<16);
+ const tree=data[3]===129,entries=data[7]+(data[8]<<8)+(data[9]<<16);
+ const tail=tree&&!(data[6]&2)?0:entries;
  if(size<7||size>400000||tail>size-4||data.length<14)throw Error('Invalid surface sizes');
  const result=new Uint8Array(size),stop=size-tail;
  result.set(data.subarray(4,7));
@@ -40,17 +67,85 @@ function expandSurface(data){
  const model=new Uint16Array(4096).fill(2048);
  let next=14,code=new DataView(data.buffer,data.byteOffset+10,4).getUint32(0),range=4294967295;
  function bit(index,rate=5){
-  const p=model[index],span=(range>>>12)*p;
+  const p=model[index],span=Math.imul(range>>>12,p)>>>0;
   const yes=code<span;
   if(yes){model[index]=p+((4096-p)>>rate);range=span}
   else{model[index]=p-(p>>rate);range-=span;code-=span}
   while(range<16777216){
    if(next>=data.length)throw Error('Truncated surface');
-   code=(code*256)+data[next++];range*=256;
+   code=((code<<8)|data[next++])>>>0;range=(range<<8)>>>0;
   }
   return yes?1:0;
  }
  // Contexts for split flags, forest cover, and length of the height residual.
+ if(tree){
+  const depth=result[0],ground=result[2]&2;
+  if(depth<1||depth>8||!result[1]||result[2]>3)throw Error('Invalid terrain parameters');
+  const n=1<<depth,stride=n+1,last=stride*stride-1;
+  if(entries<4||entries>Math.min(last+1,stop-3))throw Error('Invalid surface count');
+  const state=new Uint8Array(last+1),height=new Int32Array(last+1);
+  let pos=3,verts=0,prev=0,power=8;
+  // Low bits of state: unseen, omitted, retained, or required by a
+  // neighbouring triangle. The other bits hold canopy and land class.
+  function take(m,a,b,c,level){
+   const col=m%stride,edge=m<=n||m>=last-n||col===0||col===n;
+   const d=edge?m:a+b-c,opposite=state[d]&3,known=opposite===2;
+   if(level&&state[m]!==3){
+    const context=edge?72:8*Math.min(level,8)+4*known+Math.min(3,power>>2);
+    if(opposite===1||!bit(context,4)){state[m]=1;pos++;return}
+   }
+   if(!edge&&!opposite)state[d]=3;
+   if(verts>=entries)throw Error('Excess terrain vertices');
+   let v=0,g=0;
+   if(forest){
+    let tip=(state[c]>>2)&3;
+    if(known)tip=(tip+((state[d]>>2)&3)+1)>>1;
+    const pair=((state[a]>>2)&3)+((state[b]>>2)&3);
+    const ctx=128+3*(4*pair+tip),high=bit(ctx,4);
+    v=high*2+bit(ctx+1+high,4);
+   }
+   const group=level?4*Math.min(7,power>>2)+Math.min(4,level)-1:32;
+   const ctx=256+24*group;
+   let k=0;
+   while(bit(ctx+k))if(++k>21)throw Error('Invalid terrain residual');
+   power+=k-((power+1)>>2);
+   const base=height[a]+height[b],pred=known?(base+height[c]+height[d]+1)>>2:base>>1;
+   const low=1088+24*Math.min(k,17);
+   let value=1;
+   for(let h=k-1;h>=0;h--)value=value*2+bit(low+h,6);
+   value--;
+   height[m]=pred+((value>>1)^-(value&1));
+   const delta=height[m]-(base>>1);
+   let q=(delta<<1)^(delta>>31);
+   if(forest)q=q*4+v;
+   q++;
+   if(ground){
+    const left=state[a]>>4,right=state[b]>>4;
+    const base=1536+64*(left===right?left:prev)+16*v;
+    let node=1;
+    for(let h=0;h<4;h++)node=node*2+bit(base+node,4);
+    result[stop+verts]=prev=g=node-16;
+   }
+   state[m]=2|(v<<2)|(g<<4);
+   verts++;
+   if(q>=2097152)throw Error('Invalid terrain vertex');
+   while(q>=128){result[pos++]=128+(q&127);q>>>=7}
+   result[pos++]=q;
+  }
+  function visit(a,b,c,level){
+   const m=(a+b)>>1;
+   if(!state[m]||state[m]===3)take(m,a,b,c,level);
+   if(level>1&&(state[m]&3)===2){
+    visit(c,a,m,level-1);
+    visit(b,c,m,level-1);
+   }
+  }
+  for(const i of [0,n,last,last-n])take(i,i,i,i,0);
+  visit(0,last,n,2*depth);
+  visit(last,0,last-n,2*depth);
+  if(pos!==stop||verts!==entries||next!==data.length)throw Error('Incorrect surface length');
+  return result;
+ }
  let flags=0,previous=0,energy=8,i=3;
  while(i<stop){
   const split=bit(flags);flags=(2*flags+split)&127;
@@ -83,7 +178,7 @@ function expandSurface(data){
 
 function expand(key,block){
  const b=block||bytes(key),size=new DataView(b.buffer,b.byteOffset,4).getUint32(0,true);
- if(b[3]===128&&key.startsWith('mesh_'))return expandSurface(b);
+ if((b[3]===128||b[3]===129)&&key.startsWith('mesh_'))return expandSurface(b);
  return atlasInflate(b.subarray(4),new Uint8Array(size));
 }
 // The last run in a northern block contains one observed class per vertex.
@@ -201,6 +296,62 @@ function lightMesh(b,n,dz,height,forest,ground) {
  function colourAt(a,d,channel){
   const i=a*4+channel,k=d*4+channel;
   return (ground[i]+ground[i+4]+ground[k]+ground[k+4])*.25;
+ }
+ // The broad northern land-cover source has 240 cells per degree.
+ // Soften the colour of these cells, including the premultiplied class
+ // weights. Shrink each pass near its own ends to preserve the shared
+ // edge in the other direction. Heights, normals and contours stay intact.
+ if(ground&&step<220){
+  const detailed=(b.w>=-147&&b.w<-144&&b.south>=60&&b.south<63)||
+   (b.w>=-129&&b.w<-123&&b.south>=48&&b.south<54);
+  const radius=Math.min(7,Math.round((detailed?90:375)/step));
+  if(radius){
+   const tmp=new Float32Array(forest.length);
+   function smooth(values,channels){
+    for(let c=0;c<channels;c++){
+     for(let y=0;y<=n;y++)for(let x=0;x<=n;x++){
+      const i=edge(x,y),j=i*channels+c,r=Math.min(radius,x,n-x);
+      let a=values[j]*(r+1);
+      for(let k=1;k<=r;k++)a+=(values[j-k*channels]+values[j+k*channels])*(r+1-k);
+      tmp[i]=a/((r+1)*(r+1));
+     }
+     for(let y=0;y<=n;y++){
+      const r=Math.min(radius,y,n-y);
+      for(let x=0;x<=n;x++){
+       const i=edge(x,y);
+       let a=tmp[i]*(r+1);
+       for(let k=1;k<=r;k++)a+=(tmp[i-k*stride]+tmp[i+k*stride])*(r+1-k);
+       values[i*channels+c]=a/((r+1)*(r+1));
+      }
+     }
+    }
+   }
+   smooth(ground,4);smooth(forest,1);
+  }
+ }
+ // Forest cover can be much coarser than the DEM. Blend this colour
+ // channel only, preserving the common rim and every measured height.
+ if(step<220&&!ground){
+  const detailed=(b.w>=-105&&b.w<-96&&b.south>=18&&b.south<21)||
+   (b.w>=-93&&b.w<-90&&b.south>=12&&b.south<15);
+  const radius=Math.min(6,Math.round((detailed?62:240)/step));
+  if(radius){
+   const tmp=new Float32Array(forest.length);
+   const tap=(i,h,values)=>{
+    let a=values[i]*(radius+1);
+    for(let j=1;j<=radius;j++)a+=(values[i-j*h]+values[i+j*h])*(radius+1-j);
+    return a/((radius+1)*(radius+1));
+   };
+   for(let y=0;y<=n;y++)for(let x=radius;x<=n-radius;x++){
+    const i=edge(x,y);
+    tmp[i]=tap(i,1,forest);
+   }
+   for(let y=radius;y<=n-radius;y++)for(let x=radius;x<=n-radius;x++){
+    const i=edge(x,y);
+    const fade=Math.min(1,(Math.min(x,y,n-x,n-y)-radius+1)/radius);
+    forest[i]=lerp(forest[i],tap(i,stride,tmp),fade);
+   }
+  }
  }
  // Combine normals at two distances so broad ranges remain legible in overview.
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
@@ -369,7 +520,7 @@ function surfaceWorker(){
 }
 async function makeSurface(b,block){
  if(!workersOK||b.div<128)return unpackMesh(b,0,false,block);
- const data=block||bytes('mesh_'+b.key),packed=data[3]===128;
+ const data=block||bytes('mesh_'+b.key),packed=data[3]===128||data[3]===129;
  // On small displays the preloaded overview is faster without worker startup.
  if(!packed&&compact())return unpackMesh(b,0,false,data);
  surfaceRim(b);
@@ -456,40 +607,45 @@ function childMasks(b,z){
  }
  return masks;
 }
-// Skip covered parent layers only when even the padded viewport lies
-// entirely within the opaque part of a finer level. Keep a cheap overview
-// under loading tiles, and recover all parents after any failed request.
-function opaqueDetail(v,effective){
- if(failures.size||L.contours||L.base==='plain'||v.z<6.70)return 0;
- const north=latOf(v.n),south=latOf(v.s);
- candidate:for(const s of [.125,.25,.5,1]){
-  if(effective<(s===.125?11.73:s===.25?10.47:s===.5?8.42:6.70))continue;
-  const rim=s*featherWidth(s)+s/64;
-  let density=Infinity;
+// Move the fine grids forward on high-density displays. Overview thresholds
+// remain in CSS pixels so the initial frame does not fetch local inserts.
+function meshOpacity(s,z,retina){
+ const fine=z+Math.min(retina*.85,1.2);
+ const t=clamp(s===.08?(fine-11.28)/.9:s===.125?(fine-10.33)/.9:
+  s===.25?(fine-9.35)/.92:s===.5?(z+Math.min(retina*.25,.45)-7.52)/.9:
+  s===1?(z-6.12)/.58:s===1.25?(z-5.4)/.72:s===5?(z-4.35)/.65:
+  s===2.5?(z-3.25)/.8:1,0,1);
+ return t*t*(3-2*t);
+}
+// Cull a parent only if the intersection with the viewport, including
+// space for any feather, is entirely contained in a fully opaque finer grid.
+function hasDetail(v,b,w,full){
+ const l=Math.max(v.l,w),r=Math.min(v.e,w+b.size);
+ const south=Math.max(b.south,latOf(v.s)),north=Math.min(b.south+b.size,latOf(v.n));
+ candidate:for(const s of full){
+  if(s>=b.size)continue;
+  const rim=s*(featherWidth(s)+1/64);
   for(let y=Math.floor((south-rim)/s)*s;y<north+rim;y+=s){
-   for(let x=Math.floor((v.l-rim)/s)*s;x<v.e+rim;x+=s){
-    const b=blocks.get(tileOf(x,y,s));
-    if(!b)continue candidate;
-    density=Math.min(density,b.d);
+   for(let x=Math.floor((l-rim)/s)*s;x<r+rim;x+=s){
+    const child=blocks.get(tileOf(x,y,s));
+    if(!child||child.d<=b.d)continue candidate;
    }
   }
-  if(density<Infinity)return density;
+  return true;
  }
- return 0;
+ return false;
 }
 function meshList(v,lines){
  const result=[],z=v.z;
- const coarse=z<4.35,effective=z+Math.min(Math.log2(v.r)*.25,.45);
- const covered=opaqueDetail(v,effective);
- for(const s of levels){
-  if((s===.125&&effective<10.85)||(s===.25&&effective<9.55)||(s===.5&&effective<7.52)||(s===1.25&&z<5.4)||(s===1&&z<6.12)||(s===5&&coarse)||(s===2.5&&z<3.25))continue;
-  const progress=clamp(s===.125?(effective-10.85)/.88:s===.25?(effective-9.55)/.92:s===.5?(effective-7.52)/.9:s===1.25?(z-5.4)/.72:s===1?(z-6.12)/.58:s===5?(z-4.35)/.65:s===2.5?(z-3.25)/.8:1,0,1);
-  const opacity=progress*progress*(3-2*progress);
+ const passes=levels.map(s=>[s,meshOpacity(s,z,Math.max(0,Math.log2(v.r)))]).filter(([,a])=>a>0);
+ const full=failures.size||L.contours||L.base==='plain'?[]:
+  passes.filter(([s,a])=>s<=1&&a===1).map(([s])=>s);
+ for(const [s,opacity] of passes){
   const lo=Math.floor(latOf(v.s)/s)*s,hi=latOf(v.n);
   for(let y=lo;y<=hi;y+=s){
    for(let w=Math.floor(v.l/s)*s;w<=v.e;w+=s){
     const b=blocks.get(tileOf(w,y,s));if(!b)continue;
-    if(s!==10&&b.d<covered&&!cache.has('mesh_'+b.key))continue;
+    if(s!==10&&full.length&&!cache.has('mesh_'+b.key)&&hasDetail(v,b,w,full))continue;
     const dx=(w+s*.5-v.x)*v.k/v.w,dy=((b.s+b.n)*.5-v.y)*v.k/v.h;
     const weight=-s*1.5+Math.hypot(dx,dy)*9,offset=w-b.w;
     const tile=asset('mesh_'+b.key,weight);
@@ -497,7 +653,9 @@ function meshList(v,lines){
      if(v.k*v.r>b.d||tile.img.cols)linkEdges(b,tile);
      result.push([b,offset,tile.img,opacity]);
     }
-    if(s<=1&&L.contours&&v.z>=8.65&&(s!==.25||z>=10.56)&&(s!==.125||z>=11.78)){
+    // Keep the continuous contours from the aligned parent grids. The
+    // 0.08° insets refine relief and elevation without introducing open cuts.
+    if(s>=.125&&s<=1&&L.contours&&v.z>=8.65&&(s!==.25||z>=10.56)&&(s!==.125||z>=11.78)){
      const hidden=childMasks(b,z);
      if(hidden.length===4)continue;
      const interval=v.z>=10.56?100:250;
