@@ -102,11 +102,13 @@ function routeRow(id){
 const areaRow=k=>row('data-area="'+k+'"','map',areas[k][0],areas[k][4],'teal');
 const rowGroup=(text,body)=>body?'<div class="group">'+esc(text)+'</div><div class="list">'+body+'</div>':'';
 let family=-1, searchLimit=40;
-function clueBox(q){
+function clueBox(q,chosen){
  const [a,b,title,info,ids,basis,guide,terms=[]]=q;
  const map=guide&&figures.get(guide[0]);
  const link=map?chip(guide[2],figureLink(map,guide[1])+roadFocus(guide[3])):'';
- return '<div class="inset divider"><div class="suptitle">第 '+a+(a!==b?'–'+b:'')+' 章 · '+esc(basis)+(pane==='search'&&chapterNumber(input.value)>0?'':'<button class="chapterRef" data-chapter="'+a+'">查本章</button>')+'</div><h2>'+esc(title)+'</h2><p class="intro">'+esc(info)+'</p><div class="wrap" style="margin-top:9px">'+link+ids.map(id=>chip(map?figureNames(map,id):P[id].t,'data-spot="'+id+'"')).join('')+terms.map(k=>termChip(gazetteer.get(k))).join('')+'</div></div>';
+ let chips=link+ids.filter(id=>!chosen?.has(P[id])).map(id=>chip(map?figureNames(map,id):P[id].t,'data-spot="'+id+'"')).join('');
+ chips+=terms.filter(k=>!chosen?.has(gazetteer.get(k))).map(k=>termChip(gazetteer.get(k))).join('');
+ return '<div class="inset divider"><div class="suptitle">第 '+a+(a!==b?'–'+b:'')+' 章 · '+esc(basis)+(pane==='search'&&chapterNumber(input.value)>0?'':'<button class="chapterRef" data-chapter="'+a+'">查本章</button>')+'</div><h2>'+esc(title)+'</h2><p class="intro">'+esc(info)+'</p>'+(chips?'<div class="wrap" style="margin-top:9px">'+chips+'</div>':'')+'</div>';
 }
 function matchedRoute(id,n,q){
  const r=routes[id];
@@ -180,7 +182,7 @@ function results(){
   '<div class="inset stack"><h3>快速查找</h3><div class="wrap">'+['特斯科科湖','钦聪灿','河口要塞','佩滕低地','东海探索','北航神山','祖瓦罗买马','满泾卫','福余卫','开原卫','十一邦','特拉斯卡拉四邦','海滨十城','剧情年表','第 '+D.version+' 章','西征'].map(s=>chip(s,'data-query="'+s+'"')).join('')+'</div><p class="muted">例如 Pátzcuaro、特诺奇提特兰、第 245 章。章节索引只收录能关联的地点与情节。</p></div>'+
   rowGroup('最新线索',D.clues.slice(-3).reverse().map(c=>row('data-query="'+c[0]+'"','book','第 '+c[0]+' 章 · '+c[2],c[5],'ocean')).join(''))+
   rowGroup('地图索引',row('data-open="catalog"','grid','全部地点',P.length+' 处，按类型浏览')+termIndexRow()+row('data-open="regions"','globe','快速跳转'));
- let items=[],rs=[],as=[],cs=[];
+ let items=[],rs=[],as=[],cs=[],chosen;
  if(n>=0){
   rs=routeSpans.flatMap((ranges,i)=>ranges.some(([a,b=a])=>n>=a&&n<=b)?[i]:[]);
   if(rs.length>1){
@@ -222,9 +224,10 @@ function results(){
    k==='mississippi'?' Mississippi 密西西比河口 密西比河 密西西比河三角洲 新奥尔良':'')).includes(q));
   cs=D.clues.filter((c,i)=>clueWords[i].includes(q)).reverse().slice(0,5);
  }
- const terms=nameHits(q,n),horse=n<0&&horseQuery.has(q);
+ let terms=nameHits(q,n);
+ const horse=n<0&&horseQuery.has(q);
  const seen=new Set(items.map(p=>p.index));
- const mentions=n>0?[...(mentioned.get(n)||[])].filter(i=>!seen.has(i)).map(i=>P[i]):[];
+ let mentions=n>0?[...(mentioned.get(n)||[])].filter(i=>!seen.has(i)).map(i=>P[i]):[];
  const fields=fieldMatches(q,n);
  const names=n>=0?[]:D.landmarks.filter(f=>[f.name,f.en,f.aliases].some(s=>normalize(s).includes(q)));
  const exactLandmark=f=>normalize(f.name)===q||normalize(f.en)===q;
@@ -252,8 +255,18 @@ function results(){
   }
   if(!indexedChapters.includes(n))return out+'<div class="empty">本章暂无可靠记录。<br>点上方章号可跳到前后有记录的章节。</div>';
   out+=chapterParts(n);
+  const hint=chapterHint(str);
+  if(hint){
+   const focus=pastedNames(hint,new Set([...items,...terms,...mentions]));
+   if(focus.length){
+    out+=rowGroup('本章对应的输入地名',phraseRows(focus,n));
+    chosen=new Set(focus);
+    const rest=o=>!chosen.has(o);
+    items=items.filter(rest);terms=terms.filter(rest);mentions=mentions.filter(rest);
+   }
+  }
   const points=mappedSites(n);
-  if(points.length)out+='<button class="chapterMap smallAction soft" data-chapter-map="'+n+'">'+icon('map')+(chapterFrames.get(n)?.context?'在地图上辨方位 · ':'在地图上看本章 · ')+points.length+' 处</button>';
+  if(points.length)out+='<button class="chapterMap smallAction soft" data-chapter-map="'+n+'">'+icon('map')+(D.reading.scenes[n]?'分场看本章 · '+D.reading.scenes[n].length+' 个场景':(chapterFrames.get(n)?.context?'在地图上辨方位 · ':'在地图上看本章 · ')+points.length+' 处')+'</button>';
  }else if(n>=0){
   return out+'<div class="empty">本版章节索引为第 1 至 '+D.version+' 章。<br>'+chip('查看第 '+D.version+' 章','data-chapter="'+D.version+'"')+'</div>';
  }
@@ -269,7 +282,14 @@ function results(){
  if(basin)out+=basin;
  const guideFirst=maps&&(atlasQueries.has(q)||islandQueries.has(q)||D.figures.some(f=>normalize(f.title)===q));
  if(guideFirst)out+=maps;
- if(!horse&&!terms.length&&!mentions.length&&!paving&&!basin&&!maps&&!fields.length&&!cs.length&&!items.length&&!as.length&&!rs.length&&!names.length)return out+'<div class="empty">'+(n>=0?'尚无本章的明确地点记录。<br>可尝试相邻章节或地名。':'没有匹配项。试试别名或较短的关键词。')+'</div>';
+ if(!counts.length){
+  if(n>=0)return out+'<div class="empty">尚无本章的明确地点记录。<br>可尝试相邻章节或地名。</div>';
+  const hits=pastedNames(str);
+  if(hits.length)return out+rowGroup('输入中找到的地名',phraseRows(hits))+(q.includes('买马')?horseRow():'');
+  // A speech transcription is a hint, not another recorded name.
+  if(q==='水塔城')return out+rowGroup('读音相近，是否想找',spotRow(P[133]));
+  return out+'<div class="empty">没有匹配项。可以试试较短的地名，或输入章号。</div>';
+ }
  if(exact)out+=refs;
  const fieldResults=rowGroup('政区与族群',fields.map(fieldRow).join(''));
  // A region or journey named in the query should beat an incidental
@@ -289,7 +309,7 @@ function results(){
  const priority=n>=0||!items.length||!exactPlace&&(namedTrip||items.length>4&&!best?.keys.has(q));
  const routeMatches=rowGroup('剧情路线',rs.map(i=>matchedRoute(i,n,q)).join(''));
  if(priority)out+=routeMatches;
- if(n>=0)out+=cs.map(clueBox).join('');
+ if(n>=0)out+=cs.map(c=>clueBox(c,chosen)).join('');
  if(items.length>0)out+=rowGroup(n>=0?'有章节记录的地点':'地点',items.slice(0,searchLimit).map(p=>n>0?readingRow(p,n):spotRow(p)).join(''));
  if(items.length>searchLimit)out+='<div class="inside">'+action('moreResults','chevron','显示更多地点','soft wide')+'</div>';
  out+=renderTerms(leadWithTerm?terms.slice(topTerms.length):terms);
@@ -297,7 +317,7 @@ function results(){
  out+=(priority?'':routeMatches)+rowGroup('地区',as.filter(k=>!areaFirst||k!==area).map(areaRow).join(''));
  if(!fieldsFirst)out+=fieldResults;
  if(!exact)out+=refs;
- if(n<0)out+=(guideFirst?'':maps)+cs.map(clueBox).join('');
+ if(n<0)out+=(guideFirst?'':maps)+cs.map(c=>clueBox(c)).join('');
  return out;
 }
 function menuHTML(){
@@ -385,11 +405,16 @@ function waterKey(){
   '<div>'+action('soundings','target','查海拔与水深','soft')+
   '<button class="smallAction" data-area="greatlakes">五大湖</button><button class="smallAction" data-area="mississippi">密西西比河</button></div></div>';
 }
+function runoffOption(v){
+ if(!L.runoff&&(v.z<5||v.s>merc(20.55)||v.n<merc(19.1)||!copies(v,-90.1,-88.4,0).length))return '';
+ return sw('runoff','尤卡坦洼地 · 推测汇流线','waves')+
+  '<p class="muted runoffNote">蓝绿虚线标出水可能流向洼地的路径，未证实常年有水。放大至 8 级后逐步显示。</p>';
+}
 function layersHTML(){
  const sat=L.base==='satellite';
  const toggles=rowGroup('地形与水系',
   sw('bathymetry',sat?'水深设色 · 卫星模式不可用':'水深设色','waves',null,sat,depthEnabled())+waterKey()+sw('contours','等高线 · 放大至山区查看','mountain')+
-  sw('streams','河流与支流','waves')+sw('waters','湖泊水面','island'))+
+  sw('streams','河流与支流','waves')+runoffOption(screenCamera())+sw('waters','湖泊水面','island'))+
   rowGroup('地名与标记',sw('names','小说地名与标记','pin')+sw('more','增加地名密度','text',null,!L.names)+sw('region','区域与山海名称','globe')+
   sw('landmarks','山川与岛屿 · 可点击查资料','waves'))+
   rowGroup('历史与现代', (nearHuang(screenCamera())?row('data-open="huang"','waves','黄淮水系与漕运',eraTitles[waterEra()]+' · 阅读图例','ocean'):'')+sw('modern','现代地理对照','city',null,sat,modern())+sw('ancient','墨西哥谷地古湖 · 1519','history',null,modern()||!L.waters,ancient())+
@@ -448,7 +473,7 @@ function htmlFor(which){
    '<div class="inset stack"><h3>按章查找</h3><div class="wrap">'+
    [...new Set([recentChapter,245,835,1439,1461,1475,1559,D.version])].filter(Boolean).map(n=>chip('第 '+n+' 章','data-chapter="'+n+'"')).join('')+
    '</div><small>也可以直接在搜索框输入章号。点前后章号，依次翻到有记录的章节。</small></div>'+
-   D.clues.slice().reverse().map(clueBox).join('');
+   D.clues.slice().reverse().map(c=>clueBox(c)).join('');
   case 'about':return aboutHTML();
   case 'search':return results();
   case 'share':return shareHTML();

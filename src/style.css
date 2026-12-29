@@ -412,6 +412,8 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
 }
 
 /* Depth and flow are queryable without replacing the current itinerary. */
+.runoffNote{margin:0 12px 8px 38px;color:#526b75;font-size:12px;line-height:1.5}
+.runoffNote:before{content:"";display:inline-block;width:25px;vertical-align:middle;border-top:2px dashed #4599a6;margin-right:6px}
 .depthKey{margin:0 9px 8px;padding:12px;border-radius:13px;background:#f4f9fe;color:#264461;font-size:12px}
 .seaRamp{height:10px;border-radius:9px;margin:7px 0 4px;background:linear-gradient(90deg,#c9f0f5,#ade6f2 5%,#90d4ef 18%,#6bb9e4 36%,#55a7dc 55%,#306fbb 76%,#193d79)}
 .depthScale,.depthKey>div:last-child{display:flex;align-items:center;justify-content:space-between}
@@ -505,6 +507,8 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
 .fieldContext h3{font-size:12px;color:#526479}
 .fieldActions .smallAction{min-height:36px}
 .reachTitle{display:flex;align-items:center;gap:7px;color:#006774;margin-bottom:12px}
+.reachTitle b{text-wrap:balance}
+.reachTitle b span{word-break:keep-all;overflow-wrap:anywhere}
 .reachTitle svg{width:19px;height:19px;flex-shrink:0}
 .reachTitle small{color:var(--mute);margin-left:auto;white-space:nowrap}
 .reachDetail .fieldActions .smallAction{min-height:39px;color:#006774;background:#e5f5f5}

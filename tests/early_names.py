@@ -1,5 +1,5 @@
 """Exercise partial delivery of the public site and choices before the first paint."""
-import os,threading
+import json,os,re,threading
 from web import QA,ROOT,Silent,ready,server,sync_playwright
 
 class Staged(Silent):
@@ -14,6 +14,33 @@ class Staged(Silent):
             gate.wait(timeout=55)
             start=end
         out.write(buf[start:])
+
+def chapter_records(p):
+    """The partial reader must keep the complete map's chapter references."""
+    read=lambda name:json.loads((ROOT/'data'/(name+'.json')).read_bytes())
+    story,terms,mentions=map(read,('story','gazetteer','mentions'))
+    expected=[set() for _ in range(story['version']+1)]
+    for row in story['P']+terms:
+        site='index' in row
+        key=str(row['index']) if site else row['id']
+        ref='place='+str(int(key)+1) if site else 'figure='+key
+        for text in [row['n' if site else 'chapters'],mentions.get(key,'')]:
+            for a,b in re.findall(r'(\d+)(?:[-–](\d+))?',text):
+                for n in range(int(a),int(b or a)+1):expected[n].add(ref)
+    for a in range(1,len(expected),100):
+        b=min(len(expected),a+100)
+        rows=p.evaluate("""([a,b])=>{
+            const r=document.querySelector('#reader-start'),box=r.querySelector('input'),out=[];
+            for(let n=a;n<b;n++){
+                box.value=String(n);box.dispatchEvent(new Event('input'));
+                out.push([...r.querySelectorAll('[data-record]')].map(e=>e.dataset.record)
+                    .filter(k=>k.startsWith('place=')||k.startsWith('figure=term-')));
+            }
+            return out;
+        }""",[a,b])
+        for n,records in enumerate(rows,a):
+            assert set(records)==expected[n] and len(records)==len(expected[n]),(n,expected[n]^set(records))
+    print('Complete preview lists for',len(expected)-1,'chapter numbers,',sum(map(len,expected)),'references')
 
 def previews(br,url,mobile):
     mode='phone' if mobile else 'desktop'
@@ -82,10 +109,25 @@ def previews(br,url,mobile):
             query.fill(term);query.press('Enter')
             assert p.evaluate("new URLSearchParams(location.hash.slice(1)).get('place')")==str(idx),term
             pick('[data-return]');check_link(link)
+        for value,place in [('“滿涇衛”',479),('福余卫 买马',480),('第1475章 福余卫',480)]:
+            query.fill(value)
+            assert root.locator(f'[data-record="place={place}"]').count()==1,value
+            query.press('Enter')
+            assert p.evaluate("new URLSearchParams(location.hash.slice(1)).get('place')")==str(place),value
+            pick('[data-return]');check_link(link)
+        for value in ('满泾卫和哈儿蛮卫','哈儿蛮卫、满泾卫'):
+            query.fill(value);query.press('Enter');check_link(link)
+            assert root.locator('[data-record="place=479"],[data-record="place=240"]').count()==2
+        for value in ('牛满河土鲁亭山卫','恨古河朵儿必河卫','兩顆衛印','莲华王院本堂','抚夷堂','树蛇宫殿','玛雅之地','羽蛇群岛','云蛇神庙'):
+            query.fill(value)
+            assert root.locator('[data-record^="figure=term-"]').count()>=1,value
         for number in ('551','787','788','1132','1423'):
             query.fill(number);query.press('Enter');check_link(link)
             assert root.locator('[data-record^="figure=chapter-"]').count()==2
         shot('parts')
+        pick('[data-record="figure=chapter-1423-2"]')
+        assert '尻别川口' in root.locator('[data-story]').inner_text()
+        pick('[data-return]');check_link(link)
         query.fill('買馬的地方');query.press('Enter')
         assert '祖瓦罗买马'==root.locator('[data-name]').inner_text()
         pick('[data-return]');check_link(link)
@@ -110,6 +152,16 @@ def previews(br,url,mobile):
             change('#figure=chapter-'+str(n))
             assert title in root.locator('[data-name]').inner_text()
         shot('reading')
+        for n,title in [(1799,'兄弟情义'),(1800,'朝廷')]:
+            change('#chapter='+str(n))
+            assert title in root.locator('[data-name]').inner_text()
+            assert '章名线索' in root.locator('[data-ref]').inner_text()
+        change(link)
+        query.fill('第一千八百章')
+        query.press('Enter')
+        assert '京城' in root.locator('[data-story]').inner_text()
+        assert 'chapter=1800' in p.evaluate("location.hash")
+        pick('[data-return]');check_link(link)
         change('#figure=horses-5')
         assert '忽里平寨' in root.locator('[data-story]').inner_text()
         change('#route=9&stop=14&edition=3')
@@ -136,6 +188,7 @@ def previews(br,url,mobile):
             }""")
             print('exact records',counts,'missing',len(missing),missing[:8],flush=True)
             assert not missing
+            chapter_records(p)
         query.fill('福餘衛')
         pick('[data-record="place=480"]')
         assert '哈尔滨' in root.locator('[data-preview]').inner_text()

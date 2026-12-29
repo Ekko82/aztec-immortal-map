@@ -211,6 +211,20 @@ function lightMesh(b,n,dz,height,forest,ground) {
  }
  // Start with a clamp-to-edge gutter. Adjacent meshes supply their real
  // facing texels as soon as they are ready, also when revisiting a view.
+ // Keep original facing samples on close-up meshes. Averaging both
+ // sides from immutable colours makes the result independent of load order.
+ if(b.size<=.5){
+  const stride4=img.width*4;
+  if(!img.rims)img.rims=[1,n].map(r=>rgba.slice(r*stride4+4,(r+1)*stride4-4));
+  img.cols=[1,n].map(x=>{
+    const col=new Uint8ClampedArray(rows*4);
+    for(let i=0;i<rows;i++){
+     const offset=((i+1)*img.width+x)*4;
+     col.set(rgba.subarray(offset,offset+4),i*4);
+    }
+    return col;
+  });
+ }
  const texels=new Uint32Array(rgba.buffer),w=img.width;
  for(let j=w;j<(rows+1)*w;j+=w){
   texels[j]=texels[j+1];texels[j+w-1]=texels[j+w-2];
@@ -247,11 +261,26 @@ function linkEdges(b,item){
   if(!side)continue;
   const ctx=img.getContext('2d'),x=dx<0?0:dx>0?w+1:1,y=dy<0?0:dy>0?h+1:1;
   const sw=side.width-2,sh=side.height-2;
+  // Leave the four corners to the horizontal pass so each pixel has
+  // one owner regardless of which neighbour arrived first.
+  if(dx&&!dy&&h===sh&&img.cols&&side.cols){
+   const west=dx<0?side.cols[1]:img.cols[1],east=dx<0?img.cols[0]:side.cols[0];
+   const strip=ctx.createImageData(2,h-2);
+   for(let row=0;row<h-2;row++)for(let channel=0;channel<4;channel++){
+    const i=(row+1)*4+channel,j=row*8+channel;
+    strip.data[j]=lerp(west[i],east[i],.25);
+    strip.data[j+4]=lerp(east[i],west[i],.25);
+   }
+   ctx.putImageData(strip,dx<0?0:w,2);
+   originalCorners(ctx,side,x,y,h,dx,dy);
+   item.joined|=flag;
+   continue;
+  }
   if(!dx&&dy&&w===sw&&img.rims&&side.rims){
    // Interpolate both the visible row and its gutter at the projected
    // sample spacing. Use the untouched rows regardless of load order.
    const north=dy<0?side.rims[1]:img.rims[1],south=dy<0?img.rims[0]:side.rims[0];
-   const strip=ctx.createImageData(w,2),weight=.5*(1-w/h);
+   const strip=ctx.createImageData(w,2),weight=.5-(img.cols&&side.cols ? .25 : .5)*w/h;
    for(let i=0;i<north.length;i++){
     strip.data[i]=lerp(north[i],south[i],weight);
     strip.data[i+north.length]=lerp(south[i],north[i],weight);
@@ -292,7 +321,7 @@ function meshList(v,lines){
     const weight=-s*1.5+Math.hypot(dx,dy)*9,offset=w-b.w;
     const tile=asset('mesh_'+b.key,weight);
     if(tile){
-     if(v.k*v.r>b.d)linkEdges(b,tile);
+     if(v.k*v.r>b.d||tile.img.cols)linkEdges(b,tile);
      result.push([b,offset,tile.img,opacity]);
     }
     if(s<=1&&L.contours&&v.z>=8.65&&(s!==.25||z>=10.56)&&(s!==.125||z>=11.78)){

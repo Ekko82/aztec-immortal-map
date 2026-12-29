@@ -35,7 +35,7 @@ def verify(path):
         raw=blocks[key]
         assert raw==(DATA/'overlays'/('water-'+sha256(raw).hexdigest()[:16]+'.bin')).read_bytes()
 
-    pattern=re.compile(rb'<script type="application/octet-stream" id="([^"]+)">([^<]+)</script>')
+    pattern=re.compile(rb'<script type="(?:text/x-map|application/octet-stream)" id="([^"]+)">([^<]+)</script>')
     count,n,chars=0,0,0
     with path.open('rb') as stream:
         for line in stream:

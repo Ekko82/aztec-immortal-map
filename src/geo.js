@@ -2,7 +2,7 @@
 function bytes(key){
  return parseBlock($(key).textContent);
 }
-// Only portable binary tiles have the ~ prefix. Ascii85 uses an extra
+// Embedded map tiles carry a ~ prefix. Ascii85 uses an extra
 // digit per byte group, so the final short group is padded with digit 84.
 function travelBytes(raw){
  const bytes=new Uint8Array(Math.floor((raw.length-1)*4/5));
@@ -70,7 +70,7 @@ function bankCurve(row,coords,closed,limit){
  if(ring){step(start[0],start[1],cut(coords[0],coords[1]));p.closePath()}
  else if(closed)p.closePath();
 }
-function decodePaths(b,kind,modernOnly){
+function decodePaths(b,kind,modernOnly,runoff){
  let ptr=0, count=0, record=0;
  const factor=D.scales?.[kind]||1e5;
  const rows={}, coast=kind==='coast', world=kind==='world'||kind==='ice', area=coast||world||kind==='water';
@@ -86,9 +86,12 @@ function decodePaths(b,kind,modernOnly){
  const signed=()=>{const n=read();return (n>>>1)^-(n&1)};
  // Whole land cells and water bodies retain their interior rings.
  while(ptr<b.length){
-  const tag=read()+(modernOnly?.includes(record++)?100:0), len=read();
+  const tag=read()+(modernOnly?.includes(record)?100:0), len=read();
   const lakes=kind==='water'&&tag===0;
   let row=rows[tag]??={p:new Path2D(),edge:coast||world?new Path2D():null,marks:[]};
+  // Group complete closed-basin networks separately from ordinary channels.
+  if(runoff?.includes(record))row=(row.runoff??={p:new Path2D()});
+  record++;
   let x=0,y=0,split=false,area2=0,nearLakes=false,signedRegion=false;
   const limit=coast?.00135:kind==='river'?.00040:kind==='water'&&tag!==3?.00021:0;
   const curve=limit>0&&len>2?[]:null;
@@ -214,7 +217,7 @@ async function decodeAsset({key,url},signal){
   if(key.startsWith('basin_'))return unpackMesh(basinBlocks.get(key),0,false,block);
   if(key.startsWith('mesh_'))return unpackMesh(blocks.get(key.slice(5)),0,false,block);
   if(key.startsWith('cut'))return unpackMesh(blocks.get(key.slice(7)),Number(key.slice(3,6)),false,block);
-  return decodePaths(expand(key,block),key.split('_')[0],D.modernReaches[key]);
+  return decodePaths(expand(key,block),key.split('_')[0],D.modernReaches[key],D.runoff[key]);
  }
  if(url||key[0]==='t'){
   let source;
@@ -470,7 +473,11 @@ function drawRivers(c,v,groups){
   worldTransform(c,v,offset);
   for(const key in rows){
    const weight=riverWidth(v.z,key);if(!weight)continue;
-   const flow=Math.floor(key/200)%10,{p,channel}=rows[key];
+   const flow=Math.floor(key/200)%10,{p,channel,runoff}=rows[key];
+   if(runoff&&L.runoff){
+    c.strokeStyle='#4599a6';c.lineWidth=Math.min(1.8,weight)/v.k;
+    c.setLineDash([4/v.k,4/v.k]);c.stroke(runoff.p);c.setLineDash([]);
+   }
    const draw=()=>{c.stroke(p);if(channel&&!L.waters)c.stroke(channel.p)};
    const liao=+key===3004;
    if(!liao&&key>=2000&&v.z>=10)c.setLineDash([7/v.k,6/v.k]);

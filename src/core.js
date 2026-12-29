@@ -49,7 +49,7 @@ const atVisit=()=>!placeOnly&&rid>=0&&leg>=0&&routes[rid].pts[leg]===selected;
 let pane='', selected=-1, rid=-1, leg=-1, minimized=false, playing=false, overview=false, measure=false, taps=[];
 let hits=[], labels=[], stations=[], lastPos=null, pointerXY=null, hoverKey=null;
 const layerDefaults={base:'terrain',modern:false,ancient:true,contours:false,roads:false,county:false,grades:false,
- dikes:true,streams:true,waters:true,bathymetry:true,more:false,names:true,region:true,spur:false,kingdom:false,alliance:false,maya:false,tlax:false,liao:false,
+ dikes:true,streams:true,runoff:false,waters:true,bathymetry:true,more:false,names:true,region:true,spur:false,kingdom:false,alliance:false,maya:false,tlax:false,liao:false,
  clans:false,polities:false,peoples:false,landmarks:true,breach:false,canal:true};
 const L={...layerDefaults};
 let landmark=null,probeLandmark=null;

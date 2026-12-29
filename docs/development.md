@@ -22,6 +22,7 @@ python -m http.server 8000 --bind 127.0.0.1
 - `src/` 保存界面、绘制、按需加载、交互与导出逻辑。网页和独立文件共用同一套代码。网页只加载当前地区需要的包，下载带进度的 HTML 时会取回整套资源。
 - `data/story.json` 保存地点、章号和站序。地点及路线数组下标也用于旧版本的阅读进度，请保留已有下标，在末尾添加新记录。
 - `data/gazetteer.json` 记录方位词条，`anchors` 引用小说地点。保留词条的稳定 ID。地点证据不足时，写清楚可确定的附近参照。不要给它复用参照点的坐标。按章提及、重号篇与选景由 `data/mentions.json`、`data/reading.json` 和 `data/chronology.json` 提供。若有自己的 EPUB，可以先[在本地检查篇序](book-audit.md)。
+- `data/reading.json` 的 `frames` 给出章节地图的默认取景，`scenes` 按章号列出可切换场景。首项沿用默认取景，其余项各带地点数组。读者可以分享 `#figure=chapter-835&compare=scene2`。重号篇的提及各自记在 `parts`，`partFocus` 的 `1423-2` 等键给出本篇的取景与依据。核对新记录时区分正文提及、取景参照和路线站次。
 - 新链接中 `#route=9&stop=10&edition=3` 使用本版站序。第 8、9、18、19 条路线有插入的中途站，旧链接和书签按 `src/chapter-number.js` 迁移。仅在末尾追加站点时原编号不变。若以后在行程中间插站，请保留旧版映射和测试。
 - `episodes` 与各路线的 `pts` 逐项对应。同一地点的去程和回程可以有不同章号与摘要。构建时 `journeys` 先到达浏览器，地图与预读共用这一份文字。网站链接支持 `#chapter=835`。阅读进度从同一来源的旧版本迁入，书签另存于当前浏览器。书签不写入分享链接与导出的地图。
 - `data/landmarks.json` 用稳定的地貌 ID，独立于剧情序号。试用 `#landmark=eyak-lake` 和 `#route=29&stop=7&landmark=rio-madre-vieja&downstream=1`。进入现代专属卡片只临时开启对照。关卡片时保留读者原先的图层偏好。
@@ -141,7 +142,7 @@ python tests/water.py
 
 ## 重制水域和下游追踪线
 
-普通维护可直接从当前图包重新生成追踪线。脚本校验河段编号和整数接点，保留原折线的分段信息。改过河线排序、海岸或地名点时需重新核对 [14 条路径](downstream.md)。
+普通维护可直接从当前图包重新生成追踪线。脚本校验河段编号和整数接点，保留原折线的分段信息。改过河线排序、海岸或地名点时需重新核对 [19 条路径](downstream.md)。
 
 ```sh
 python tools/build.py --unpack-to work/tiles
@@ -177,6 +178,29 @@ python tools/lake_shapes.py work/alaska
 ```
 
 将 `work/alaska/data/mobile` 的水面与湖盆分块叠加到 `work/tiles`，相应的层索引和 `great-lakes*.json` 按上述生成顺序更新到项目的 `data` 下。`tools/lake_shapes.py` 使用到湖岸的距离构造相对色阶，不输出测深米数。用 `python tools/build.py --pack-from work/tiles` 重新打包，核对 `tests/water.py`、`tests/landmarks.py` 和 `tests/scenes.py`。
+
+## 重建乌苏马辛塔河、黑龙江支流与兴凯湖
+
+发布包里已有绘制结果。只有要从源数据复查新增水线时才需要这一步。用 v1.5.1 的图包与索引作底，在独立的工作副本使用新版 `tools/`。安装 NumPy、SciPy、scikit-image、Shapely 2、Rasterio、requests 与 tifffile。两个 `fetch` 分别缓存局地 WorldCover 数据，`build` 可以断网使用。
+
+```sh
+python tools/usumacinta.py fetch work/usu
+python tools/usumacinta.py build work/usu work/river-check --amur
+python tools/khanka_lakes.py fetch work/khanka
+python tools/khanka_lakes.py build work/khanka work/lake-check
+```
+
+两次构建从同一底版分别输出到工作目录。前者包括峡谷选线和 `amur_tributaries.py` 的三条北岸支流概览，后者包括大小兴凯湖和流域块。对照各自报告，只合并各自新增、替换和停用的索引项，避免后一份完整的 `pack-index.json` 盖掉前一份改动。复核 8 个新增图包后，按上节解包、重建下游线。黑龙江支流路径由 `amur_traces.py` 提供选段。尤卡坦虚线在当前版本的图包上单独校验。
+
+```sh
+python tools/karst_reaches.py --check data/karst-runoff.json
+python tests/tributaries.py
+python tests/karst.py
+```
+
+`tools/karst_reaches.py` 可从已复核的终点重找整支连通线。改过河线时，重新检查对应[水面资料与保留原则](downstream.md#尤卡坦内陆的短线去了哪里)，再更新序号。岛屿和海岸另用 `python tools/check_shores.py` 复查。
+
+北岸的概览地形可用 `python tools/amur_relief.py work/etopo60.tif work/ne.tif work/amur` 生成单独的地形包和 `patch.json`。两个输入分别为 ETOPO 2022 的 60 角秒地表和 GLCNMO 2013 东北片。非洲岸线的检查用 `python tools/overview_africa.py work/africa`，取自已发布的细岸线，遇到已修复的版本会跳过写入。
 
 ## 重建帕努科河下游湖面
 
@@ -261,6 +285,7 @@ python tests/landmarks.py
 python tests/downstream.py
 python tests/bookmarks.py
 python tests/chapter_check.py
+python tests/chapter_scenes.py
 python tests/reader_check.py
 python tests/continuity.py
 python tests/guides.py
@@ -286,6 +311,25 @@ python tests/seasonal.py
 ```
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，按上文先解包、再用 `--pack-from` 重新分组，最后运行 `python tests/web.py`。
+
+### 读者版 1.5.2 的验收记录
+
+**按章阅读**　逐个输入 1 至 1800，网页与单文件各有 1,796 个章号有记录，1,789 个可打开地图，794 组章号与站次的关联一致。四个跳号为 552、790、791、1133，另有 1093、1741、1795 至 1797 和 1799 至 1800 暂无可独立落图的地点。目录只用来确定章号或标题明确提及的内容。
+
+- 逐一查找 674 个地图地点、1,035 条方位词条、172 张地理卡。预读的章节结果覆盖 16,532 组地名关联。另查主图的 4,658 组别名与对应词条。搜索结果保留同名异地，允许地理卡和小说地名同时出现。
+- 桌面和触屏模拟各走完 29 条路线的 306 个站次，核对同视野下路线开关前后的文字。用已经保存的旧版进度和分享链接检查站序迁移。第 835 章另测中途查看地点、回到当前场景、换屏重开与继续行程。
+- 38 章、90 个分场视图逐一核对地图上的标签、可点击地名与场景说明，另查 5 组同号章节的 10 篇。窗口为 1336 × 798、390 × 844、320 × 568 和 667 × 375。浏览器为无头 Chromium 内核的 Edge 和 Playwright WebKit，触屏及视口尺寸均为模拟，未使用实体 iPhone。
+
+**河网与地形**　[地形分辨率及岸线核查](accuracy.md) · [19 段下游线](downstream.md)。检查全部 674 个参照点的历史、现代水陆属性及近岸例外说明。核对五条新增路径和底图的每段连线。圣佩德罗河与乌苏马辛塔河的汇口测了 13 个缩放级别，三条北岸支流从第 4.84 级起测至 13 级。另测黄淮、长江口的切换与像素。另查尤卡坦推测汇流线的开关、点查与链接恢复。地形同级共边抽取 915,706 对顶点，检查高程、树木和地类。
+
+| 本地浏览器实测 | 读取字节数 |
+|---|---:|
+| 仅网页入口 | 1,976,897 |
+| WebKit 390 × 844 默认视野，含网页 | 2,975,423 |
+| Chromium 1440 × 876 默认视野，含网页 | 7,911,448 |
+| 独立 HTML | 99,915,757 |
+
+以上按资源长度计，网络压缩与缓存会影响实际流量。打开默认视野只取所需图包。网页另存与构建的离线地图逐块核对 12,916 项。断网运行、保存进度和再次打开、4096 × 2465 与 6144 × 3697 两种 PNG 的下载和解码均通过。单次桌面测试中，默认视野拖动、滚轮缩放、近景拖动的帧间隔第 95 百分位依次为 12.0、11.9、6.1 毫秒。三次采样结束时 JavaScript 堆用量约 20 至 25 MiB，渲染进程的驻留内存约 376 至 440 MiB。两者统计范围不同，不能相加。具体速度取决于设备和视野。
 
 ### 读者版 1.5.1 的验收记录
 

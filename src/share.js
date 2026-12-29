@@ -95,7 +95,7 @@ function downloadHTML(){
    '\n<script type="application/json" id="state">'+data+'</scr'+'ipt>\n'];
   for(const id of ['atlas-codec','lookups','briefs'])parts.push($(id).outerHTML,'\n'); // @site
   // Separate binary assets keep the full map out of UTF-16 strings and JS source.
-  const allBlobs=all('script[type="application/octet-stream"]');
+  const allBlobs=all('script[type="text/x-map"]');
   for(let i=0;i<allBlobs.length;i+=200){
    const group=allBlobs.slice(i,i+200).map(el=>el.outerHTML+'\n');
    parts.push(new Blob(group));progress('打包离线图块 '+Math.round((i+group.length)*100/allBlobs.length)+'%');await tick();
@@ -111,7 +111,7 @@ function pngCredits(w,h){
  const fs=clamp(Math.floor(Math.min(w/columns/102,h/(columns===2?80:126))),10,40);
  const online=['online','satellite'].includes(L.base);
  const lines=[
-  'IPDP CDMX · Lago de Texcoco 1519、GeoNames、ESA WorldCover 改绘 · CC BY 4.0 · creativecommons.org/licenses/by/4.0/ · GLOBathy v1 CC0',
+  'IPDP CDMX · Lago de Texcoco 1519、GeoNames、ESA WorldCover 2020/21 改绘 · CC BY 4.0 · creativecommons.org/licenses/by/4.0/ · GLOBathy v1 CC0',
   'NOAA NCEI · ETOPO 2022 · Great Lakes Bathymetry (2026-12-27) · Superior draft · doi.org/10.7289/ + V5B85627, V5G15XS5, V5KS6PHK, V56H4FBH',
   '政区与族群为聚落周边示意，小说参照第 1439–1440 章尤卡坦战局。历史资料见各条目及 '+atlasRepo+'/blob/main/SOURCES.md',
   '海岸与湖泊改绘 · Wessel & Smith, GSHHG 2.3.6 / WDBII (LGPL-3.0-or-later)　其他水系 · Natural Earth · USGS NHD · BC Freshwater Atlas',
@@ -242,7 +242,9 @@ function openReaderLink(hash=location.hash){
  const params=new URLSearchParams(hash.slice(1));
  const chapter=chapterNumber(params.get('chapter')||'');
  if(chapter>=0){
-  const fresh=!lastData;
+  // A text-only preview may have been opened on top of a saved station.
+  if(params.has('route')){params.delete('chapter');openReaderLink('#'+params)}
+  const fresh=!lastData&&rid<0;
   if(chapter>0&&chapter<=D.version){recentChapter=chapter;openChapter(chapter)}
   else search('第 '+chapter+' 章');
   const f=rid<0&&chapterGuide('chapter-'+chapter);

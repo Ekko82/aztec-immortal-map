@@ -213,7 +213,7 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
   scheduled=0;
   let n=0;
   for(const s of document.scripts){
-   if(s.type==='application/octet-stream'||s.type.startsWith('application/x-atlas-')){
+   if(s.type==='text/x-map'||s.type.startsWith('application/x-atlas-')){
     for(const child of s.childNodes)n+=child.length||0;
    }
   }

@@ -1,6 +1,6 @@
 # 《阿兹特克的永生者》互动地图
 
-**[打开地图](https://ekko82.github.io/aztec-immortal-map/)** · [离线版 94.93 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
+**[打开地图](https://ekko82.github.io/aztec-immortal-map/)** · [离线版 99.92 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
 
 从王都**钦聪灿**向东到**湖中都城**，要经过哪些山河？点图查看墨西哥中部全景。
 
@@ -11,7 +11,7 @@
   </picture>
 </a>
 
-书友为挥剑斩云梦的小说整理了 **668 处地点与区域、29 条路线、306 个站次**。另有 993 条方位资料和 167 张地理卡。含剧透。
+书友为挥剑斩云梦的小说整理了 **674 处地点与区域、29 条路线、306 个站次**。另有 1,035 条方位资料和 172 张地理卡。含剧透。
 
 ## 一座临湖，一座在湖中
 
@@ -35,6 +35,8 @@
 </p>
 
 [满泾卫的印信](https://ekko82.github.io/aztec-immortal-map/#place=479) · [哈儿蛮卫的阿力](https://ekko82.github.io/aztec-immortal-map/#place=240) · [福余卫的牧地](https://ekko82.github.io/aztec-immortal-map/#place=480) · [按六个场景读买马经过](https://ekko82.github.io/aztec-immortal-map/#figure=horses) · [地名和章节考订](docs/atlas-150.md)
+
+**两枚卫印为什么出现在同一座山堡？** 打开[第 1552 章的卫所对照图](https://ekko82.github.io/aztec-immortal-map/#figure=term-1e619b5fb0&compare=names)，从西往东看牛满河、恨古河和黑龙江下游。再到[第 1697 章的开原](https://ekko82.github.io/aztec-immortal-map/#figure=term-6c62369d56)看两人各用了哪个卫名。[看河谷、印信和青海子](docs/atlas-152.md)
 
 ## 对照作者的 17 幅地图
 
@@ -115,7 +117,7 @@
 - **看水獭城的河湾**　[坦彭河下游](https://ekko82.github.io/aztec-immortal-map/#place=134)的主河道在平原上来回转弯。点地点卡中的「马兰湖湿地」，可临时查看 2021 年的明水范围。[湖岸依据](docs/accuracy.md#水獭城与坦彭河口)
 - **看海船靠岸**　放大[东海探索的埃卡布港](https://ekko82.github.io/aztec-immortal-map/#route=28&stop=17)。蓝色实线表示航路，末端短虚线连到岸上地点。接岸位置按底图示意，古港的具体泊位尚难确定。
 - **同一河口，两次经过**　对照苍鹭河口[第 31 站溯河](https://ekko82.github.io/aztec-immortal-map/#route=28&stop=31&small=1&view=-97.73970,23.77495,15.45)与[第 34 站入海](https://ekko82.github.io/aztec-immortal-map/#route=28&stop=34&small=1&view=-97.73970,23.77495,15.45)。河道相同，箭头随行程换向。
-- **沿河看下游**　打开「山川与岛屿」，点有追踪资料的河名，再点「沿河看下游」。也可从[阿蒂特兰湖卡片](https://ekko82.github.io/aztec-immortal-map/#place=196)直达南坡四河。青色箭头显示从标注处至河口或汇口的方向。[12 条河的核查记录](docs/downstream.md)说明了每条线画到哪里。
+- **沿河看下游**　打开「山川与岛屿」，点有追踪资料的河名，再点「沿河看下游」。也可从[阿蒂特兰湖卡片](https://ekko82.github.io/aztec-immortal-map/#place=196)直达南坡四河。青色箭头显示从标注处至河口或汇口的方向。[19 段水路的核查记录](docs/downstream.md)说明了每条线画到哪里。
 - **查海拔与水深**　从「图层」点「查海拔与水深」，也可以按 D。近景陆地显示现代地表概算。海洋与北美五大湖共用米制色阶，[鄱阳湖和洞庭湖](docs/waterways.md)的颜色表示水面出现频率，其他许多湖泊仅示意相对深浅。河流用线宽区分主支流。
 - **分享和保存**　「保存与导出」可以复制当前视野、地点和站次的链接，下载包含阅读进度的 HTML，或导出高清 PNG。
 - **查看地理依据**　点「地图数据」查看图例、来源及历史复原范围。地名卡区分历史地标、小说对应和推定位置。路线、古湖岸和势力范围仅供阅读，不能用于实地导航。
@@ -130,9 +132,9 @@
   <a href="https://ekko82.github.io/aztec-immortal-map/#chapter=835"><img src="docs/bookmarks-phone.png" alt="书签区分两次到访尾村，另示第 835 章" width="235"></a>
 </p>
 
-iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-immortal-map/)，无需另存文件、登录或安装。入口网页约 1.95 MB，地形与河网按视野加载。390 × 844 的 WebKit 模拟窗口打开默认地图共读取约 2.95 MB。这里按解压后的文件大小计，实际流量受网络压缩和缓存影响。直达远方时，网页会尽量只读当前画面需要的[部分图块](docs/development.md#按视野读取文件片段)。网络慢时，可以先搜「满泾卫」或「福余卫」，地名和说明一到就会显示。输入「835」或「第八百三十五章」可先读返航，输入「尾村」可区分三次到访。选站后地图会自动定位。中途查别处，地图载入后仍可继续原行程。聊天应用或系统文件预览有时无法运行交互地图。
+iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-immortal-map/)，无需另存文件、登录或安装。入口网页约 1.98 MB，地形与河网按视野加载。390 × 844 的 WebKit 模拟窗口打开默认地图共读取约 2.98 MB。这里按解压后的文件大小计，实际流量受网络压缩和缓存影响。直达远方时，网页会尽量只读当前画面需要的[部分图块](docs/development.md#按视野读取文件片段)。网络慢时，可以先搜「满泾卫」或「福余卫」，地名和说明一到就会显示。输入「835」或「第八百三十五章」可先读返航，输入「尾村」可区分三次到访。选站后地图会自动定位。中途查别处，地图载入后仍可继续原行程。聊天应用或系统文件预览有时无法运行交互地图。
 
-电脑可下载 [aztec-immortal-map.html](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html)（约 94.93 MB），双击后用近期版本的浏览器打开。在浏览器地址栏给本地文件名末尾加上 `#figure=roads`，可直接打开修路图。删掉从 `#` 开始的内容，就能回到文件保存时的行程。完整 HTML 已内嵌底图、路线、图层和程序，无需服务器、密钥或网络。切换到卫星或在线高程图层时才会向外部影像服务请求图块。仓库中的 `index.html` 供网站使用，单独保存这个文件会缺少图块。
+电脑可下载 [aztec-immortal-map.html](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html)（约 99.92 MB），双击后用近期版本的浏览器打开。在浏览器地址栏给本地文件名末尾加上 `#figure=roads`，可直接打开修路图。删掉从 `#` 开始的内容，就能回到文件保存时的行程。完整 HTML 已内嵌底图、路线、图层和程序，无需服务器、密钥或网络。切换到卫星或在线高程图层时才会向外部影像服务请求图块。仓库中的 `index.html` 供网站使用，单独保存这个文件会缺少图块。
 
 地图无需登记身份。搜索在浏览器内完成。添加书签和保存进度都会写入本机浏览器，两个操作相互独立。书签不随链接或下载的地图分享。更换浏览器、切换文件路径或清除网站数据可能影响读取。地图不接入第三方访问统计。[GitHub Pages 会出于安全目的记录访问者的 IP 地址](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)。分享链接前请留意其中的阅读位置和章回线索。
 
@@ -140,7 +142,7 @@ iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-i
 
 ## 地图资料与纠错
 
-[公开章名核到第 1798 章](docs/chapters.md)。第 1707 章起仅用可确认的开头、标题和独立资料。读到同名城、旧称或记不清的卫所，可以先搜章号看[这段话说的是哪里](docs/atlas-150.md)。古湖岸、势力范围和行军路线含推测。
+[公开章名核到第 1800 章](docs/chapters.md)。第 1707 章起仅用可确认的开头、标题和独立资料。读到同名城、旧称或记不清的卫所，可以先搜章号看[这段话说的是哪里](docs/atlas-150.md)。古湖岸、势力范围和行军路线含推测。
 
 [章节和站次](docs/chapters.md) · [山川与岛屿](docs/landmarks.md) · [沿河看下游](docs/downstream.md) · [历史版本](https://github.com/Ekko82/aztec-immortal-map/releases)
 

@@ -33,7 +33,7 @@ function exactName(t,q){
 }
 const termChip=(t,n)=>t?chip(n>0?readingName(t.id,n,t.name):t.name,'data-figure="'+t.id+'"'):'';
 function termRow(t,n){
- return row('data-figure="'+t.id+'"','book',n>0?readingName(t.id,n,t.name):t.name,[t.type,t.region,t.tabs?'切换标注':'查方位'].filter(Boolean).join(' · '),'gold','termRow');
+ return row('data-figure="'+t.id+'"','book',n>0?readingName(t.id,n,t.name):t.name,[t.type,t.region,t.unlocated?'仅有文字':t.tabs?'切换标注':'查方位'].filter(Boolean).join(' · '),'gold','termRow');
 }
 function termGuide(id){
  const t=gazetteer.get(id);if(!t)return;
@@ -56,12 +56,13 @@ function mentionChapters(key){
  return '<details class="mentionList"><summary>查提及章节 · '+chapters.length+' 个章号</summary><p>按名称与别名查得，含谈话、计划与回忆。重号合看，同名仍可能有歧义。</p><div>'+list+'</div></details>';
 }
 function termPlaces(t){
+ if(t.unlocated)return '';
  if(t.labels)return '<div class="termPairs">'+t.anchors.map(i=>{
   const a=P[i].t,b=t.labels[i];
   return '<button data-spot="'+i+'"><span>'+esc(a)+'</span>'+(b!==a?'<b>'+esc(b)+'</b>':'')+'</button>';
  }).join('')+'</div>';
  return '<div class="wrap figPlaces">'+spotChips(t.anchors)+
-  D.landmarks.filter(l=>l.story===t.name).map(l=>chip('看河道 · '+l.name,'data-landmark="'+l.id+'"')).join('')+'</div>';
+  D.landmarks.filter(l=>l.story===t.name).map(l=>chip((l.waterway==='lake'?'看湖面 · ':'看河道 · ')+l.name,'data-landmark="'+l.id+'"')).join('')+'</div>';
 }
 function termArticle(f){
  const t=f.term;
@@ -73,14 +74,14 @@ function termArticle(f){
    '<p>'+esc(t.note)+'</p>'+
    (t.chapters?'<div class="chapters">'+icon('book')+' <span>第 '+chapterLinks(t.chapters)+' 章</span></div>':'')+
    (t.related?'<section class="guideRelated"><h3>对照阅读</h3><div class="wrap figPlaces">'+t.related.map(id=>termChip(gazetteer.get(id))).join('')+'</div></section>':'')+
-   '<aside class="basisNote">'+(f.points.length?(t.labels?'金圈标出相关城镇或地标，邦名借它们辨认方位。图上未划定边界。':'金圈只标附近或相关的地点。“'+esc(t.name)+'”的具体位置或范围未单独落点。'):'当前图层未显示可用的参照地。')+'</aside>'+
+   '<aside class="basisNote">'+(f.points.length?(t.labels?'金圈标出用来辨认方位的地点。切换名称不移动标记，也不划定边界。':'金圈只标附近或相关的地点。“'+esc(t.name)+'”的具体位置或范围未单独落点。'):t.unlocated?'没有足够依据确定位置。保留当前地图视角，图上不另画标记。':'当前图层未显示可用的参照地。')+'</aside>'+
    termPlaces(t)+
    (t.aliases?'<p class="small">也可搜　'+esc(t.aliases)+'</p>':'')+
    horseLink(t.name)+mentionChapters(t.id)+restoreTrip()+'</article>';
 }
 const restoreTrip=()=>rid>=0?'<div class="wrap fieldActions">'+action('resume','route','继续行程','soft')+'</div>':'';
 let termScope='全部';
-const termScopes=[['全部',/.*/],['聚落与港口',/城|镇|村|寨|村落|聚落|港|营|聚居|据点|卫所|军堡|驻地|关隘|口岸/],['山川岛屿',/河|江|山|水|湖|海|洋|岛|湾|川|矿|平原|谷|地貌|地峡|地形|盆地|高原|沿岸/],['政区与部族',/部|族|国|县|盟|军政|政权|政区|王朝|文明|人群|邦|民族|氏/]];
+const termScopes=[['全部',/.*/],['聚落与港口',/城|镇|村|寨|村落|聚落|港|营|聚居|据点|卫所|军堡|驻地|关隘|口岸/],['山川岛屿',/河|江|山|水|湖|海|洋|岛|湾|川|矿|平原|谷|地貌|地峡|地形|盆地|高原|沿岸/],['政区与部族',/部|族|国|县|盟|军政|政权|政区|王朝|文明|人群|邦|民族|氏/],['仅有文字',/地望待考/]];
 function termCatalog(){
  const pattern=termScopes.find(([n])=>n===termScope)[1];
  const terms=D.gazetteer.filter(t=>pattern.test(t.type));
@@ -89,7 +90,7 @@ function termCatalog(){
   if(!groups.has(t.region))groups.set(t.region,[]);
   groups.get(t.region).push(t);
  }
- return head('书中地名',terms.length+' 条 · 依附近地点辨认方位')+
+ return head('书中地名',terms.length+(termScope==='仅有文字'?' 条 · 尚无可靠位置':' 条 · 按地点和章节查找'))+
   '<div class="filters">'+termScopes.map(([t])=>chip(t,'data-lex="'+t+'"',termScope===t)).join('')+'</div>'+
   '<div class="list">'+row('data-open="catalog"','pin','有地图标记的地点',P.length+' 处 · 查城镇、山川与航路','teal')+'</div>'+
   '<div class="inset termCatalog">'+[...groups].sort((a,b)=>a[0].localeCompare(b[0],'zh-CN')).map(([r,ts])=>'<details><summary>'+esc(r)+' <span>'+ts.length+'</span></summary><div class="wrap">'+ts.map(t=>termChip(t)).join('')+'</div></details>').join('')+'</div>';
@@ -127,7 +128,9 @@ function horseLink(name){
 function horseGuide(id){
  if(id!=='horses'&&!/^horses-[1-6]$/.test(id))return;
  const step=id==='horses'?-1:Number(id.slice(-1))-1;
- const points=step<0?[219,478,239,479,238]:horseScenes[step][3];
+ // Nurgan and the Manjing reference reach are less than two pixels apart
+ // at overview scale. The first scene identifies both at a closer zoom.
+ const points=step<0?[478,239,479,669,668,238]:horseScenes[step][3];
  return {id,step,points,horse:true,title:step<0?'祖瓦罗买马':horseScenes[step][0]};
 }
 function horseArticle(f){
@@ -136,9 +139,10 @@ function horseArticle(f){
  const header='<div class="guideHeader chapterHead">'+head(f.title,k<0?'第 1461–1569 章 · 六段对读':'祖瓦罗买马 · '+(k+1)+' / '+horseScenes.length)+
    '<div class="figDetail"><div class="figNav"><button data-figure="horses">'+icon('book')+'六段全览</button><button data-fitfig="1">'+icon('target')+'定位</button>'+
    hop(k-1,'left','上一段')+hop(k+1,'right','下一段')+'</div></div></div>';
- const intro=k<0?'<p>议过的牧地在哈尔滨方向，实际接洽在黑河一带。金圈标出参照地，山间路线不明的地方不连线。</p>':
+ const intro=k<0?'<p>最初议过哈尔滨方向的牧地，后来沿恨古河西行，在黑河一带接洽。河段只用来辨方位。山路未详，途中没有连线。</p>':
    '<p>'+esc(part[2])+'</p><div class="chapters">'+icon('book')+'<span>第 '+chapterLinks(part[1])+' 章</span></div>'+
-   '<div class="wrap figPlaces">'+spotChips(f.points)+part[4].map(name=>termChip(byName.get(name))).join('')+'</div>';
+   '<div class="wrap figPlaces">'+spotChips(f.points)+'</div>'+
+   '<section class="guideRelated"><h3>书中地名与方位</h3><div class="wrap figPlaces">'+part[4].map(name=>termChip(byName.get(name))).join('')+'</div></section>';
  const steps=horseScenes.map(([t,n],j)=>'<button data-figure="horses-'+(j+1)+'" aria-pressed="'+(k===j)+'"><span>'+(j+1)+'</span><b>'+esc(t)+'</b><small>'+n+'</small></button>').join('');
  return header+'<article class="fieldDetail figDetail lexicon">'+intro+'<div class="readingSteps">'+steps+'</div>'+
     (rid===-1?'<div class="wrap">'+chip('接着读 · 朝贡开原','data-route="2"')+'</div>':restoreTrip())+'</article>';
@@ -167,4 +171,18 @@ function chapterParts(n,selectedPart=-1){
  const choices=entries.map(([title],k)=>'<button data-figure="chapter-'+n+'-'+(k+1)+'" aria-pressed="'+(selectedPart===k)+'">'+
    '<span>'+(k?'后篇':'前篇')+'</span><b>'+esc(title)+'</b>'+icon('right')+'</button>').join('');
  return '<div class="chapterParts" role="group" aria-label="分篇查看本章">'+choices+'</div>';
+}
+
+// The quick reader and the complete map share the same phrase matching.
+// Keep the ordinary search index on its fast path until this is needed.
+let pasteRows;
+function pastedNames(text,allowed){
+ if(!pasteRows)pasteRows=[...P,...D.gazetteer,...D.landmarks].map(o=>({
+  primary:normalize(o.t||o.name),aliases:(o.aliases||'').split(/\s+/).filter(Boolean).map(normalize),o
+ }));
+ const rows=allowed?pasteRows.filter(({o})=>allowed.has(o)):pasteRows;
+ return wordsInside(text,rows).map(r=>r.o);
+}
+function phraseRows(rows,n=-1){
+ return rows.map(o=>o.t?(n>0?readingRow(o,n):spotRow(o)):o.anchors?termRow(o,n):landmarkRow(o)).join('');
 }

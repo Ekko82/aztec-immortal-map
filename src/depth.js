@@ -282,7 +282,9 @@ function readingAt(point,v){
   for(const [rows] of lastData.rivers)if(rows)for(const key in rows){
    const w=riverWidth(v.z,key);if(!w)continue;
    c.lineWidth=(w+tolerance)/v.k;
-   const {p,channel}=rows[key];
+   const {p,channel,runoff}=rows[key];
+    if(L.runoff&&runoff&&c.isPointInStroke(runoff.p,x,-y))
+     return ['尤卡坦洼地 · 推测汇流线','虚线按地势推算。是否有明水、何时有水尚不确定，不能据此判断河深。'];
    if(!c.isPointInStroke(p,x,-y)&&!(channel&&!L.waters&&c.isPointInStroke(channel.p,x,-y)))continue;
    if(+key===3004)return ['辽河故道 · 弘治时流向示意','辽河向南汇入今大辽河一带，向海州卫西南入海。河槽与海岸均有变迁，图上接点为概略位置。'];
    if(+key===1104&&x>121&&x<123&&point[1]>40&&point[1]<42)

@@ -23,7 +23,7 @@ function landmarkHTML(){
  if(reach){
   const next=landmarks.get(reach.into);
   return head(f.name+'的下游',f.en)+
-   '<article class="fieldDetail reachDetail"><div class="reachTitle"><span>'+icon('waves')+'</span><b>'+esc(reach.end)+'</b>'+
+   '<article class="fieldDetail reachDetail"><div class="reachTitle"><span>'+icon('waves')+'</span><b>'+esc(reach.end).split(' · ').map(s=>'<span>'+s+'</span>').join(' · ')+'</b>'+
    '<small>图上约 '+(reach.km<1?Math.round(reach.km*100)*10+' 米':Math.round(reach.km)+' 公里')+'</small></div>'+
    '<div class="wrap fieldActions">'+action('reachStart','target','标注处')+action('reachFit','map','全段')+action('reachEnd','pin','终点')+'</div>'+
    '<p>'+esc(reach.note)+'</p><div class="wrap fieldActions">'+

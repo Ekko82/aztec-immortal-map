@@ -29,7 +29,7 @@ def check_chapters(p, web):
     # These anchor visits must survive additional places or clues in a chapter.
     for n, route, stops in [(835, 27, range(22,30)), (1439, 28, [1,9,10,11]),
                             (1132, 28, [0,1,3]), (1791, None, []), (1792, None, []), (1793, None, []), (1794, None, []), (1795, None, []), (1796, None, []),
-                            (1797, None, []), (1798, None, [])]:
+                            (1797, None, []), (1798, None, []), (1799, None, []), (1800, None, [])]:
         chapter(p, n, web)
         found = p.locator('.chapterStops [data-visit]').evaluate_all('xs=>xs.map(x=>x.dataset.visit)')
         assert all(f'{route},{i}' in found for i in stops), (n, found)
@@ -47,7 +47,7 @@ def check_chapters(p, web):
             assert progress(tap(p, '.chapterStops [data-visit="28,11"]')) == (28,11,307)
         elif n == 1132:
             assert p.locator('#drawer .inset h2').count() >= 2
-        elif n in (1795,1796,1797):
+        elif n in (1795,1796,1797,1799,1800):
             if n in (1795,1796):
                 assert '暂不落点' in p.locator('#drawer').inner_text()
             assert not p.locator('#drawer [data-spot], #drawer [data-chapter-map]').count()
@@ -226,7 +226,7 @@ def run():
                 check_chapters(p, web)
                 check_visits(p)
                 check_legacy(p, 1790)
-                check_legacy(p, STORY['version'] - 1)
+                check_legacy(p, 1798)  # Last published reader with the same station numbering.
                 ctx.close()
                 print('PASS', STORY['version'], 'web' if web else 'offline', 'chapters, visits and legacy save')
         finally:

@@ -31,6 +31,8 @@ function switchWaterEra(value){
  invalidate();
 }
 function waterLink(params,area){
+ L.runoff=params.get('runoff')==='1'&&params.get('rivers')!=='0';
+ if(L.runoff)L.streams=true;
  const year=params.get('era');
  if(!year&&area!=='huanghuai'&&nearHuang(screenCamera())){
   L.modern=L.breach=false;L.canal=L.streams=true;
@@ -42,6 +44,7 @@ function waterLink(params,area){
  }
 }
 function eraLink(q){
+ if(L.runoff&&L.streams)q.set('runoff','1');
  if(!nearHuang(screenCamera()))return;
  q.set('era',waterEra());
  if(!L.canal)q.set('canal','0');
@@ -218,8 +221,8 @@ const huangViews={
  canal:['运河与漕运',117.6,34.6,7.23,'大运河 京杭大运河 会通河 里运河 南旺 沛县 济宁 徐州 宿迁 扬州 高邮 宝应 漕船'],
  guazhou:['瓜洲口与扬州',119.43,32.34,9.35,'瓜洲 瓜洲坝 瓜州坝'],
  huai:['清口与淮安',119.06,33.6,9.66,'淮河口 淮河下游 淮安府 清江浦口 山阳湾 安东 涟水 泗州 盱眙 洪泽湖'],
- mouth:['云梯关古河口',119.81,34.13,8.37,'古黄河口 黄海 盐城 响水 黄河古河口 苏北海岸'],
- today:['今日黄河口',118.98,37.74,8.38,'现代黄河口 东营 利津 山东黄河口 铜瓦厢']
+ mouth:['云梯关古河口',119.81,34.13,8.37,'古黄河口 黄海 盐城 响水 黄河古河口 苏北海岸 明朝黄河入海口 明代黄河入海口 大明黄河入海口 弘治黄河口 黄淮入海口 淮河入海口 黄河与淮河入海口'],
+ today:['今日黄河口',118.98,37.74,8.38,'现代黄河口 东营 利津 山东黄河口 山东黄河入海口 今天的黄河入海口 当今黄河入海口 铜瓦厢']
 };
 let huangTopic='';
 function huangResults(q){

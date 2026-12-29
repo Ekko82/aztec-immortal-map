@@ -4,11 +4,18 @@
 
 这是书友为挥剑斩云梦的小说[《阿兹特克的永生者》](https://www.webnovel.com/book/17872379708599604)整理的非官方导读地图，含剧情线索。章号按正文标题整理。书中的到访顺序、现代地名和按地形推绘的路线分别标注，方便读者判断一处地点有多少依据。推定位置、势力范围、历史水面与河道都只供阅读，不能用于导航、划界或判断通航安全。
 
-地点和章号经本地读本、[起点国际中文书目](https://www.webnovel.com/book/17872379708599604)、[小说阅读网公开书目](https://www.readnovel.com/bookquery/qbxawzyckgrh)等交叉核对。公开题头到第 1798 章。第 1707–1760 章的可用开篇与第 1761 章后的标题线索有别。个人读本与正文不随项目发布。详见[地名考订、重号与缺篇说明](docs/atlas-150.md)和[章节与行程](docs/chapters.md)。
+地点和章号经本地读本、[起点国际中文书目](https://www.webnovel.com/book/17872379708599604)、[小说阅读网公开书目](https://www.readnovel.com/bookquery/qbxawzyckgrh)等交叉核对。公开题头到第 1800 章（目录第 1802 项）。第 1707–1760 章的可用开篇与第 1761 章后的标题线索有别。个人读本与正文不随项目发布。详见[地名考订、重号与缺篇说明](docs/atlas-150.md)和[章节与行程](docs/chapters.md)。
 
 - **小说图集**　参考挥剑斩云梦 [2022 年 12 月 18 日的地图整理帖](https://www.bilibili.com/opus/740823477262483473)中各城、航路、冲滩处与营地的相对位置。17 幅对读页使用本项目地理资料独立绘制。未打包、转载原图或将原图纳入本项目许可。[各图对应关系和推定范围](docs/author.md)
 - **黄河、淮河与漕运**　依据[《明史》卷八十三](https://zh.wikisource.org/zh-hans/明史/卷83)、[卷八十五](https://zh.wikisource.org/zh-hans/明史/卷85)、[卷八十七](https://zh.wikisource.org/zh-hans/明史/卷87)以及地方水利资料、海岸变化研究推绘。历史层选画部分支流，未使用现代三角洲外缘反推明代岸线。[逐段史料和画法](docs/huanghuai.md)
 - **北美地形题名**　[科罗拉多高原](https://www.nps.gov/articles/the-colorado-plateau.htm)、[落基山脉东缘](https://ngmdb.usgs.gov/docs/pamphlets/2407_t.pdf#page=4)、[大平原](https://pubs.usgs.gov/pp/1794/b/pp1794b.pdf)和[墨西哥湾沿岸平原](https://store.usgs.gov/assets/MOD/StoreFiles/Ecoregion/207232_la_front.pdf#page=1)用于辨认区域。题字位置不能代表边界。
+
+### 读者版 1.5.2 增补资料
+
+- **河谷与卫印**　[按章节看卫所和河流](docs/atlas-152.md)。第 1552 章为三处卫所相对方位的小说依据，第 1697 章另核朝贡时使用的名义。[《全辽志》卷六](https://www.shidianguji.com/book/NGJ89241199902014745126/chapter/1lmxc0tjvke97)著录土鲁亭山卫与朵儿必河卫，[《中国海洋战略研究文集》](https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web2476/site/attach/0/%E4%B8%AD%E5%9B%BD%E6%B5%B7%E6%B4%8B%E6%88%98%E7%95%A5%E7%A0%94%E7%A9%B6%E6%96%87%E9%9B%86.pdf#page=49)将满泾卫系于章滚河口。以现代河段辨方向，两处山寨地址未定。今河名另核[布列亚河](https://old.bigenc.ru/geography/text/1889262)和[布列亚水库](https://voda.gov.ru/reservoirs/7064/)。北方四段追踪采用下列 SWORD v17c。
+- **兴凯湖与小兴凯湖**　两湖、湖岗和达布库湖别名参考[《黑龙江省志》总述](https://www.hljszw.org.cn/pdf/20240110/%E6%80%BB%E8%BF%B0.pdf#page=41)和[密山市资料](https://www.hljms.gov.cn/mss/c100524/202502/c06_325190.shtml)。湖面取自 ESA WorldCover 2021 v200，经筛选、分盆和简化。岸线随水位变化，湖岗上有人工水道，两湖分开设色不能解释成水文隔绝。
+- **乌苏马辛塔河**　[佩滕流域](https://portal.segeplan.gob.gt/segeplan/wp-content/uploads/2022/05/PDI-Peten-2032-Diagnostico.pdf#page=33)和[墨西哥下游](https://www.imta.gob.mx/potamologia/images/stories/pdf/RioscostaToledo-INE.pdf#page=29)用于核对主支流。依 [ESA WorldCover 2021 v200](https://doi.org/10.5281/zenodo.7254221) 和 [2020 v100](https://doi.org/10.5281/zenodo.5571936) 的现代明水范围补绘峡谷缺段。这两期分类使用不同算法，仅用于判读水面。原细节河网仍按下列 HydroSHEDS v2.0 署名。[节点、长度和抽样](docs/downstream.md)
+- **地名及地形**　[荣市](https://www.geonames.org/1562798/)与[弗雷斯科](https://www.geonames.org/2288869/)用 GeoNames 协助辨认第 1222 章的纬度对照与第 1578 章的象牙海岸。另查[三十三间堂](https://www.sanjusangendo.jp/precincts/mainhall/)与[格拉纳达的香桃木院](https://www.alhambra-patronato.es/patio-de-los-arrayanes)。近景高程沿用下列 Copernicus DEM 来源，北美南港及西非概览岸线按细版海岸校正。[网格间距](docs/accuracy.md)
 
 ### 读者版 1.5.1 增补资料
 
@@ -88,6 +95,8 @@
 
 Lehner, B., Roth, A., Huber, M., Anand, M., Thieme, M. (2022). [A sharper look at the world’s rivers and catchments](https://doi.org/10.1029/2022EO220167). *Eos*, 103.
 
+**尤卡坦内陆**　这一带的地形汇流线有些止于内陆洼地。[INEGI 的霍佩尔琴市资料，第 3 页](https://www.inegi.org.mx/contenidos/app/mexicocifras/datos_geograficos/04/04006.pdf#page=3)记载了封闭流域和间歇水道 Holucum。对图中连通支系按 HydroSHEDS v2.0 的下游编号逐段核对，另查 EC JRC/Google 的水面出现频率和 ESA WorldCover 2021 的水体类别。未能证实常年有水的 42 个支系可在「尤卡坦洼地 · 推测汇流线」中查看。[筛选方法与局限](docs/downstream.md#尤卡坦内陆的短线去了哪里)
+
 **亚洲及欧洲、南美局部**　地图选取 2026 年 11 月 1 日发布的 [SWOT River Database（SWORD）v17c](https://doi.org/10.5281/zenodo.23870877) 的亚洲河段、塔霍河下游与奥里诺科河三角洲部分河道，按水路连接关系与显示层级筛选、裁切、简化并量化坐标。180° 经线两侧的河段按 SWORD 的上下游关系衔接。对应图层为 `as_sword_reaches_hb{34,35,41,42,43}_v17c`、`eu_sword_reaches_hb23_v17c` 和 `sa_sword_reaches_hb61_v17c`，数据按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。依据[项目建议](https://github.com/SWORD-Global/SWORD#citation)，数据和方法分别引自以下资料。
 
 - James H. Gearon、Elizabeth H. Altenau、Tamlin M. Pavelsky、Michael T. Durand、Niek Collot d’Escury、Xiao Yang、Pierre-Olivier Malaterre、Renato P. d. M. Frasson 与 Liam Bendezu（2026），[SWOT River Database (SWORD), v17c](https://doi.org/10.5281/zenodo.23870877)，Zenodo。
@@ -114,9 +123,9 @@ Lehner, B., Roth, A., Huber, M., Anand, M., Thieme, M. (2022). [A sharper look a
 >
 > produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 
-[ESA WorldCover 2021 v200](https://esa-worldcover.org/en/data-access)，[Zanaga 等（2022）](https://doi.org/10.5281/zenodo.7254221)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。对部分林地、裸地、常年冰雪及现代水面进行了分类提取、简化和重新设色。地表反映现代状况，不含季节积雪、海冰或小说时代的冰川复原。
+[ESA WorldCover](https://esa-worldcover.org/en/data-access)，Zanaga 等的 [2020 v100](https://doi.org/10.5281/zenodo.5571936) 和 [2021 v200](https://doi.org/10.5281/zenodo.7254221)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。对部分林地、裸地、常年冰雪及现代水面进行了分类提取、简化和重新设色。地表反映现代状况，不含季节积雪、海冰或小说时代的冰川复原。
 
-> © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
+> © ESA WorldCover project / Contains modified Copernicus Sentinel data (2020/2021) processed by ESA WorldCover consortium.
 
 新增近景的原始高程来自 [Copernicus DEM 公共存档](https://registry.opendata.aws/copernicus-dem/)。[网格清单](data/terrain-detail.json)逐块记录源产品，地图上的采样间距与源数据间距见[精度说明](docs/accuracy.md#地形与水深)。点击陆地得到的数字是现代地表估值，可能含树冠与建筑。
 

@@ -53,7 +53,8 @@ def river_regions():
     # Include the headlands that frame the additional coastal reference cards.
     cells = {(i*S, j*S) for i in range(84,99) for j in range(17,28)}
     for x, y in ((-74.35,-45.48), (-15.5,13.5), (-43,71.42), (-61,72.1),
-                 (-168.8,68), (-164.2,65.3), (-170.4,63.5), (130.1,49)):
+                 (-168.8,68), (-164.2,65.3), (-170.4,63.5), (130.1,49),
+                 (105.69232,18.67337), (-5.56938,5.08226)):
         i, j = math.floor(x/S), math.floor(y/S)
         cells.update(((i+a)*S,(j+b)*S) for a in (-1,0,1) for b in (-1,0,1))
     return cells

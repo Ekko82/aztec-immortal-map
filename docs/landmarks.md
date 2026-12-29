@@ -1,8 +1,8 @@
 # 山川与岛屿
 
-在地图菜单打开「山川与岛屿」，也可以搜索中文、当地拼法或别名。每张卡都列出依据。图层开关可以同时隐去这些参照名，668 处地点与区域仍由各自的图层控制。
+在地图菜单打开「山川与岛屿」，也可以搜索中文、当地拼法或别名。每张卡都列出依据。图层开关可以同时隐去这些参照名，674 处地点与区域仍由各自的图层控制。
 
-**167 条地理参照**分布在沿途山川、岛屿和水道。前 118 条包括中美洲、北美西岸、五大湖及加勒比等地。1.5 又加了 42 条东亚水系与湖泊、5 条欧洲、非洲和南美水系。1.5.1 增加[吴淞江](https://ekko82.github.io/aztec-immortal-map/#landmark=wusong&downstream=1)和[黄浦江](https://ekko82.github.io/aztec-immortal-map/#landmark=huangpu-lower&downstream=1)，可以在交汇处接着往下游看。可按中英文名或别名搜索，点卡片查看资料和附近的小说地点。船队不一定到过这些地方。[逐条记录和出处](../data/landmarks.json) · [怎样分辨地点与方位](atlas-150.md)
+**172 条地理参照**分布在沿途山川、岛屿和水道。前 118 条包括中美洲、北美西岸、五大湖及加勒比等地。1.5 又加了 42 条东亚水系与湖泊、5 条欧洲、非洲和南美水系。1.5.1 增加[吴淞江](https://ekko82.github.io/aztec-immortal-map/#landmark=wusong&downstream=1)和[黄浦江](https://ekko82.github.io/aztec-immortal-map/#landmark=huangpu-lower&downstream=1)，可以在交汇处接着往下游看。1.5.2 增加[布列亚河、谢列姆贾河、结雅河](downstream.md)和[大小兴凯湖](atlas-152.md)，另把阿姆贡河的主标移到适合看下游的位置。可按中英文名或别名搜索，点卡片查看资料和附近的小说地点。船队不一定到过这些地方。[逐条记录和出处](../data/landmarks.json) · [怎样分辨地点与方位](atlas-150.md)
 
 ## 从河口和湖岸辨路
 
@@ -32,7 +32,7 @@
 
 ## 中美洲河名校核
 
-这 20 个现代河名独立于小说图层。其中 12 条可以[沿河查看下游](downstream.md)。中文采用常用译名或按当地语音转写，检索以当地名为准。注记锚点取自已打包河线的内部顶点，不能当作发源点、河口、测站坐标或十五世纪河道复原。筛选日期为 2026 年 12 月 27 日。
+这 20 个现代河名独立于小说图层。其中 13 条可以[沿河查看下游](downstream.md)。中文采用常用译名或按当地语音转写，检索以当地名为准。注记锚点取自已打包河线的内部顶点，不能当作发源点、河口、测站坐标或十五世纪河道复原。筛选日期为 2026 年 12 月 27 日。
 
 ### 资料与选点
 
@@ -46,7 +46,7 @@
 
 | 地图名及依据 | 经度、纬度 | 折线与顶点 | 实地对应及选择理由 |
 | --- | --- | --- | --- |
-| [乌苏马辛塔河 · Río Usumacinta](https://sigagis.conagua.gob.mx/gas1/Edos_Acuiferos_18/chiapas/DR_0701.pdf#page=8) | -91.1204，16.9999 | `-95_15_3.152/58` | 危墨界河段，与 Natural Earth 的 Usumacinta 第 1417 条线、第 201 个顶点约差 370 米。1∶1000 万概览线只核主河身份。 |
+| [乌苏马辛塔河 · Río Usumacinta](https://sigagis.conagua.gob.mx/gas1/Edos_Acuiferos_18/chiapas/DR_0701.pdf#page=8) | -91.1204，16.9999 | `-95_15_3.152/88` | 危墨界河段，与 Natural Earth 的 Usumacinta 第 1417 条线、第 201 个顶点约差 370 米。1∶1000 万概览线只核主河身份。 |
 | [圣佩德罗河 · Río San Pedro](https://portal.segeplan.gob.gt/segeplan/wp-content/uploads/2022/05/PDI-Peten-2032-Diagnostico.pdf#page=33) | -90.8043，17.2404 | `-95_15_3.145/132` | 自 [GN 3803285](https://www.geonames.org/3803285/) 所在河段向东追至危地马拉境内，参照 [CONAP 的 Paso Caballos 河岸说明](https://conap.gob.gt/wp-content/uploads/2026/03/Guia-viaje-por-areas-protegidas-2025.pdf#page=42)。与坎德拉里亚上游的近似地名分开。 |
 | [坎德拉里亚河 · Río Candelaria](https://seproci.campeche.gob.mx/rio-candelaria/) | -90.9682，18.1062 | `-95_15_3.48/44` | 沿 [GN 3531660](https://www.geonames.org/3531660/) 入潟湖河段追到坎佩切境内，选择卡里贝河汇入后的干流。 |
 | [阿苏尔河 · Río Azul](https://conap.gob.gt/wp-content/uploads/2019/08/PM-PN-Mirador-Rio-Azul-y-BP-Naachtun-Dos-Lagunas.pdf#page=21) | -89.3751，17.6582 | `-90_15_3.32/74` | 靠近 [GN 3599608](https://www.geonames.org/3599608/)，最近顶点约 83 米。CONAP 说明河道季节性间断，保留水潭提示。 |
@@ -99,7 +99,7 @@
 
 - 从当前打包河网逐点核对，共 20 条，均有唯一的河段内点匹配，均未进入任一新旧湖面填色环。最小显示级别不低于对应河线的起始级别。与 1.2 版巡查时的 419 个地点和 51 条区域名比较，无同名或同点。与最近剧情点的最短间距约 9.2 公里，位于克伦达罗河与锡纳佩夸罗之间。
 - 夸乌蒂特兰河、特拉尔内潘特拉河以现代河名标示上游。现代对照模式用河网，古湖模式用对应的来水箭头。两者都关闭时，这两个河名也会隐去。现代水库、河渠和人工排水体系不能据此推回小说年代。
-- [墨西哥 CONAGUA](https://sigagis.conagua.gob.mx/gas1/Edos_Acuiferos_18/chiapas/DR_0701.pdf#page=8) 和 [危地马拉 SEGEPLAN](https://portal.segeplan.gob.gt/segeplan/wp-content/uploads/2022/05/PDI-Peten-2032-Diagnostico.pdf#page=33) 说明乌苏马辛塔河由萨利纳斯与拉帕西翁两河汇成，圣佩德罗在墨西哥境内汇入乌苏马辛塔。部分打包折线的顶点排列顺序与这一实际流向不同。因此只按河线位置排字，不能用点列次序确定流向、航向或通航性。
+- [墨西哥 CONAGUA](https://sigagis.conagua.gob.mx/gas1/Edos_Acuiferos_18/chiapas/DR_0701.pdf#page=8) 和 [危地马拉 SEGEPLAN](https://portal.segeplan.gob.gt/segeplan/wp-content/uploads/2022/05/PDI-Peten-2032-Diagnostico.pdf#page=33) 说明乌苏马辛塔河由萨利纳斯与拉帕西翁两河汇成，圣佩德罗在墨西哥境内汇入乌苏马辛塔。旧版河线在这里指向了错误的流域。1.5.2 用现代水面核对峡谷和干流方向，保留圣佩德罗河的原汇口。[查看修订后的下游](https://ekko82.github.io/aztec-immortal-map/#landmark=rio-usumacinta&downstream=1)。
 
 ## 哈迪港以北的现代地貌
 

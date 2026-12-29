@@ -229,7 +229,7 @@ async function packForTravel(parts){
     const b=await getGroup(name),pieces=[];
     let off=0;
     for(const [key,n] of groupIndex[name]){
-     pieces.push('<script type="application/octet-stream" id="'+key+'">',
+     pieces.push('<script type="text/x-map" id="'+key+'">',
       encodeBlock(b.subarray(off,off+n)),'</scr'+'ipt>\n');
      off+=n;
     }

@@ -157,13 +157,13 @@ function districtWords(v,place,label){
    if(py>top&&py<v.h-42)loose.push([px,py]);
   }
   if(f.id==='feather'||f.id==='deer')tag.str=f.title;
-  place({...tag,leader:[x,y]},()=>loose,tag.theme==='peoples'?12:18,10);
+  place({...tag,fieldAnchor:[x,y]},()=>loose,tag.theme==='peoples'?12:18,10);
  }
 }
 function drawFieldLeaders(c,words){
  for(const t of words){
-  if(!t.leader)continue;
-  const [x,y]=t.leader;
+  if(!t.fieldAnchor)continue;
+  const [x,y]=t.fieldAnchor;
   line(c,x,y,t.a,t.b,'#ffffffdf',3.25);line(c,x,y,t.a,t.b,t.color,1.15);
   circ(c,x,y,2.5,t.color,'white',1.2);
  }

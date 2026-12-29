@@ -2,6 +2,11 @@
 function switchLayer(k){
  if(!(k in layerDefaults)||k==='base')return;
  L[k]=!L[k];
+ if(k==='streams'&&!L.streams)L.runoff=false;
+ if(k==='runoff'&&L.runoff){
+  L.streams=true;
+  toast(cam.z<7.84?'放大至 8 级以上可见尤卡坦部分洼地的推测汇流线。':'蓝绿虚线表示地势推算的汇流方向，未证实常年有水。',3500);
+ }
  if(L[k]&&k==='county')L.grades=false;
  if(L[k]&&k==='grades')L.county=false;
  if(k==='contours'&&L[k]&&cam.z<8.65)toast('放大至 8.7 级以上，可查看有高程覆盖的地区。');

@@ -31,7 +31,7 @@ def ready(page,timeout=60000):
 def blocks(path):
     # The web index refers to mesh and river keys by their ordinal in two
     # arrays. Exercise the real JS expansion and match every portable block.
-    tag=re.compile(rb'<script type="application/octet-stream" id="([^"]+)">([^<]+)</script>')
+    tag=re.compile(rb'<script type="text/x-map" id="([^"]+)">([^<]+)</script>')
     result={}
     with path.open('rb') as src:
         for line in src:

@@ -9,7 +9,7 @@ function indexLocation(row,key,i){
  const fragment=site?'place='+(i+1):term?'figure='+row.id:'landmark='+row.id;
  const kind={water:'水系',land:'陆地',mountain:'山脉',ice:'冰川'}[row.type];
  const record={key,i,fragment,name,ref,chapter:row.n||row.chapters,
-  type:row.basis||kind||row.type,area:row.group,term,
+  type:row.basis||kind||row.type,area:row.group,term,unlocated:row.unlocated,
   primary:normalize(name),secondary:normalize(ref),
   aliases:row.aliases.split(/\s+/).filter(Boolean).map(normalize)};
  places.push(record);
@@ -19,7 +19,9 @@ function indexLocation(row,key,i){
  }
  if(site||term){
   const hits=directory.mentions[site?i:i+directory.P.length];
-  for(const [a,b=a] of spans(hits))for(let n=a;n<=b;n++){
+  // Use the same union as the full map. Chapter references also cover
+  // plans and contextual places with no literal name match.
+  for(const [a,b=a] of [...spans(record.chapter),...spans(hits)])for(let n=a;n<=b;n++){
    if(!chapterRows.has(n))chapterRows.set(n,new Set());
    chapterRows.get(n).add(record);
   }
@@ -32,7 +34,7 @@ function single(k,title,subtitle,action){
  return b;
 }
 function renderDetail(r){
- const note=r.text||briefs?.[r.key]?.[r.i]?.info||briefs?.[r.key]?.[r.i]?.note;
+ const note=briefs?.partFocus[r.piece]?.[1]||r.text||briefs?.[r.key]?.[r.i]?.info||briefs?.[r.key]?.[r.i]?.note;
  el('[data-name]').textContent=r.name;
  el('[data-kind]').textContent=[r.type,r.area].filter(Boolean).join(' · ');
  el('[data-ref]').textContent=r.ref;
@@ -42,13 +44,21 @@ function renderDetail(r){
 const horseReading={name:'祖瓦罗买马',fragment:'figure=horses',type:'六段对读',chapter:'1461–1569',
    ref:'满泾卫 · 哈儿蛮卫 · 福余卫 · 黑河',
    text:'先听说满泾卫的印信，后来才遇到哈儿蛮卫的阿力。去福余卫找牧群是提议，真正接洽的是黑河边的河边部。'};
-function chapterScene(n){
+function chapterScene(n,compare){
+ const scenes=briefs?.scenes[n];
+ if(scenes){
+  const i=Number(/^scene(\d+)$/.exec(compare)?.[1])-1;
+  const [name,text]=scenes[i]||scenes[0];
+  const fragment='figure=chapter-'+n+(scenes[i]&&i?'&compare=scene'+(i+1):'');
+  return {fragment,name,text,type:'第 '+n+' 章 · 分场对读',ref:'地图中可切换 '+scenes.length+' 个场景'};
+ }
  if(!briefs||!n||directory.parts[n])return;
  const found=briefs.clues.filter(([a,b])=>a<=n&&n<=b);
- // Only offer a map link if a checked clue has a reference point.
- if(!found.some(c=>c[4].length))return;
+ if(!found.length)return;
+ // A title or an unlocated mention is still readable during loading.
+ const mapped=found.some(c=>c[4].length);
  const [a,b,title,summary,,kind]=found[0];
- return {fragment:'figure=chapter-'+n,name:title,type:'第 '+n+' 章 · 地图线索',
+ return {fragment:(mapped?'figure=chapter-':'chapter=')+n,name:title,type:'第 '+n+' 章 · '+(mapped?'地图线索':'阅读线索'),
   ref:kind||'章节对照',text:summary+(a===b?'':'\n本条合读第 '+a+'–'+b+' 章。')};
 }
 function horsePart(fig){
@@ -59,7 +69,7 @@ function horsePart(fig){
  return {fragment:'figure='+fig,type:'祖瓦罗买马',ref:'第 '+step[1]+' 段，共 6 段',name,chapter,text};
 }
 function chapterPart(n,i,title){
- return {name:title,type:'第 '+n+' 章',ref:i?'同号后篇':'同号前篇',fragment:'figure=chapter-'+n+'-'+(i+1),
+ return {name:title,piece:n+'-'+(i+1),type:'第 '+n+' 章',ref:i?'同号后篇':'同号前篇',fragment:'figure=chapter-'+n+'-'+(i+1),
   text:'此章号有两篇。地图载入后会打开所选篇目的场景。'};
 }
 // A direct link may be useful to read before the first terrain tiles arrive.
@@ -71,7 +81,7 @@ function linkedDetail(){
  const title=part&&directory?.parts[part[1]]?.[part[2]-1];
  const key=['figure','landmark','place'].find(k=>q.has(k));
  const number=q.has('chapter')?chapterNumber(q.get('chapter')):Number(/^chapter-(\d+)$/.exec(fig)?.[1]);
- openItem=horsePart(fig)||chapterScene(number)||(title?chapterPart(part[1],part[2]-1,title):
+ openItem=horsePart(fig)||chapterScene(number,q.get('compare'))||(title?chapterPart(part[1],part[2]-1,title):
   key&&places.find(r=>r.fragment===key+'='+q.get(key)));
  detail.hidden=!openItem;
  if(openItem){leave.hidden=true;renderDetail(openItem)}
@@ -79,7 +89,7 @@ function linkedDetail(){
 function selectRecord(r){
  const q=new URLSearchParams(source.slice(1)),target=new URLSearchParams(r.fragment);
  // Keep a shared itinerary and its flags, but centre the new record.
- for(const k of ['route','stop','edition','layers','era','canal','rivers','grades','county']){
+ for(const k of ['route','stop','edition','layers','era','canal','rivers','runoff','grades','county']){
   if(q.has(k))target.set(k,q.get(k));
  }
  if(q.has('route')&&target.has('place'))target.set('placeOnly','1');
@@ -96,9 +106,12 @@ leave.onclick=()=>{
 };
 function namedResults(text,n,visits){
  const q=normalize(text),number=n>0;
+ let phrase=false;
  let results=[];
  if(number){
-  results=[...(chapterRows.get(n)||[])].map(r=>[r,0]);
+  const rows=[...(chapterRows.get(n)||[])],hint=chapterHint(text);
+  const focus=hint&&new Set(wordsInside(hint,rows));
+  results=rows.map(r=>[r,focus&&focus.has(r)?-1:0]).sort((a,b)=>a[1]-b[1]);
  }else if(q&&n<0){
   for(const r of places){
    const rank=r.primary===q?0:r.aliases.includes(q)||r.secondary===q?1:r.primary.startsWith(q)?2:r.primary.includes(q)?3:
@@ -106,6 +119,11 @@ function namedResults(text,n,visits){
    if(rank<5)results.push([r,rank]);
   }
   results.sort((a,b)=>a[1]-b[1]);
+  if(!results.length&&!visits.length&&directory){
+   results=wordsInside(text,places).map(r=>[r,1]);
+   phrase=!!results.length;
+   if(!results.length&&q==='水塔城')results=places.filter(r=>r.primary==='水獭城').map(r=>[r,3]);
+  }
  }
  const parts=directory?.parts[n],steps=[];
  if(parts)parts.forEach((title,i)=>{
@@ -114,16 +132,16 @@ function namedResults(text,n,visits){
  });
  const scene=number&&chapterScene(n);
  if(scene)steps.push(single(scene.fragment,scene.name,scene.type,()=>selectRecord(scene)));
- const guide=horseQuery.has(q)||q==='购马';
- if(guide||directory&&['福余卫','满泾卫','哈儿蛮卫'].includes(q)){
+ const guide=horseQuery.has(q);
+ if(guide||phrase&&q.includes('买马')||directory&&['福余卫','满泾卫','哈儿蛮卫'].includes(q)){
   const r=horseReading;
   steps.push(single(r.fragment,r.name,'卫印、牧群与交易 · 六段对读',()=>selectRecord(r)));
  }
- const cards=results.slice(0,18).map(([r])=>single(r.fragment,r.name,
-  [r.term?'查方位':r.type,r.ref,r.chapter&&!number?'第 '+r.chapter+' 章':''].filter(Boolean).join(' · '),()=>selectRecord(r)));
+ const cards=(number?results:results.slice(0,18)).map(([r])=>single(r.fragment,r.name,
+  [r.unlocated?'仅有文字':r.term?'查方位':r.type,r.ref,r.chapter&&!number?'第 '+r.chapter+' 章':''].filter(Boolean).join(' · '),()=>selectRecord(r)));
  const exact=results[0]?.[1]===0;
  let lead=0;
- while(!number&&lead<cards.length&&results[lead][1]<=1)lead++;
+ while(lead<cards.length&&results[lead][1]<=(number?-1:1))lead++;
  const top=cards.splice(0,lead);
  if(number||guide)matches.prepend(...steps,...top);
  else matches.prepend(...top,...steps);
@@ -132,12 +150,13 @@ function namedResults(text,n,visits){
  if(parts)info.push('同号两篇，请选篇目');
  if(scene)info.push('章节线索');
  if(visits.length)info.push(visits.length+' 个站次');
- if(results.length)info.push((number?'正文提及 ':'地名 ')+results.length+' 条'+(results.length>18?'，列前 18 条':''));
+ if(results.length)info.push((number?'本章相关地名 ':q==='水塔城'?'读音相近 ':phrase?'输入中找到的地名 ':'地名 ')+results.length+' 条'+(!number&&results.length>18?'，列前 18 条':''));
  if(!info.length&&steps.length)info.push('专题对读');
  count.textContent=info.join(' · ')||(!directory?'正在读入全部地名，稍后自动查找。':'没找到对应的地名或站次。地图就绪后会继续搜索。');
- if(number&&results.length)count.textContent+='。提及不一定表示到访。';
+ if(number&&results.length)count.textContent+='。含计划、转述与方位参照。';
  if(parts)return null;
- if(number)return matches.querySelector('[data-visit]');
+ if(number&&top.length)return top.length===1?top[0]:null;
+ if(number)return matches.querySelector('[data-visit]')||(scene&&steps[0]);
  if(guide)return steps[0];
  if(!directory)return null;
  // A place name on another route is not an instruction to leave this trip.

@@ -27,7 +27,10 @@ def verify():
     names=Counter([p['t'] for p in P]+list(by_name))
     assert all(n==1 for n in names.values()),[k for k,n in names.items() if n>1]
     for t in terms:
-        assert re.fullmatch(r'term-[0-9a-f]{10}',t['id']) and t['anchors'] and 'co' not in t
+        assert re.fullmatch(r'term-[0-9a-f]{10}',t['id']) and 'co' not in t
+        assert bool(t['anchors']) != bool(t.get('unlocated')),t['name']
+        if t.get('unlocated'):
+            assert '地望待考' in t['type'] and not t.get('labels')
         assert all(isinstance(i,int) and 0<=i<len(P) for i in t['anchors'])
         assert len(t['anchors'])==len(set(t['anchors']))
         assert t['name'] and t['note'] and t['region'] and t['type'] and list(numbers(t['chapters'])), t
@@ -58,8 +61,11 @@ def verify():
     assert sorted(map(int,reading['parts']))==[551,787,788,1132,1423]
     for n,parts in reading['parts'].items():
         assert len(parts)==2
-        for title,keys in parts:
+        for j,(title,keys) in enumerate(parts,1):
             assert title and any(type(k)==int for k in keys)
+            primary,note=reading['partFocus'][n+'-'+str(j)]
+            assert primary and len(primary)==len(set(primary)) and note
+            assert all(type(i)==int and 0<=i<len(P) for i in primary)
             assert all(int(n) in numbers(mentions[str(k)])for k in keys)
     for pid,yes,no in [(478,[1461],[]),(479,[1475,1476],[]),(655,[1192,1195],[]),
                        (528,[1157,1158],[]),(320,[1506],[567,1647]),(324,[1207],[]),
@@ -189,6 +195,31 @@ def check_interactions(p,ready,jump,tap,enter,progress,copy_link):
                     ('金湾城入海口',453),('N55，W131',199),('N47°，E143°',217)]:
         s=enter(p,label)
         assert progress(s)[2]==i,(label,progress(s),s.get('selection'))
+    for query,kind,key in [('第1475章 福余卫','spot','479'),('第1552章 牛满河','figure',by_name['牛满河']),
+                           ('第1703章 怀远堂','figure',by_name['怀远堂']),
+                           ('第557章 树蛇宫殿','figure',by_name['树蛇宫殿']),
+                           ('第716章 云蛇神庙','figure',by_name['云蛇神庙']),
+                           ('第226章 羽蛇群岛','figure',by_name['羽蛇群岛'])]:
+        p.locator('#search').fill(query)
+        assert p.locator(f'#drawer [data-{kind}="{key}"]').count()==1,query
+        assert p.locator('#drawer .item').first.get_attribute('data-'+kind)==key,query
+    for title in ['羽蛇群岛','雨雾之地']:
+        p.locator('#search').fill(title)
+        before=ready(p)
+        p.locator(f'#drawer [data-figure="{by_name[title]}"]').first.click()
+        after=ready(p)
+        assert before['view']==after['view'],title
+        assert '没有足够依据' in p.locator('article .basisNote').inner_text()
+        assert p.locator('#drawer [data-fitfig], #drawer article [data-spot]').count()==0
+    for pair,ids in [('满泾卫和哈儿蛮卫',[478,239]),('哈儿蛮卫、满泾卫',[239,478])]:
+        p.locator('#search').fill(pair)
+        assert p.locator('#drawer .item[data-spot]').evaluate_all("rs=>rs.map(r=>+r.dataset.spot)")==ids,pair
+    for sysname,label in [('牛满河土鲁亭山卫','土鲁亭山卫'),('恨古河朵儿必河卫','朵儿必河卫'),
+                          ('兩顆衛印','两枚卫印与开原贡单'),('莲华王院本堂','三十三间堂')]:
+        assert enter(p,sysname)['states']['figure']==by_name[label],sysname
+    # A homonym is not a second name for the Pánuco settlement.
+    p.locator('#search').fill('水塔城')
+    assert '读音相近' in p.locator('#drawer').inner_text() and p.locator('#drawer [data-spot="133"]').count()==1
     assert enter(p,'買馬')['states']['figure']=='horses'
     assert p.locator('.readingSteps button').count()==6
     for j,label in [(2,'商议去福余卫'),(5,'黑河边谈买马')]:
@@ -209,7 +240,13 @@ def check_interactions(p,ready,jump,tap,enter,progress,copy_link):
             s=tap(p,'.chapterParts [data-figure="'+key+'"]')
             assert s['states']['figure']==key
             pts=p.locator('article .chapterPoints [data-spot]').evaluate_all("els=>els.map(e=>+e.dataset.spot)")
-            assert pts==[i for i in keys if type(i)==int],(key,pts,keys)
+            primary,note=reading['partFocus'][n+'-'+str(j)]
+            assert pts==primary,(key,pts,primary)
+            other=p.locator('article .chapterAside [data-spot]').evaluate_all("els=>els.map(e=>+e.dataset.spot)")
+            assert other==[i for i in keys if type(i)==int and i not in pts],(key,other,keys)
+            assert p.locator('article .compareNote').inner_text()==note
+            if n=='1423':assert pts==[228] and 220 in other
+            if n=='1132':assert (266 in pts)==(j==2)
             assert title in p.locator('#drawer h1').inner_text()
     jump(p,'#figure=chapter-1461')
     assert '神威大学（钦聪灿）' in p.locator('#drawer').inner_text()

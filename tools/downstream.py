@@ -21,6 +21,10 @@ from vectors import decode, SCALES
 # of rows (zero based) in each detail tile. Never guess a branch by width.
 JUNCTION = (-890799,171763)
 SPECS = {
+    'rio-usumacinta': (
+        '弗龙特拉以北 · 格里哈尔瓦河口内侧', '沿乌苏马辛塔河北下，过峡谷后接纳圣佩德罗河，再经三汊口一带与格里哈尔瓦河汇合。末段止于现代河口内侧，湿地分汊与沙洲会移动。',
+        (-926815,185731), {'-95_15_3':[152,151,193,192,191,248,249,250,142,137,121,124,122,120,118,119,34,31,30,28,17,15]},
+        '', 'https://www.imta.gob.mx/potamologia/images/stories/pdf/RioscostaToledo-INE.pdf#page=29'),
     'rio-nahualate': (
         '太平洋沿岸', '河道穿过低地潮沟，沿图中干流追到最外侧的海岸交点。河口沙洲和水道会移动。',
         (-915364,140442), {'-92_14_8':[134,155,156,162,169,171,188,202],'-95_10_3':[10,11]},
@@ -174,6 +178,11 @@ def build(tiles, features):
         if into:
             if coords[-1]!=JUNCTION or into!='belize-river':
                 raise ValueError('Unverified receiving river')
+        elif key=='rio-usumacinta':
+            # This atlas coast includes the tidal channel far inland. The
+            # final river vertex, in the lower estuary, precedes the open gulf.
+            if (-914262,177590) not in coords or labels['rio-grijalva'] not in coords:
+                raise ValueError('Missing Usumacinta confluence')
         elif key!='rio-san-pedro':
             x,y = terminal
             tile = f'{x//50000*5}_{y//50000*5}'
@@ -186,6 +195,8 @@ def build(tiles, features):
         if into:
             output[key]['into'] = into
     output.update(shanghai_reaches(features,lines('river','120_30_3')))
+    from amur_traces import amur_reaches
+    output.update(amur_reaches(features,lines))
     return output
 
 

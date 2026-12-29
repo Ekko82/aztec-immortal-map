@@ -154,7 +154,9 @@ function layoutLabels(c,v){
    if(!focus)drawn=place(title,around(x,y,soundings?17:3,'osnef'),8,6);
   }
   if(focus){
-   const order=figure.sections?(i===421?'fnsebdac':y<v.h/2?'nsabefcd':'sncdefab'):i===421?'fnsebdac':city?'nfesabcd':'efnsabcd';
+   // The two garrisons are almost aligned along the right edge in the overview.
+   const order=figure.id==='horses'&&i===478?'bfneacds':figure.id==='horses'&&i===239?'sdefcnab':
+    figure.sections?(i===421?'fnsebdac':y<v.h/2?'nsabefcd':'sncdefab'):i===421?'fnsebdac':city?'nfesabcd':'efnsabcd';
    const positions=(w,h)=>[13,27,47,68,89,112].flatMap((gap,n)=>
     around(x,sy,gap+(city?5:0),order)(w,h).map(q=>[...q,n]));
    const shore=figure.id==='cuba'&&figure.compare==='base'&&v.k<89;

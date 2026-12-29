@@ -1,5 +1,5 @@
 const copCredit=d=>'produced using Copernicus WorldDEM-'+d+' © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.';
-const forestCredit='© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.';
+const forestCredit='© ESA WorldCover project 2020, 2021 / Contains modified Copernicus Sentinel data (2020, 2021) processed by ESA WorldCover consortium.';
 const glcnmoCredit='Global Land Cover by National Mapping Organizations: GLCNMO Version 3 © Geospatial Information Authority of Japan, Chiba University and Collaborating Organizations';
 const bcCredit='Contains information licensed under the Open Government Licence – British Columbia.';
 const canadaCredit='Contains information licensed under the Open Government Licence – Canada.';
@@ -62,6 +62,9 @@ function aboutHTML(){
  '<h2>海岸、水系与今地名</h2>'+
  '<p>地貌名称和位置参考 '+ext('https://www.usgs.gov/us-board-on-geographic-names/domestic-names','美国 GNIS')+'、'+ext('https://open.canada.ca/data/en/dataset/d92224ee-03ef-4904-be53-b677d8e01ac4','不列颠哥伦比亚省地名录')+'、'+ext('https://open.canada.ca/data/en/dataset/e27c6eba-3c5d-4051-9db2-082dc6411c2c','加拿大地名库')+'及各卡片列出的当地水文资料。中文译名和排字位置由本图整理。'+ext('https://open.canada.ca/en/open-government-licence-canada/',canadaCredit)+'</p>'+
  '<p><b>北美河网</b>　选自 '+ext('https://a.geoservice.dlr.de/web/datasets/hydrosheds_v2','HydroSHEDS v2.0 北美 RIV')+'。'+ext('https://www.hydrosheds.org/','HydroSHEDS')+' 由 WWF、麦吉尔大学、德国航空航天中心（DLR）和 Confluvio 合作开发。河线由 1 角秒网格推导，赤道处间距约 30 米。图中按比例尺筛选、简化和分级，实际河岸与河口位置可能有偏差。依 '+cc+' 使用，见'+ext('https://data.hydrosheds.org/file/technical-documentation/HydroSHEDS_TechDoc_v2_0_0.pdf#page=7','技术手册与免责声明')+'及 '+ext('https://doi.org/10.1029/2022EO220167','Lehner 等（2022）')+'。</p>'+
+ '<p><b>尤卡坦洼地</b>　部分短河只在地形推算中汇入洼地。参照 '+ext('https://www.inegi.org.mx/contenidos/app/mexicocifras/datos_geograficos/04/04006.pdf#page=3','墨西哥地理统计局')+' 与现代水面资料，默认收起这些支系。到半岛中部打开「图层」可用虚线查看。'+ext(repo+'/blob/main/docs/downstream.md','筛选依据')+'。</p>'+
+ '<p><b>乌苏马辛塔河</b>　圣佩德罗汇入口以南的一段峡谷，按 2021 年明水范围补绘约 14 公里，两处短缺口另核 '+ext('https://doi.org/10.5281/zenodo.5571936','ESA WorldCover 2020 v100')+'，'+cc+'。'+ext(repo+'/blob/main/docs/downstream.md','19 条河段的核对说明')+'。</p>'+
+ '<p><b>牛满河与恨古河</b>　分别借布列亚河和阿姆贡河认识方位。沿河追踪的箭头朝下游，人物可能逆流而上。'+ext('https://www.hljszw.org.cn/pdf/20240110/%E6%80%BB%E8%BF%B0.pdf#page=41','大小兴凯湖')+'画的是现代湖面，青海子附近的居住地没有定址。</p>'+
  '<p><b>吴淞江与黄浦江</b>　从东太湖到吴淞口，依 ESA WorldCover 明水和 SWORD 下游河段衔接。以 EC JRC/Google 的历年水面记录作对照。明代曾多次分水、改道，'+ext('https://dfzb.suzhou.gov.cn/dfzb/szdq/202610/a47561cd6e0e42c8b8cdfbc91d83cc5f.shtml','苏州地方志')+'有当时的疏浚记录。两层都借现代河道标示方向。</p>'+
  '<p><b>国清寺</b>　天台山祖庭见'+ext('https://tzsz.zjtz.gov.cn/art/2018/12/13/art_1229209654_54440085.html','台州市志')+'。用'+ext('https://www.wikidata.org/wiki/Q2509232','维基数据 Q2509232')+'的现代位置辨认相应山麓。</p>'+
  '<p><b>亚洲及两处河口</b>　亚洲部分河流、塔霍河下游和奥里诺科河三角洲部分河段取自 Gearon 等（2026）的 '+ext('https://doi.org/10.5281/zenodo.23870877','SWOT River Database（SWORD）v17c')+'，依 '+cc+' 筛选、裁切和简化。穿过 180° 经线的河段按上下游关系衔接。河网方法见 '+ext('https://doi.org/10.1029/2021WR030054','Altenau 等（2021）')+'。</p>'+

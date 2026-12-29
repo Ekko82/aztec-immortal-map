@@ -157,6 +157,7 @@ def metadata():
         data['countyRoads'].append({**road, 'path':traces.pop(road['id'])})
     if traces:raise ValueError('Unexpected road geometry')
     data['modernReaches']=river_variants(jread(INDEX), assets, data['huang'])
+    data['runoff']=jread(DATA/'karst-runoff.json')
     data['landmarks']=jread(DATA/'landmarks.json')
     data['downstream']=jread(DATA/'downstream.json')
     data['territories']=jread(DATA/'territories.json')
@@ -285,7 +286,7 @@ def reader_sections(data):
     """Front-load the searchable fields without adding a second catalogue."""
     groups = {
         'P': ('t', 'v', 'n', 'aliases', 'basis', 'group'),
-        'gazetteer': ('name', 'region', 'chapters', 'aliases', 'type', 'id'),
+        'gazetteer': ('name', 'region', 'chapters', 'aliases', 'type', 'id', 'unlocated'),
         'landmarks': ('name', 'en', 'aliases', 'group', 'id', 'type'),
     }
     names,notes,rest = {},{},dict(data)
@@ -301,6 +302,9 @@ def reader_sections(data):
             rest[key].append(tail)
     names['mentions'] = rest.pop('mentions')
     notes['clues'] = rest.pop('clues')
+    rest['reading'] = dict(rest['reading'])
+    for key in ('scenes', 'partFocus'):
+        notes[key] = rest['reading'].pop(key)
     # Keep each repeated chapter's own heading, in reading order.
     names['parts'] = {k:[t for t,refs in pair] for k,pair in data['reading']['parts'].items()}
     return {key:payload(obj) for key,obj in [('lookups',names),('briefs',notes),('data',rest)]}
@@ -412,7 +416,7 @@ def build():
         # Stream the first chapter cards before the much larger base map.
         # The portable HTML and its no-script file preview stay unchanged.
         sections=reader_sections(data)
-        total=sum(map(len,sections.values()))+len(manifest)+sum(4*((len(blocks[k])+2)//3) for k in EMBED)
+        total=sum(map(len,sections.values()))+len(manifest)+sum(1+(5*len(blocks[k])+3)//4 for k in EMBED)
         pos,r=next((i,r) for i,r in enumerate(data['routes']) if r.get('series')=='黑狼东征玛雅')
         entry=(text(SRC/'entry.html').replace('// @chapter-number',chapter_number)
                .replace('{{total}}',str(total)).replace('{{version}}',str(data['version']))
@@ -436,16 +440,15 @@ def build():
         for name,key,*_ in sorted(records(),key=order):
             k=name+'_'+key
             b=blocks.pop(k)
-            # The two small startup assets remain shared with the web edition.
-            content=b64encode(b).decode() if k in EMBED else travel_block(b)
-            line='<script type="application/octet-stream" id="'+k+'">'+content+'</script>\n'
+            # Share the same inert text format for the overview and every offline tile.
+            line='<script type="text/x-map" id="'+k+'">'+travel_block(b)+'</script>\n'
             op.write(line)
             if k in EMBED:wp.write(line)
             elif k in initial:
                 stage=1 if k.startswith('ocean_') else 0
                 batches[stage].append('<script type="application/x-atlas-first" id="first_'+k+'">'+b64encode(b).decode()+'</script>\n')
         for key,block in extras.items():
-            op.write('<script type="application/octet-stream" id="'+key+'">'+travel_block(block)+'</script>\n')
+            op.write('<script type="text/x-map" id="'+key+'">'+travel_block(block)+'</script>\n')
         wp.write(tail.replace(js,web_js,1).removesuffix('</body></html>'))
         print('Viewer available after',wp.tell(),'HTML bytes')
         for batch in batches:

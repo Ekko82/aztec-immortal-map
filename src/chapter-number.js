@@ -1,5 +1,5 @@
 function chapterNumber(str){
- let s=str.normalize('NFKC').replace(/\s/g,'').replace(/^(第|#)/,'').replace(/^([\d,零〇一二两三四五六七八九十百千]+)[章回].*$/,'$1');
+ let s=str.normalize('NFKC').replace(/[\s“”‘’「」『』《》【】\[\]"']/g,'').replace(/^(第|#)/,'').replace(/^([\d,零〇一二两三四五六七八九十百千]+)[章回].*$/,'$1');
  if(/^\d{1,2},\d{3}$/.test(s))s=s.replace(',','');
  if(/^\d{1,5}$/.test(s))return +s;
  if(!/^[零〇一二两三四五六七八九十百千]+$/.test(s))return -1;

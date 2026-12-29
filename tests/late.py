@@ -22,7 +22,12 @@ def places(ctx, p, online):
     for title in ['第１７５９章 吉林乌拉', '一千七百五十九章　吉林乌拉', '第1,759章：吉林乌拉']:
         search.fill(title)
         assert p.locator('#drawer h1').inner_text() == '第 1759 章', title
-    tap(p, '#drawer .inset [data-spot="263"]')
+        # A matching name from a pasted heading is promoted above the clues.
+        target=p.locator('#drawer [data-spot="263"]')
+        assert target.count()==1 and target.is_visible(), title
+    assert '本章对应的输入地名' in p.locator('#drawer').inner_text()
+    tap(p, '#drawer [data-spot="263"]')
+    assert ready(p)['selection']=='海西乌拉部'
     s = tap(p, '#travel [data-do=previousPlace]')
     assert s['pane']=='search' and p.locator('#drawer [data-chapter-map="1759"]').count()
     tap(p, '#drawer [data-chapter-map="1759"]')
@@ -53,6 +58,13 @@ def places(ctx, p, online):
     jump(p,'#chapter=1798')
     tap(p, '#drawer .chapterMap')
     chapter_map(p, 1798, [260])
+    for n in (1799,1800):
+        jump(p,'#chapter='+str(n))
+        assert '章名线索' in p.locator('#drawer').inner_text()
+        assert not p.locator('#drawer [data-chapter-map]').count()
+    s=jump(p,'#route=28&stop=25&chapter=1800')
+    assert (s['states']['route'],s['leg'])==(27,24)
+    assert '朝廷' in p.locator('#drawer').inner_text()
     jump(p,'#chapter=9999')
     assert '索引为第 1 至' in p.locator('#drawer').inner_text()
 
