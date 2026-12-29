@@ -299,7 +299,7 @@ def check_interactions(p,ready,jump,tap,enter,progress,copy_link):
             other=p.locator('article .chapterAside [data-spot]').evaluate_all("els=>els.map(e=>+e.dataset.spot)")
             assert other==[i for i in keys if type(i)==int and i not in pts],(key,other,keys)
             assert p.locator('article .compareNote').inner_text()==note
-            if n=='1423':assert pts==[228] and 220 in other
+            if n=='1423':assert pts==[228] and 731 in other and 220 not in other  # Kyoto, not the Kamo River stop
             if n=='1132':assert (266 in pts)==(j==2)
             assert title in p.locator('#drawer h1').inner_text()
     jump(p,'#figure=chapter-1461')

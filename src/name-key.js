@@ -3,8 +3,18 @@ const readingForms=new Map(('衛卫 衞卫 顆颗 滿满 涇泾 餘余 馬马 �
 const normalize=t=>String(t||'').normalize('NFKD').toLowerCase().replace(/[\u3400-\u9fff]/g,c=>readingForms.get(c)||c).replace(/[\u0300-\u036f\s·()（）\-_、，.,/'"“”‘’「」『』《》【】\[\]<>]/g,'');
 const spans=txt=>(txt?.match(/\d+(?:[-–]\d+)?/g)||[]).map(s=>s.split(/[-–]/).map(Number));
 
+function cityView(t,key){
+ const view=t?.views?.find(v=>v[0]===key);
+ if(view)return {key,title:view[1],text:view[2],refs:t.chapters};
+}
 // A named person or a chapter can open a particular visit to the same port.
 function encounterFor(t,q,n){
+ if(t?.viewKeys&&q&&n<0){
+  const part=Object.keys(t.viewKeys).find(key=>t.viewKeys[key].split(' ').some(item=>normalize(item)===q));
+  return cityView(t,part||'base');
+ }
+ if(t?.views&&q&&n<0)return cityView(t,/中轴/.test(q)?'axis':/九门|城门|内城|保卫战/.test(q)?'gates':
+  /水系|御河|玉河|金水河|筒子河|护城河|水道/.test(q)?'water':'base');
  const events=t?.encounters||(n<0?t?.legs:null);
  if(!events)return;
  if(n>0)return events.find(e=>spans(e.chapters).some(([a,b=a])=>a<=n&&n<=b));
@@ -127,6 +137,10 @@ function nameSuggestions(text,rows,table,allowed){
 // These are reviewed alternatives, not all entries sharing a substring.
 const homonyms=new Map();
 for(const [keys,...options] of [
+ ['朝阳门',['朝阳门','京师 · 齐化门，通向通州的漕粮陆路'],['南京·朝阳门','留都 · 应天府城东，后改称中山门']],
+ ['正阳门',['正阳门','京师 · 丽正门，京城中轴线南端'],['南京·正阳门','留都 · 应天府宫城以南，后改称光华门']],
+ ['鼓楼',['京师钟鼓楼','京师 · 万宁桥以北，钟鼓报时'],['南京·鼓楼','留都 · 鼓楼岗，国子监向西']],
+ ['奉天',['沈阳中卫','辽东 · 清代盛京，1657 年置奉天府'],['奉天殿','京师 · 紫禁城外朝正殿'],['奉天门','京师 · 御门听政之处']],
  ['三江口',['三江口·喜申卫','第 1669–1670 章 · 乌苏里江注入黑龙江'],['忽儿海卫','第 1674 章 · 牡丹江注入松花江']],
  ['两卫',['建州两卫','第 1675 章 · 建州卫与建州左卫'],['塔山两卫','第 1677 章 · 塔山卫与塔山左卫'],['东海女真两卫','第 1697 章 · 失里绵卫与亦鲁河卫']],
  ['三卫',['兴安岭诸卫所','第 1551–1555 章 · 两座旧卫与满泾卫'],['兀良哈三卫','第 1475 章 · 福余、泰宁、朵颜'],['建州三卫','第 1675 章 · 建州卫与左右两卫']],
@@ -157,7 +171,7 @@ for(const [keys,...options] of [
  ['修斯劳人 修劳斯人 Siuslaw',['修斯劳人','俄勒冈海岸 · 朝阳部'],['斯劳斯人','千里长岛 · 小说中的另一处称呼']],
  ['鳟鱼镇',['鳟鱼镇','陆上镇址 · 拉米拉'],['巴尔萨斯河口','出海口 · 北上船队的起航地']],
  ['谷口前营 谷口的前营',['东南谷口','红狐谷地 · 第 305、308 章'],['红猴部落','帕姆斯谷口 · 第 345、349 章']],
- ['河内',['河内国','和国近畿 · 第 1411、1524 章'],['怀庆府','大明河南 · 府治河内县'],['河内','今越南北部 · 安南的方位参照']],
+ ['河内',['河内国','和国近畿 · 第 1411、1524 章'],['怀庆府','大明河南 · 府治河内县'],['河内','大越 · 升龙城，后称河内']],
  ['奥克兰',['西山港','加州 · 金山湾东岸'],['奥克兰（新西兰）','新西兰 · 北岛']],
  ['女神殿',['树蛇城女神殿','树蛇城 · 第 755–757 章'],['春之女神殿','湖中都城 · 第 1094–1095 章']],
  ['北湾部',['北湾部','加州 · 纳帕谷的米沃克人'],['北河湾部','波多黎各 · 圣胡安湾的泰诺人']],

@@ -14,7 +14,8 @@ function knownBookmark(key){
  if(typeof key!=='string'||key.length>128)return false;
  if(key.startsWith('term-')){
   const [term,part]=key.split(':');
-  return gazetteer.has(key)||key===term+':'+part&&!!gazetteer.get(term)?.legs?.some(s=>s.key===part);
+  const t=gazetteer.get(term);
+  return gazetteer.has(key)||key===term+':'+part&&!!(t?.legs?.some(s=>s.key===part)||t?.views?.some(s=>s[0]===part));
  }
  if(key.startsWith('l-'))return landmarks.has(key.slice(2));
  if(key.startsWith('w-'))return landmarks.has(key.slice(2))&&!!D.downstream[key.slice(2)];
@@ -98,6 +99,8 @@ function bookmarkRow(key){
  if(type==='p')return spotRow(P[id]);
  if(type==='term'){
   const [name,part]=key.split(':'),term=gazetteer.get(name);
+  const city=term.views?.find(s=>s[0]===part);
+  if(city)return row(figureLink(term,part),'map',city[1],term.name+' · '+city[3].length+' 处','teal');
   const section=term.legs?.find(s=>s.key===part);
   return section?row(figureLink(term,part),'map',section.keys.split(' ')[0],term.name+' · '+section.points.length+' 处','teal'):termRow(term);
  }
@@ -139,10 +142,10 @@ function placeView(){
     title:source.title||source.name,scroll:drawer.scrollTop}:
     chapter>0&&chapter<=D.version?{chapter,title:'第 '+chapter+' 章',scroll:drawer.scrollTop}:
     pane==='search'?{list:pane,query:input.value,limit:searchLimit,title:'搜索结果',scroll:drawer.scrollTop}:
-    pane==='catalog'||(pane==='bookmarks'&&!atVisit())?{list:pane,kind:kindFilter,title:pane==='catalog'?'地点索引':'我的书签',scroll:drawer.scrollTop}:{})};
+    pane==='records'||pane==='catalog'||(pane==='bookmarks'&&!atVisit())?{list:pane,kind:kindFilter,title:pane==='catalog'?'地点索引':pane==='records'?'历史地理':'我的书签',scroll:drawer.scrollTop}:{})};
 }
 function rememberPlace(id){
- if(selected!==id||atVisit()||figure||inspected||landmark||['search','catalog','bookmarks'].includes(pane)){
+ if(selected!==id||atVisit()||figure||inspected||landmark||['search','catalog','bookmarks','records'].includes(pane)){
   trailViews.push(placeView());
   if(trailViews.length>32)trailViews.shift();
  }
@@ -189,20 +192,20 @@ function nearbyPlaces(id){
  if(!list.length)return '';
  const unit=km=>km<1?'不足 1 公里':'约 '+Math.round(km)+' 公里';
  return '<section class="nearby"><h3>'+icon('nearby')+'周边地点 <small>图钉间直线距离</small></h3><div>'+
-   list.map(([q,km])=>'<button data-spot="'+q.index+'" title="'+esc(q.t)+'"><b>'+esc(q.t)+'</b><small>'+unit(km)+'</small></button>').join('')+
+   list.map(([q,km])=>'<button data-spot="'+q.index+'" title="'+esc(storyTitle(q))+'"><b>'+esc(storyTitle(q))+'</b><small>'+unit(km)+'</small></button>').join('')+
    '</div></section>';
 }
 function placeHeader(p,withRoute){
  const prev=trailViews.at(-1);
  const back=!withRoute&&prev&&prev.rid===rid&&prev.leg===leg?
    ico('back',prev.title?'返回'+esc(prev.title):prev.selected<0?'返回上个视野':'返回'+esc(P[prev.selected].t),'data-do="previousPlace"'):'';
- const [kind,glyph,tone]=kindInfo[p.kind];
+ const [kind,glyph,tone]=placeKind(p);
  const controls=withRoute?'':(rid<0?ico('up','收起地点','data-do="min"'):'')+ico('close','关闭地点卡片','data-do="unselect"');
  return '<div class="spotHead">'+back+'<span class="dotIcon '+tone+'" title="'+kind+'">'+icon(glyph)+'</span>'+
-    '<h1>'+esc(p.t)+'</h1>'+bookmarkButton(withRoute?'r-'+rid+'-'+leg+'-'+p.index:'p-'+p.index)+controls+'</div>';
+    '<h1>'+esc(storyTitle(p))+'</h1>'+bookmarkButton(withRoute?'r-'+rid+'-'+leg+'-'+p.index:'p-'+p.index)+controls+'</div>';
 }
 function briefPlace(p){
- return '<div class="routeMin">'+action('expand',kindInfo[p.kind][1],esc(p.t),'grow blue')+
+ return '<div class="routeMin">'+action('expand',placeKind(p)[1],esc(storyTitle(p)),'grow blue')+
   ico('down','展开地点','data-do="expand"')+ico('close','关闭地点卡片','data-do="unselect"')+'</div>';
 }
 function setCompact(value){

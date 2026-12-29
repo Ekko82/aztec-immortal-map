@@ -310,7 +310,7 @@ function fitRoute(r,instant=false){
  if(L.spur)for(const b of D.guides.aux)if(routes[b.g]===r)coords.push(...b.p.flat());
  fitLine(coords,instant);
 }
-function fitLine(coords,instant=false,padding,continuous=false){
+function fitLine(coords,instant=false,padding,continuous=false,maxZoom=12){
  let ax=coords[0][0],l=ax,e=ax,s=Infinity,n=-Infinity;
  for(const [lon,lat] of coords){
   const x=near(lon,ax),y=merc(lat);
@@ -319,7 +319,7 @@ function fitLine(coords,instant=false,padding,continuous=false){
  }
  const f=safeFrame(), pad=padding??(compact()?25:50);
  const k=Math.min(Math.max(50,f.w-2*pad)/Math.max(.003,e-l),Math.max(42,f.h-2*pad)/Math.max(.003,n-s));
- fly(aimed((l+e)/2,(s+n)/2,Math.min(12,Math.log2(k*360/256)),f),instant);
+ fly(aimed((l+e)/2,(s+n)/2,Math.min(maxZoom,Math.log2(k*360/256)),f),instant);
 }
 function invalidate(bits=3){
  dirty|=bits;

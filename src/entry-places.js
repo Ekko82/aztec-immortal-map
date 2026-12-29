@@ -8,8 +8,8 @@ function indexLocation(row,key,i){
  const site=key==='P',term=key==='gazetteer';
  const fragment=site?'place='+(i+1):term?'figure='+row.id+(row.prefer?'&compare='+row.prefer:''):'landmark='+row.id;
  const kind={water:'水系',land:'陆地',mountain:'山脉',ice:'冰川'}[row.type];
- const record={key,i,fragment,name,ref,chapter:row.n||row.chapters,
-  type:row.basis||kind||row.type,area:row.group,term,unlocated:row.unlocated,
+ const record={key,i,fragment,name,title:row.periodLabel||row.seat&&row.label||name,ref:site?[row.seat,row.group].filter(Boolean).join(' · ')||ref:ref,chapter:row.n||row.chapters,
+  type:row.historic?'史料参照':row.basis||kind||row.type,area:row.group,term,unlocated:row.unlocated,
   primary:normalize(name),secondary:normalize(ref),
   aliases:row.aliases.split(/\s+/).filter(Boolean).map(normalize)};
  places.push(record);
@@ -36,7 +36,7 @@ function single(k,title,subtitle,action){
 }
 function renderDetail(r){
  const note=briefs?.partFocus[r.piece]?.[1]||r.text||briefs?.[r.key]?.[r.i]?.info||briefs?.[r.key]?.[r.i]?.note;
- el('[data-name]').textContent=r.name;
+ el('[data-name]').textContent=r.title||r.name;
  el('[data-kind]').textContent=[r.type,r.area].filter(Boolean).join(' · ');
  el('[data-ref]').textContent=r.ref;
  el('[data-story]').textContent=note||'正在读取地点说明…';
@@ -91,7 +91,7 @@ function linkedDetail(){
   key&&places.find(r=>r.fragment.split('&')[0]===key+'='+q.get(key)));
  if(openItem?.term){
   const record=directory.gazetteer[openItem.i];
-  const event=(record.encounters||record.legs)?.find(e=>e.key===q.get('compare'));
+  const event=cityView(record,q.get('compare'))||(record.encounters||record.legs)?.find(e=>e.key===q.get('compare'));
   openItem=visitRecord(openItem,event);
  }
  detail.hidden=!openItem;
@@ -142,7 +142,8 @@ function namedResults(text,n,visits){
  const choices=options&&results.filter(([r])=>options.has(r.name));
  if(choices?.length>1){
   const order=[...options.keys()];
-  results=[...choices.sort(([a],[b])=>order.indexOf(a.name)-order.indexOf(b.name)),...results.filter(([r])=>!options.has(r.name))];
+  const listed=new Set(choices.filter(([r])=>r.term).map(([r])=>directory.gazetteer[r.i].site));
+  results=[...choices.sort(([a],[b])=>order.indexOf(a.name)-order.indexOf(b.name)),...results.filter(([r])=>!options.has(r.name)&&!(r.key==='P'&&listed.has(r.i)))];
  }
  const parts=directory?.parts[n],steps=[];
  if(parts)parts.forEach((title,i)=>{
@@ -161,8 +162,8 @@ function namedResults(text,n,visits){
   const key=r.term?src?.id:r.key==='P'?r.i:null;
   const match=rank===1&&key!=null&&q!==r.secondary?matchedForm(q,r.name,src.aliases,directory.forms[key]):'';
   const hit=visitRecord(r,encounterFor(src,q,n));
-  return single(r.fragment,r.name,
-   options?.get(r.name)||[match,src?.encounters?hit.type:r.unlocated?'仅有文字':r.term?'查方位':r.type,r.ref,r.chapter&&!number&&!match?'第 '+r.chapter+' 章':''].filter(Boolean).join(' · '),()=>selectRecord(hit));
+  return single(r.fragment,r.title||r.name,
+   options?.get(r.name)||[match,src?.encounters||src?.views?hit.type:r.unlocated?'仅有文字':r.term?'查方位':r.type,r.ref,r.chapter&&!number&&!match?'第 '+r.chapter+' 章':''].filter(Boolean).join(' · '),()=>selectRecord(hit));
  });
  const exact=results[0]?.[1]===0;
  let lead=0;

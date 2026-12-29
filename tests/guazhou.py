@@ -58,7 +58,7 @@ def screen():
                       }
                       return stroke.apply(this,a)
                     }""")
-                for z,era in [(5.14,'1495'),(5.15,'1495'),(5.979,'1495'),(5.98,'1495'),
+                for z,era in [(3.64,'1495'),(3.65,'1495'),(5.14,'1495'),(5.15,'1495'),(5.979,'1495'),(5.98,'1495'),
                               (8,'1495'),(10.2,'1492'),(10.2,'1495&canal=0'),
                               (10.2,'1495&rivers=0'),(10.2,'modern')]:
                     link=f'#view=119.395,32.30,{z}&era={era}'
@@ -71,7 +71,7 @@ def screen():
                     reading, arrows, failures = p.evaluate("""()=>{
                       const a=readAtlas([[119.39,32.33]]);return [a.readings[0][0],arrows,a.failures]
                     }""")
-                    visible = era in ('1492','1495') and z>=5.15
+                    visible = era in ('1492','1495') and z>=3.65
                     assert not failures and ('瓜洲' in reading)==visible, (w,link,reading)
                     if not visible:assert not arrows,(w,link,arrows)
                     elif z>=8:

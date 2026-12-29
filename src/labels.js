@@ -2,11 +2,17 @@
 // camera only. Routes consume the result and are never inputs to this function.
 const fontFamily='"Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif';
 const kindInfo={
- k:['王都','temple','red','#a03234'],p:['港口','anchor','teal','#0a706f'],d:['县域与卫所','square','ocean','#314976'],
+ k:['都城','temple','red','#a03234'],p:['港口','anchor','teal','#0a706f'],d:['县域与卫所','square','ocean','#314976'],
  a:['族群与区域','map','violet','#67507b'],f:['要塞与战场','fort','gold','#764c2a'],s:['部落与村镇','hut','','#374c48'],m:['玛雅城镇','pyramid','violet','#6a4b86'],
  c:['城市与聚落','city','','#283945'],b:['支线地点','pin','','#3c4e63'],h:['地形与地标','mountain','gold','#5f5946'],
+ g:['关津与桥梁','gate','gold','#844d19'],
  r:['河口与汇流处','waves','ocean','#14699a'],w:['河湖','waves','ocean','#17669c'],i:['岛屿','island','teal','#216460'],e:['海湾与海峡','waves','ocean','#146da7']
 };
+function placeKind(p){
+ if(p.kind==='g'&&p.t.endsWith('桥'))return ['桥梁','bridge','gold','#724622'];
+ if(!p.seat)return kindInfo[p.kind];
+ return p.seat==='留都'?[p.seat,'palace','gold','#86501a']:[p.seat,'palace','red','#9c2832'];
+}
 function box(x,y,w,h){return [x-w/2,y-h/2,x+w/2,y+h/2]}
 function overlaps(a,b,p=0){return a[0]<b[2]+p&&a[2]+p>b[0]&&a[1]<b[3]+p&&a[3]+p>b[1]}
 function inside(b,x,y,p=0){return x>=b[0]-p&&x<=b[2]+p&&y>=b[1]-p&&y<=b[3]+p}
@@ -75,6 +81,8 @@ function layoutLabels(c,v){
   const bar=$('foot').getBoundingClientRect();grid.add([bar.left-2,bar.top-2,bar.right+2,bar.bottom+2]);
  }
  const ranked=[];
+ // A neighbouring label must not cover the selected dot at a close zoom.
+ const ring=selected>=0&&!figure?box(...xy(v,P[selected].co),18,18):null;
  const label=(str,size,weight,color,options={})=>({
   str,size,color,font:weight+' '+size+'px '+fontFamily,...options
  });
@@ -83,7 +91,7 @@ function layoutLabels(c,v){
   for(const pos of positions(w,h)){
    const a=Math.round(pos[0]*2)/2,b=Math.round(pos[1]*2)/2;
    const rect=box(a,b,w+padX,h+padY);
-   if(!grid.free(rect)||anchors?.some(b=>overlaps(b,rect)))continue;
+   if(ring&&t.id!==selected&&overlaps(rect,ring)||!grid.free(rect)||anchors?.some(b=>overlaps(b,rect)))continue;
    grid.add(rect);const word={...t,a,b,rect};words.push(word);
    return word;
   }
@@ -96,13 +104,15 @@ function layoutLabels(c,v){
    return [...order].map(k=>pos[k]);
   };
  }
+ const axis=figure?.term?.views&&figure.compare==='axis';
  if(L.names||featured)for(const p of P){
   const {index:i,co,kind:k,z}=p;
   const cutoff=z+(k==='f'&&z>7&&z<=7.3?.99:0);
   const chosen=featured?.has(i);
+  if(i===608&&figure?.term?.layout&&figure.compare==='base')continue;
   // Modern comparison cities may orient a chapter without becoming story towns.
-  if(p.referenceChapter&&!chosen&&i!==selected&&!modern())continue;
-  if(!chosen&&(!L.names||cutoff>v.z+bonus&&!(p.referenceChapter&&i===selected))||p.modern&&!modern())continue;
+  if(p.referenceChapter&&!p.period&&!chosen&&i!==selected&&!modern())continue;
+  if(!chosen&&(!L.names||cutoff>v.z+bonus&&i!==selected)||p.modern&&!modern())continue;
   if((p.ancient||i>=171&&i<=175)&&!ancient())continue;
   if(!chosen&&k==='w'&&!(/[河江川]/.test(p.t)?L.streams:L.waters))continue;
   let [x,y]=xy(v,co);
@@ -114,7 +124,7 @@ function layoutLabels(c,v){
   }
   if(!inView(v,x,y,6))continue;
   const city=k==='k',sea=k==='e'||k==='w',major=city||k==='d'||k==='p';
-  const priority=chosen?-30+figure.points.indexOf(i)*.05:city?-16:p.summit?z-1.28:([61,62,163,164,171].includes(i)?1.7:z)+(k==='f'?.25:k==='w'?-.26:k==='p'?-.19:0);
+  const priority=chosen?-30+figure.points.indexOf(i)*.05:city?-16+z*.1:p.summit?z-1.28:([61,62,163,164,171].includes(i)?1.7:z)+(k==='f'?.25:k==='w'?-.26:k==='p'?-.19:0);
   ranked.push({p,i,k,x,y,major,city,sea,priority});
  }
  ranked.sort((a,b)=>a.priority-b.priority||a.i-b.i);
@@ -156,8 +166,8 @@ function layoutLabels(c,v){
   const sy=y-(city?13:0);
   let drawn=null,marker=null;
   const sz=tight&&focus?(major?13:12):city?(small?16:17.5):sea?(k==='e'?15:13):major?14.5:(v.z>=9.15?13.75:13);
-  const color=p.summit?'#554337':kindInfo[k][3];
-  const title=label((focus&&figure.names?.[i])||p.label||p.t,p.summit?sz+.5:sz,city||major||p.summit||k==='e'?'650':'500',color,{id:i,water:sea});
+  const color=p.summit?'#554337':placeKind(p)[3];
+  const title=label((focus&&figure.names?.[i])||mapPlaceTitle(p),p.summit?sz+.5:sz,city||major||p.summit||k==='e'?'650':'500',color,{id:i,water:sea});
   if(!sea){
    let size=p.summit?(v.z<5.1?10.8:12):2*r+padding;
    // Earlier pins already occupy their exact (sometimes smaller) bounds in grid.
@@ -193,7 +203,7 @@ function layoutLabels(c,v){
   }
   if(focus){
    // The two garrisons are almost aligned along the right edge in the overview.
-   const order=figure.id==='horses'&&i===478?'bfneacds':figure.id==='horses'&&i===239?'sdefcnab':
+   const order=axis?(figure.points.indexOf(i)%2?'fbdneasc':'eacnfbds'):figure.id==='horses'&&i===478?'bfneacds':figure.id==='horses'&&i===239?'sdefcnab':
     figure.sections?(i===421?'fnsebdac':y<v.h/2?'nsabefcd':'sncdefab'):i===421?'fnsebdac':city?'nfesabcd':'efnsabcd';
    const positions=(w,h)=>[13,27,47,68,89,112].flatMap((gap,n)=>
     around(x,sy,gap+(city?5:0),order)(w,h).map(q=>[...q,n]));
@@ -219,7 +229,13 @@ function layoutLabels(c,v){
      if(Math.hypot(dx,dy)*span>10)drawn.leader=[x,y,x+dx*span,sy+dy*span];
     }else if(Math.hypot(px-x,py-sy)>(tight?12:21))drawn.leader=[x,y,px,py];
    }
-   if(badges.some(b=>Math.hypot(x-b.x,y-b.y)<10))marker=null;
+   if(axis&&v.k<6600||badges.some(b=>Math.hypot(x-b.x,y-b.y)<10))marker=null;
+  }
+  // The pin of a capital can sit almost on top of an old gate or palace.
+  // Keep both labels and draw a short leader to the selected site.
+  if(!drawn&&!focus&&i===selected&&!sea){
+   drawn=place(title,staggeredNames(x,sy,78),5,4);
+   if(drawn)drawn.fieldAnchor=[x,y];
   }
   if(marker)badges.push(marker);
   if(marker||drawn)spots.push({id:i,x,y,rect:drawn?.rect,icon:marker?.rect,water:sea});
@@ -241,6 +257,7 @@ function layoutLabels(c,v){
  }
  if(!roadLabels)countyLabels(v,place,label,around);
  const storyCities=new Set(words.map(w=>P[w.id]?.modernName).filter(Boolean));
+ cityLabels(v,place,label,around);
  huangLabels(v,place,label,around,points,storyCities);
  if(L.region&&v.z<1.82){
   for(const [lon,lat,name,ocean] of globeNames){
@@ -304,22 +321,29 @@ function line(c,x,y,a,b,col,width){
  c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.lineWidth=width;c.strokeStyle=col;c.stroke();
 }
 const pinShape=new Path2D('M0 0 C-3 -6 -11 -12 -11 -18 A11 11 0 0 1 11 -18 C11 -12 3 -6 0 0 Z');
+const bridgeSign=new Path2D('M-6 -3 H6V4H4A4 4 0 0 0-4 4H-6Z');
+const gateSign=new Path2D('M-5 4V-2H-6L-3-4H3L6-2H5V4H1.5V2A1.5 1.5 0 0 0-1.5 2V4Z');
 const castle=new Path2D('M-5 4 V-5 H-2.7 V-2.8 H-1 V-5 H1 V-2.8 H2.7 V-5 H5 V4 H1 V1 H-1 V4 Z');
+// Eaves and two piers distinguish court cities from the stepped shrine pins.
+const hall=new Path2D('M-7 -18 Q-4 -18 -1.3 -22 L-1 -23 L1 -23 L1.3 -22 Q4 -18 7 -18 L6 -17 H-6 Z M-5 -16H-3V-13H-5Z M-1 -16H1V-13H-1Z M3 -16H5V-13H3Z M-6 -12H6V-11H-6Z');
 const temple=new Path2D('M-6 -14 H6 V-15.9 H3.8 V-18 H2.4 V-20.1 H1.8 V-23 H-1.8 V-20.1 H-2.4 V-18 H-3.8 V-15.9 H-6 Z');
 function marker(c,it){
  const {x,y,k,r,city}=it;
  c.save();c.translate(x,y);
  if(city){
-  c.fillStyle='#d83e38';c.strokeStyle='white';c.lineWidth=2.1;
+  c.fillStyle=it.p.seat==='留都'?'#a76319':it.p.seat?'#bf3343':'#d83e38';c.strokeStyle='white';c.lineWidth=2.1;
   c.shadowColor='#61252359';c.shadowOffsetY=1.5;c.shadowBlur=3;
   c.fill(pinShape);c.shadowColor='transparent';c.stroke(pinShape);
-  c.fillStyle='white';c.fill(temple);
+  c.fillStyle='white';c.fill(it.p.seat?hall:temple);
  }else if(k==='a'){
   circ(c,0,0,r+1,'#855e9b','#fff',1.8);
   circ(c,0,0,r*.38,'#fff');
  }else if(k==='d'){
   c.beginPath();c.roundRect(-r,-r,2*r,2*r,2);c.fillStyle='#405d8b';c.fill();
   c.strokeStyle='#fff';c.lineWidth=1.8;c.stroke();
+ }else if(k==='g'){
+  const shape=it.p.t.endsWith('桥')?bridgeSign:gateSign;
+  c.lineWidth=2.5;c.strokeStyle='white';c.stroke(shape);c.fillStyle='#945b25';c.fill(shape);
  }else if(k==='f'){
   c.lineWidth=2.8;c.strokeStyle='white';c.stroke(castle);c.fillStyle='#ac6429';c.fill(castle);
  }else if(it.p.summit){
@@ -685,6 +709,7 @@ function drawInk(c,v){
  c.lineJoin=c.lineCap='round';
  const layout=layoutLabels(c,v);
  if(c===fg&&sheet()&&!quiet&&!travel.hidden)placeMobileScale(layout.grid);
+ cityDiagram(c,v);
  drawGradedRoads(c,v);
  routeLines(c,v);
  drawMeasure(c,v,layout);

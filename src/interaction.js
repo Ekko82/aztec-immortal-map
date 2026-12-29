@@ -87,6 +87,13 @@ atlas.addEventListener('click',e=>{
  const b=e.target.closest('button');
  if(!b||b.disabled)return;
  const d=b.dataset;
+ if(d.cite!=null){revealSource(b);return}
+ if(d.chron!=null){
+  const target=b.closest('article').querySelector('.hist');
+  target.querySelector('button').focus({preventScroll:true});
+  target.scrollIntoView({block:'start',behavior:reduce.matches?'instant':'smooth'});return;
+ }
+ if(d.archive){historyZone=d.archive;panel('records');return}
  if(d.resultJump!=null){jumpResults(b);return}
  if(pane==='search'&&(d.route!=null||d.visit||d.spot!=null||d.district||d.chapter||d.figure||d.do==='close')){
   const n=chapterNumber(input.value);
@@ -136,6 +143,9 @@ atlas.addEventListener('click',e=>{
  else if(d.route!=null)selectRoute(+d.route,d.start!=null?+d.start:pane==='related'?visitIndex(routes[+d.route],selected,-1):-1);
 });
 drawer.addEventListener('change',e=>{
+ if(e.target.id==='archiveZone'){
+  historyZone=e.target.value;panel('records');$('archiveZone').focus({preventScroll:true});
+ }
  if(e.target.id==='routeYear')changeAnnual(+e.target.value,true);
  if(e.target.id==='importMarks')importBookmarks(e.target);
 });
@@ -153,6 +163,7 @@ input.addEventListener('input',()=>search(input.value));
 function searchTarget(){
  const first=q=>drawer.querySelector(q);
  if(measure)return first('[data-endpoint]');
+ if(first('#archiveZone'))return first('#archiveZone');
  // Enter on a chapter must not silently start the first listed journey,
  // or decide which story to read when the printed number is repeated.
  if(chapterNumber(input.value)>=0){
@@ -168,7 +179,7 @@ function submitSearch(){
  if(!input.value.trim()){input.focus({preventScroll:true});return}
  const first=searchTarget();
  input.blur();
- if(first?.matches('#routeYear,.chapterParts button')||drawer.querySelectorAll('.suggestedNames .item').length>1)first?.focus();
+ if(first?.matches('#routeYear,#archiveZone,.chapterParts button')||drawer.querySelectorAll('.chronList .item').length>1||drawer.querySelectorAll('.suggestedNames .item').length>1)first?.focus();
  else first?.click();
 }
 input.addEventListener('keydown',e=>{

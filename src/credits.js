@@ -17,11 +17,13 @@ function aboutHTML(){
  '<p>「山川与岛屿」另列 '+D.landmarks.length+' 处现代地貌，可按中文译名或当地名称查找。点地图上的名称可查看来源。排字位置用于辨认地物，无法据此断定古代地名或船队停靠点。</p>'+
  '<h2>怎样读图</h2><div class="legend">'+Object.values(kindInfo).map(([name,g,,color])=>
   '<span style="color:'+color+'">'+icon(g)+name+'</span>').join('')+'</div>'+
- '<p>红色水滴标出两座都城，方形标出县和卫所。湖名旁的 ¹ 表示书中的水域，同一时期的实际水面可能难以考证。</p>'+
+ '<p>红色图钉标出都城和朝廷驻地，南京留都用赭色宫殿图钉。方形标出县和卫所。湖名旁的 ¹ 表示书中的水域，同一时期的实际水面可能难以考证。</p>'+
  '<p>「历史地标」有史料或考古依据。「小说对应」按书中描述比对今地。「位置推定」和「区域推定」只标大致方位。势力色块表示活动范围，陆路与航线按地形推绘，虚线表示拟议路线、转运、接驳或尚有疑问的路段。</p>'+
  '<p>搜「年表」看故事年份，直接输数字查章。金圈标出本章的地点或方位参照，人物可能只是提到那里。第 1707–1760 章只据题头和可辨的开篇，之后到第 '+D.version+' 章只核对公开章名。'+ext(repo+'/blob/main/docs/chapters.md','章号与取景说明')+'。今地名、行政界线与卫星影像可在「图层」中对照。地图仅供阅读，不能用于实地导航。</p>'+
+ '<h2>史料与纪年</h2><p>点地点卡的「看史料」查地望和建置。年号旁列公元年份，点数字可找到出处。搜「永乐十年」或「史料 1412」查纪年，单输 1412 查小说章节。有些地点只能核实周边地区，不为小说中的村寨推定建城年份。</p>'+
+ '<p>搜「京师九门」看弘治年间的北京，搜「京杭漕运」沿六段水陆路线北上。城垣、湖岸和水路依据文献推绘，不能作为历史测绘图。'+ext(repo+'/blob/main/docs/history.md','查阅绘图说明')+'。</p>'+
  '<h2>与作者地图对读</h2><p>参考挥剑斩云梦 2022 年 12 月 18 日的'+ext(referenceURL,'作者地图整理帖')+'。菜单里有 17 幅读图导览，金圈标出本幅涉及的地点。古巴图可分区查看，部名依照作者图，未认定古代村址。规划县道与进军箭头表示书中的联系和大致方向，区域标记依据图中相对位置、正文和现代地理参照定位。'+ext(repo+'/blob/main/docs/author.md','各幅图的定位依据')+'。</p>'+
- '<h2>大明黄淮</h2><p>搜索「黄河」打开水系对照。1492–94 年北决、1495 年分流会淮、现代山东入海可以在同一视野切换。主流画实线，分流和漕运用虚线，浅青色提示海陆变迁，未复原某一年的潮线。'+ext(repo+'/blob/main/docs/huanghuai.md','史料与画法')+'。</p>'+
+ '<h2>大明黄淮</h2><p>搜索「黄河」打开水系对照。1492–94 年北决、1495 年分流会淮、现代山东入海可以在同一视野切换。蓝线表示河流，金棕色表示北上漕运，紫色虚线表示进京陆运，浅青色提示海陆变迁，未复原某一年的潮线。'+ext(repo+'/blob/main/docs/huanghuai.md','史料与画法')+'。</p>'+
  '<h2>北航山名与地表</h2><p>山形图标旁标的是小说名。点开山峰可查现代山名、章节和命名线索。船队在海上望见的山峰不计入停靠港。天神渔峰与天神猎峰参考'+ext('https://natural-resources.canada.ca/maps-tools-publications/tools-applications/canadian-geographical-names-database','加拿大地名库')+'，天神祖峰参考'+ext('https://www.usgs.gov/us-board-on-geographic-names/what-geographic-names-information-system-gnis','美国地名信息系统')+'。火山位置参考'+ext('https://avo.alaska.edu/explore/locations','阿拉斯加火山观测站')+'，神高山只定位到阿特卡岛北部山群。</p>'+
  '<div class="northLegend">'+[['#f2f8fd','冰雪与冰川'],['#cbc7bf','裸岩与砾石'],['#d2cfad','苔原与草本'],['#9cbe9c','林地']].map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'</div>'+
  '<p>白色表示持续冰雪覆盖，阴坡偏蓝。苔原以暖灰、草黄及灰绿表现，色调随低矮灌木、地衣和湿地而变。这里显示现代地表类型，不含季节性积雪、海冰或 15 世纪的冰川复原。</p>'+
@@ -71,6 +73,7 @@ function aboutHTML(){
  '<p>'+ext('https://www.soest.hawaii.edu/pwessel/gshhg/','GSHHG 2.3.6 / WDBII')+'（Wessel 与 Smith）提供海岸与部分湖岸，其中部分湖泊轮廓源自 WDBII。数据来自 '+ext('https://pypi.org/project/basemap-data-hires/2.0.0/','Basemap 高精度数据包 2.0.0')+'。2026 年 12 月 27 日裁剪、简化、分块和量化，沿用 LGPL 3.0 或更高版本。'+ext(repo+'/blob/main/docs/gshhg.md','查看可编辑资料与提取方法')+'。</p>'+
  '<details><summary>GSHHG 许可原文</summary><pre>'+esc(D.license)+'</pre></details>'+
  '<p>'+ext('https://www.naturalearthdata.com/about/terms-of-use/','Natural Earth 1:10m')+' 提供南极陆岸与冰架、全球概览河网及部分湖泊、现代地名和界线，属于公有领域。'+ext('https://www.geonames.org/','GeoNames')+'（'+cc+'）用于地名比对，部分名称经筛选和中文转写。</p>'+
+ '<p>放生津城址取自'+ext('https://geoshape.ex.nii.ac.jp/nrct-poi/resource/16/160000257400.html','『日本歴史地名大系』施設・地点項目データセット（CODH作成）')+'，DOI 10.20676/00000456，'+cc+'。四条室町南街参照'+ext('https://geoshape.ex.nii.ac.jp/ka/resource/26/26106016005.html','『国勢調査町丁・字等別境界データセット』（CODH作成）')+' 「令和2年国勢調査町丁・字等別境界データ」（e-Stat）を加工 doi:10.20676/00000450，坐标取四位小数，'+cc+'。南京仪凤门等地的位置参照 '+ext('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors · ODbL 1.0')+'。</p>'+
  '<p>河口、海湾与岛群局部参考 ESA WorldCover 2021 水面，多数按约 37–56 米南北间距提取岸线，三处狭口局部保留约 9 米的原始采样。'+ext('https://apps.gov.bc.ca/pub/bcgnws/names/1284.html','印第安湾')+'与布勒内湾在现代水体分类的窄口处接合。现代河道会受泥沙、围垦和工程影响，不能当作古代实测岸线。</p>'+
  '<p>温哥华岛以北的河湖采用 BC Freshwater Atlas 的'+ext('https://open.canada.ca/data/en/dataset/92344413-8035-4c08-b996-65a9b3f62fca','河网')+'与'+ext('https://open.canada.ca/data/en/dataset/cb1e3aba-d3fe-4de1-a2d4-b8b6650fb1f6','湖泊')+'资料。'+ext('https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc',bcCredit)+'</p>'+
  '<p>'+ext('https://apps.gov.bc.ca/pub/bcgnws/names/26901.html','万诺克河')+'连接奥威基诺湖与峡湾。另据'+ext('https://www.pac.dfo-mpo.gc.ca/fm-gp/northcoast-cotenord/docee-eng.html','加拿大渔业与海洋部')+'区分长湖、潟湖及入海河道。铜河三角洲局部水系参考 '+ext('https://www.usgs.gov/national-hydrography/national-hydrography-dataset','USGS National Hydrography Dataset')+'，'+ext('https://www.usgs.gov/publications/geomorphology-and-river-dynamics-lower-copper-river-alaska','下游分汊会变动')+'。</p>'+

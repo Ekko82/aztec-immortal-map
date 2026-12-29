@@ -147,6 +147,13 @@ def metadata():
     from huanghuai import river_variants
     data=jread(DATA/'story.json')
     data['gazetteer']=jread(DATA/'gazetteer.json')
+    data['history']=jread(DATA/'history.json')
+    # Group related entries within the same Deflate window. The sort is
+    # stable within each region and doesn't change place or reference IDs.
+    cards=data['history']['cards']
+    data['history']['cards']=dict(sorted(cards.items(),key=lambda item:item[1]['region']))
+    data['beijing']=jread(DATA/'beijing.json')
+    data['cityWater']=jread(DATA/'city-water.json')
     data['syllables']=jread(DATA/'readings.json')
     data['mentions']=jread(DATA/'mentions.json')
     data['reading']=jread(DATA/'reading.json')
@@ -314,8 +321,8 @@ def pack_indexes(data):
 def reader_sections(data):
     """Front-load the searchable fields without adding a second catalogue."""
     groups = {
-        'P': ('t', 'v', 'n', 'aliases', 'basis', 'group'),
-        'gazetteer': ('name', 'region', 'chapters', 'aliases', 'type', 'id', 'unlocated', 'encounters', 'prefer', 'legs'),
+        'P': ('t', 'v', 'n', 'aliases', 'basis', 'group', 'seat', 'label', 'periodLabel', 'historic', 'period', 'referenceChapter'),
+        'gazetteer': ('name', 'region', 'chapters', 'aliases', 'type', 'id', 'unlocated', 'encounters', 'prefer', 'legs', 'site', 'views'),
         'landmarks': ('name', 'en', 'aliases', 'group', 'id', 'type'),
     }
     names,notes,rest = {},{},dict(data)
@@ -405,7 +412,7 @@ def build():
     js+='/* '+text(ROOT/'licenses'/'UNICODE-LICENSE.txt')+'*/\n'
     js+='/* tiny-inflate 1.0.3\n'+text(vendor/'tiny-inflate.LICENSE')+'*/\n'
     js+='const atlasInflate=(()=>{\n'+text(vendor/'tiny-inflate.js').replace('module.exports = tinf_uncompress;','return tinf_uncompress;')+'\n})();\n'
-    own='\n'.join(text(SRC/(name+'.js')) for name in ['core','portable','packs','mesh','depth','geo','labels','icons','credits','reader','names','ui','measure','landmarks','territories','huanghuai','roads','chapters','author','share','interaction'])
+    own='\n'.join(text(SRC/(name+'.js')) for name in ['core','portable','packs','mesh','depth','geo','labels','icons','credits','reader','names','history','ui','measure','landmarks','territories','huanghuai','roads','chapters','author','share','interaction'])
     chapter_number=text(SRC/'chapter-number.js').rstrip()
     name_keys=text(SRC/'name-key.js').rstrip()
     horse_scenes=text(SRC/'horse-scenes.js').rstrip()

@@ -636,6 +636,18 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
 .roadList span:nth-child(2){margin-left:auto;font-size:13px;font-weight:600;color:#935918;white-space:nowrap}
 .roadList svg{width:15px;height:15px;color:var(--mute)}
 .figDetail p.roadNote{font-size:13px;color:#694f29;background:#fffaef;border-radius:10px;padding:9px}
+.streetGuide{padding:8px;margin:10px 0 12px;background:#f7f5ee;border:1px solid #eae5d5;border-radius:14px}
+.streetGuide figcaption{display:flex;align-items:center;justify-content:space-between;color:#60482c;font-weight:650;padding:3px 4px 6px}
+.streetGuide figcaption span{font-size:12px;font-weight:400;color:#656658}
+.streetGuide svg{display:block;width:100%}
+.streetGuide path{fill:none;stroke-linecap:round}
+.streetGuide .stream{stroke:#83c6e4;stroke-width:6}
+.streetGuide .street{stroke:#c5b292;stroke-width:3}
+.streetGuide rect{fill:#fff5e3;stroke:#976028;stroke-width:1.5}
+.streetGuide text{text-anchor:middle;font:13px "Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;fill:#5c4e3c;stroke:#f7f5ee;stroke-width:4;stroke-linejoin:round;paint-order:stroke}
+.streetGuide .river{fill:#125e8a}
+.streetGuide .red{fill:#963232;font-weight:650}
+.streetGuide .main{fill:#804920;font-weight:600}
 .guideHeader{position:sticky;top:0;z-index:2;background:#fff}
 #drawer .guideHeader .panelTop{position:static}
 .guideHeader .figDetail{padding-bottom:6px;border-bottom:1px solid var(--line)}
@@ -823,3 +835,64 @@ div.roadNote .chapters{color:#345f98;font-size:13px}
 .annals .item:first-child .month:before{top:10px}
 .annals .item:last-child .month:before{bottom:auto;height:20px}
 .yearNote{margin:0;padding:10px 20px 18px;color:#576b81;font-size:12px;line-height:1.6}
+
+/* Historical geography, dated evidence and local source notes. */
+.tag.capital{color:#9b342d;background:#ffefea}
+#travel .spot.contextPoint:has(.hist) .chapters{float:none;margin:10px 0 0}
+.hist{scroll-margin-top:14px;clear:both;margin:17px 0 9px;border-top:1px solid #dce5ec;padding-top:12px;text-align:left;overflow-wrap:anywhere}
+.histTop,.histTop h3,.histTop button,.factDate,.sources summary,.placeCompare summary{display:flex;align-items:center}
+.histTop,.sources summary{justify-content:space-between;gap:6px}
+.histTop h3{font-size:15px;font-weight:650;margin:0;color:#173e64;gap:7px}
+.histTop h3 svg,.placeCompare summary svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.histTop h3 svg{width:17px;height:17px;color:#a4691d}
+.histTop button{font-size:12px;background:#edf4ff;color:#185db4;min-height:32px;border-radius:20px;padding:4px 8px 4px 12px;gap:3px}
+.histTop button svg{width:14px;height:14px}
+.hist .histWhere{color:#2a425a;line-height:1.65;margin:8px 0 11px;font-size:14px}
+.chronicle,.sources ol{list-style:none;margin:0;padding:0}
+.chronicle{padding-left:6px;margin-top:13px}
+.chronicle li{border-left:2px solid #dbe7f6;position:relative;padding:0 0 13px 15px;font-size:13.5px;color:#354556;line-height:1.65}
+.chronicle li:last-child{border-color:transparent;padding-bottom:2px}
+.chronicle li:before{content:"";position:absolute;left:-5px;top:6px;width:6px;height:6px;border:1px solid white;background:#2869b7;box-shadow:0 0 0 1px #b0cfea;border-radius:50%}
+.factDate{flex-wrap:wrap;gap:2px 9px;font-size:13px;color:#144c92;margin-bottom:3px;font-variant-numeric:tabular-nums}
+.factDate b{font-weight:600}
+.factDate span{color:#5a6e80;font-size:12.5px}
+.factDate span:first-child{font-size:13px;color:#144c92;font-weight:600}
+.hist .citeMark{min-width:29px;min-height:24px;padding:2px 7px;border-radius:8px;background:#eaf2fd;color:#1556a5;font-weight:600;line-height:1.3;font-size:12px}
+.hist button:hover{background:#d5e8ff}
+#travel .spot .histJump{color:#7c5019;background:#fff5e5}
+@media(max-width:420px){#travel .spot .actions .smallAction{padding-inline:10px}}
+.histNote{background:#f7f8f9;border-radius:9px;color:#4d5e6e;padding:9px 11px;margin:9px 0 1px;font-size:12.5px;line-height:1.68}
+.sources,.placeCompare{color:#54677a;font-size:13px;line-height:1.55;margin:5px 0 0}
+.sources summary,.placeCompare summary{cursor:pointer;color:#345b84;gap:7px;min-height:38px;font-size:13px;font-weight:500}
+.sources summary span{margin-left:auto;font-size:12px;font-weight:400;color:var(--mute)}
+.sources summary::-webkit-details-marker,.placeCompare summary::-webkit-details-marker{display:none}
+.sources summary:after,.placeCompare summary:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 6px 3px}
+.placeCompare summary:after{margin-left:auto}
+.sources[open] summary:after,.placeCompare[open] summary:after{transform:rotate(225deg);margin-bottom:-2px}
+.sources li{display:grid;grid-template-columns:21px minmax(0,1fr);align-items:baseline;padding:8px;border-radius:8px;scroll-margin:150px 0 25px;gap:4px}
+.sources li.cited{background:#fff4d9}
+.sources li span{font-variant-numeric:tabular-nums;font-weight:600;font-size:12px;color:#5b6b80}
+.sources li a{display:inline-block;color:#165fb2;scroll-margin:160px 0 20px}
+.sources small{display:block;margin:6px 3px;font-size:11.5px;color:#607286}
+.placeCompare{border-top:1px solid var(--line);padding:2px 0;margin-top:2px}
+.placeCompare summary svg{width:16px;height:16px}
+.placeCompare b{font-size:13px;color:#405774}.placeCompare p{font-size:13px;margin:5px 0 11px}
+.chronFilters{display:flex;gap:8px;align-items:center;padding:12px 15px 8px}
+.chronFilters .selectWrap{background:#f6f9fe;color:#194f90;font-size:15px}
+.chronFilters .token{flex:none}
+.recordsIntro{padding:0 16px 11px;color:#536a85;font-size:13px;line-height:1.65}
+.chronList .item small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.55;overflow:hidden}
+.waterAccess,.canalKey,.canalNext{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0}
+.canalKey{gap:9px 14px;font-size:12px;color:#42576d}
+.canalKey span{display:flex;align-items:center;gap:5px}
+.canalKey span:before{content:"";width:19px;border-top:3px solid #a86b24}
+.canalKey span:nth-child(2):before,.huangKey .haul{border-top:3px dashed #81499b}
+.canalKey span:nth-child(3):before{border-color:#328db7}
+.huangKey .freight{border-top-style:solid}
+.canalSteps button{border-radius:4px;border-bottom:1px solid #eef2f7}
+.canalSteps button b{font-size:13.5px;font-weight:550}
+.canalSteps button span{background:#fff4df;color:#85551c}
+.canalNext{justify-content:space-between}
+.canalNext button{color:#185db4;background:#edf4ff}
+.figureCompare:has(button:nth-child(7)) button{min-width:0;white-space:nowrap}
+@media(max-width:370px){.figureCompare:has(button:nth-child(7)) button{padding:4px 0;font-size:12px}.canalKey{column-gap:9px}}

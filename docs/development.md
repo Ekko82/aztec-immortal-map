@@ -72,7 +72,7 @@ python tools/build.py --unpack-to work/tiles
 python tools/terrain_detail.py --dem work/dem --cover work/cover --west work/nw.tif --east work/ne.tif --cache work/cover-cache --output work/tiles/mesh
 ```
 
-工具只生成清单中的 2,987 块。它在输出目录写入局部 `index.json`，不要用它覆盖全图索引。更换地形输入后，在工作副本中按西南角经度、纬度和跨度三个字段替换相应记录。下列命令在项目根目录执行。
+工具只生成清单中的 3,975 块。它在输出目录写入局部 `index.json`，不要用它覆盖全图索引。更换地形输入后，在工作副本中按西南角经度、纬度和跨度三个字段替换相应记录。下列命令在项目根目录执行。
 
 ```python
 import json
@@ -341,6 +341,35 @@ python tests/seasonal.py
 ```
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，按上文先解包、再用 `--pack-from` 重新分组，最后运行 `python tests/web.py`。
+
+### v1.8.0 历史地点、漕运与城市近景
+
+- [历史资料](../data/history.json)的 `cards` 以十进制地点下标或 `term-…` 引用，`refs` 的顺序决定卡中的编号，`events` 每项依次为年号、公元纪年或时段、记事和书目键。史料不足时允许事件数组为空。书目表 `sources` 存标题和链接。地点原名与检索别名保留，`periodLabel` 提供历史层显示名，`seat` 区分京师、留都、朝廷驻地与王城。历史参照地不自动写入小说章节。
+- [史料与城图界面](../src/history.js)共用主搜索框。纯数字仍查章节。用 `#figure=term-87c20cbbfe&compare=huangsi` 可直达黄泗段。漕运线路在 [huanghuai.json](../data/huanghuai.json)，北京、南京和京都分别见 [beijing.json](../data/beijing.json) 与 [city-water.json](../data/city-water.json)。[图例和史料](history.md)。
+- 本次加入 184 块 GLO-90 地形，含约 109 米、217 米和 434 米的近景与过渡网格。为保留旧图的边界采样，`haloExclusions` 为 19 个旧分块记录重建时需避开的新增相邻图幅。新旧块共 5,498 条相接边上的 1,387,130 对采样点高程相符。旧网页使用的三份岸线、世界概览包和旧路线包继续保留，不计入当前装载清单。
+- 琉球岸线可用 `python tools/ryukyu.py work/basemap_data_hires-2.0.0-py3-none-any.whl work/ryukyu` 在独立目录重制。依赖与 `tools/far_shores.py` 相同。输入来源和署名见 [SOURCES](../SOURCES.md)。核对输出的分块索引、包清单及相邻图幅后再合入工作副本。
+
+#### v1.8.0 验收记录
+
+```sh
+python tools/build.py
+python tests/history.py --browser
+python tests/names.py --browser
+python tests/places.py
+python tests/routes.py
+python tests/guazhou.py --browser
+python tests/ming.py --browser
+python tests/reader_check.py
+python tests/entry.py
+python tests/range_web.py
+python tests/portable.py
+python tests/portable.py dist/aztec-immortal-map-lite.html
+python tools/check_shores.py
+```
+
+- 853 个地图标记都能打开，1,255 张史料卡的地点、书目和记事引用可解析。桌面与移动窗口逐个查了 2,138 个主名、7,784 对别名或名称与目标，逐个打开 1,285 张方位卡。24 个主名对应的条目排在同名结果后面，其中 23 个有优先显示的地理卡、地图入口或地点，「河内」有三个地区的候选项。
+- 29 条路线的 306 个站次全部通过浏览器巡检。漕路检查了水陆衔接、逆流上行、分段切换和现代对照。海岸检查覆盖全部标记，没有发现新的水陆分类冲突。源文件中的书目链接只校验结构和引用关系，网页的持续可访问性和历史解释还需人工判断。
+- 完整和轻量单文件分别核对了 14,916 与 9,451 个内嵌数据块。网页、桌面离线文件和 WebKit 移动窗口分别验收，移动窗口不能代替真机的内存和文件预览测试。
 
 ### v1.7.0 地名、查书与区域地形
 

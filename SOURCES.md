@@ -7,8 +7,18 @@
 地点和章号经本地读本、[起点国际中文书目](https://www.webnovel.com/book/17872379708599604)、[小说阅读网公开书目](https://www.readnovel.com/bookquery/qbxawzyckgrh)等交叉核对。公开题头到第 1800 章（目录第 1802 项）。第 1707–1760 章的可用开篇与第 1761 章后的标题线索有别。个人读本与正文不随项目发布。详见[地名考订、重号与缺篇说明](docs/atlas-150.md)和[章节与行程](docs/chapters.md)。
 
 - **小说图集**　参考挥剑斩云梦 [2022 年 12 月 18 日的地图整理帖](https://www.bilibili.com/opus/740823477262483473)中各城、航路、冲滩处与营地的相对位置。17 幅对读页使用本项目地理资料独立绘制。未打包、转载原图或将原图纳入本项目许可。[各图对应关系和推定范围](docs/author.md)
-- **黄河、淮河与漕运**　依据[《明史》卷八十三](https://zh.wikisource.org/zh-hans/明史/卷83)、[卷八十五](https://zh.wikisource.org/zh-hans/明史/卷85)、[卷八十七](https://zh.wikisource.org/zh-hans/明史/卷87)以及地方水利资料、海岸变化研究推绘。历史层选画部分支流，未使用现代三角洲外缘反推明代岸线。[逐段史料和画法](docs/huanghuai.md)
+- **黄河、淮河与漕运**　依据[《明史》卷八十三](https://zh.wikisource.org/zh-hans/明史/卷83)、[卷八十五](https://zh.wikisource.org/zh-hans/明史/卷85)、[卷八十六](https://zh.wikisource.org/zh-hans/明史/卷86)、[卷八十七](https://zh.wikisource.org/zh-hans/明史/卷87)以及地方水利资料、海岸变化研究推绘。历史层选画部分支流，未使用现代三角洲外缘反推明代岸线。[逐段史料和画法](docs/huanghuai.md)
 - **北美地形题名**　[科罗拉多高原](https://www.nps.gov/articles/the-colorado-plateau.htm)、[落基山脉东缘](https://ngmdb.usgs.gov/docs/pamphlets/2407_t.pdf#page=4)、[大平原](https://pubs.usgs.gov/pp/1794/b/pp1794b.pdf)和[墨西哥湾沿岸平原](https://store.usgs.gov/assets/MOD/StoreFiles/Ecoregion/207232_la_front.pdf#page=1)用于辨认区域。题字位置不能代表边界。
+
+### v1.8.0 地望、纪年与城郭
+
+[史料索引](data/history.json)以条目 ID 连接[地图标记](data/story.json)和[方位词条](data/gazetteer.json)。每张卡列出采用的原书、地方志、考古资料或研究，记事旁的编号可定位所据书目。1,661 条书目记录含 1,586 个不同的链接，同一页面有时分段引用。小说情节、后世地名和历史文献分别说明。查阅方法、地图实例和取舍见[读图说明](docs/history.md)。
+
+- **明代水陆转运**　[《明史》卷八十六](https://zh.wikisource.org/zh-hans/明史/卷86)记载北郭务、京口、瓜洲、清口、张家湾等段落。参照[北京市文物局](https://wwj.beijing.gov.cn/bjww/362760/362770/623057/index.html)的通惠河资料，把弘治年间的车运与嘉靖年间的复浚分开。北上漕路为通道示意，河流可与运输方向相反。
+- **北京**　[《明史》卷四十](https://zh.wikisource.org/zh-hans/明史/卷40)、[卷一百七十](https://zh.wikisource.org/zh-hans/明史/卷170)、[故宫博物院](https://www.dpm.org.cn/Explore.html)、[联合国教科文组织的宫殿遗产记录与地图](https://whc.unesco.org/en/list/439/maps/)及[北京市水务局](https://swj.beijing.gov.cn/bmxx/shms/swhxc/202311/t20231101_3292289.html)。[京城图](data/beijing.json)保留内城九门与主要水系，按宫城、城门和湖池的相对位置推绘。
+- **南京**　[南京地方志](https://dfz.nanjing.gov.cn/gzdt/202408/t20240813_4738320.html)和[陆军地图局南京旧图](https://commons.wikimedia.org/wiki/File:Nanjing_1927_AMS-WO.jpg)用于辨认旧城垣。按十门及宫城等参照点配准旧图，仅取墙线走向。仪凤门等点位也参考 Mapcarta 收录的 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供相应数据。旧图晚于故事时代，门址与墙线有偏差。
+- **京都与放生津**　京都街巷取[京都市上京区](https://www.city.kyoto.lg.jp/kamigyo/cmsfiles/contents/0000083/83714/shiseki53.pdf#page=5)等资料中的相对方位。放生津城跡参考[『日本歴史地名大系』施設・地点項目データセット（CODH作成）](https://geoshape.ex.nii.ac.jp/nrct-poi/resource/16/160000257400.html)（[DOI 10.20676/00000456](https://doi.org/10.20676/00000456)）。四条室町南街取[『国勢調査町丁・字等別境界データセット』（CODH作成）](https://geoshape.ex.nii.ac.jp/ka/resource/26/26106016005.html)「令和2年国勢調査町丁・字等別境界データ」（e-Stat）を加工（[DOI 10.20676/00000450](https://doi.org/10.20676/00000450)），图形中心取小数点后四位作为街区参照。两项均按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 引用。
+- **城市水系与琉球**　[秦淮河、鸭川等水系](data/city-water.json)以史料和古迹定方向，用 [ESA WorldCover 2021 v200](https://doi.org/10.5281/zenodo.7254221) 类别 80 和 [Copernicus DEM GLO-90](https://registry.opendata.aws/copernicus-dem/) 辨认今天的河谷。现代明水分辨率不能当作古河岸精度。琉球及邻近岛屿按下列 GSHHG 2.3.6 一级岸线的完整分辨率版本重制，取东经 125° 至 130°、北纬 25° 至 30° 的方格。[重制脚本](tools/ryukyu.py)会同时衔接相邻方格。
 
 ### v1.7.0 地名怎样上图
 
@@ -165,19 +175,19 @@ Lehner, B., Roth, A., Huber, M., Anand, M., Thieme, M. (2022). [A sharper look a
 
 环北极地表采用 Martha Raynolds 与 Donald Walker（2019）的 [Raster Circumpolar Arctic Vegetation Map, v1](https://doi.org/10.17632/c4xj5rv6kv.1)。对原始 1 公里网格进行了类别合并、重投影和重新设色，用于表现苔原、裸岩和冰雪。该资料依 [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/) 许可，限非商业使用。
 
-### v1.6.0 的地形采样
+### v1.8.0 的地形采样
 
-[全图地形索引](data/mobile/mesh/index.json)共有 8,747 块，包含同一地区在不同缩放层级的地形。下表只统计[补图清单](data/terrain-detail.json)登记的 3,791 块，按各块内部采用的[Copernicus DEM 源产品](https://registry.opendata.aws/copernicus-dem/)分列。最细南北格距按纬度跨度乘每度约 111.2 公里、再除以每边分格数计算。
+[全图地形索引](data/mobile/mesh/index.json)共有 9,636 块，包含同一地区在不同缩放层级的地形。下表只统计[补图清单](data/terrain-detail.json)登记的 3,975 块，按各块内部采用的[Copernicus DEM 源产品](https://registry.opendata.aws/copernicus-dem/)分列。最细南北格距按纬度跨度乘每度约 111.2 公里、再除以每边分格数计算。
 
 | 最细南北格距 | 纬度跨度 ÷ 分格数 | GLO-30（块） | GLO-90（块） | 合计（块） |
 |---|---|---:|---:|---:|
 | 约 35 米 | 0.08° ÷ 256 | 94 | 0 | 94 |
 | 约 54 米 | 0.125° ÷ 256 | 405 | 0 | 405 |
-| 约 109 米 | 0.25° ÷ 256 | 549 | 1,346 | 1,895 |
-| 约 217 米 | 0.25° ÷ 128 或 0.5° ÷ 256 | 88 | 1,014 | 1,102 |
-| 约 434 米 | 0.5° ÷ 128 或 1° ÷ 256 | 15 | 238 | 253 |
+| 约 109 米 | 0.25° ÷ 256 | 549 | 1,423 | 1,972 |
+| 约 217 米 | 0.25° ÷ 128 或 0.5° ÷ 256 | 88 | 1,092 | 1,180 |
+| 约 434 米 | 0.5° ÷ 128 或 1° ÷ 256 | 15 | 267 | 282 |
 | 约 869 米 | 1° ÷ 128 | 0 | 42 | 42 |
-| 合计 | | 1,151 | 2,640 | 3,791 |
+| 合计 | | 1,151 | 2,824 | 3,975 |
 
 GLO-30 和 GLO-90 沿南北方向分别每 1 角秒、3 角秒取样。高纬度的源图每度经度所含列数较少。[地形生成器](tools/terrain_detail.py)按原图行列数限制内部取样密度，边缘可取相邻图幅的样本，与旧图共用边界点。平地会合并三角形，缩小时会换用更粗的网格。点击陆地得到的数字是现代地表估值，可能含树冠与建筑。详见[精度说明](docs/accuracy.md#地形与水深)。
 

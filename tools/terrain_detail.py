@@ -210,10 +210,13 @@ class Sources:
         lat = y+span-axis
         z = np.full((N+2,N+2),np.nan,'f')
         trees = z.copy()
+        # Keep the source perimeter of an existing sheet when an adjoining
+        # degree was surveyed later. Otherwise a rebuild shifts its old rim.
+        omit = SPEC.get('haloExclusions', {}).get(f'{x:g}_{y:g}_{span:g}', ())
         for a in set(np.floor(lon).astype(int)):
             for b in set(np.floor(lat).astype(int)):
                 key = name(a,b)
-                if key not in inputs:
+                if key not in inputs or key in omit:
                     continue
                 i,j = np.flatnonzero(np.floor(lon)==a),np.flatnonzero(np.floor(lat)==b)
                 u,v = lon[i]-a,b+1-lat[j]

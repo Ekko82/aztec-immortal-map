@@ -91,6 +91,12 @@ function figureArticle(){
 function locateFigure(instant=false){
  const f=figure;
  if(!f)return;
+ if(f.term?.views)return fitLine(f.points.map(i=>P[i].co),instant,compact()?38:63,false,15.2);
+ if(f.term?.site!=null)return focus(f.term.site,instant);
+ if(f.term?.canal){
+  const ids=f.compare==='base'?[550,768,...f.term.legs.flatMap(t=>t.points)]:f.points;
+  return fitLine(ids.map(i=>P[i].co),instant,compact()?24:47);
+ }
  if(f.readingChapter||f.term||f.horse)return fitChapter(f,instant);
  const bounds=f.frame||f.points.map(i=>P[i].co);
  delete f.road;
@@ -115,6 +121,11 @@ function showFigure(id,instant=false,stay=false,compare='base',road=-1){
   // A geographical subsection has its own sites and fits those coordinates.
   // Other comparisons (Yucatán) intentionally keep the same camera.
   if(view[3]){figure.points=view[3];delete figure.frame}
+ }
+ if(isCanalGuide(figure)){setWaterEra('1495');L.canal=L.streams=L.region=true}
+ if(f.term?.views){
+  if(modern())setWaterEra('1495');
+  if(figure.compare==='water')L.streams=L.waters=L.region=true;
  }
  if(id==='roads'){
   const r=Number.isInteger(road)&&D.countyRoads[road];
@@ -378,10 +389,10 @@ function drawReferenceInk(c,v,layout){
   c.beginPath();c.moveTo(x,y);c.lineTo(u,w);
   c.strokeStyle='#fff';c.lineWidth=3.4;c.stroke();c.strokeStyle='#9c6a26';c.lineWidth=1.22;c.stroke();
  }
- const marked=[],radius=compactGuide(v)?(figure.sections&&v.k<50?4.45:6.65):9.1;
+ const marked=[],axis=figure.term?.views&&figure.compare==='axis',radius=axis?clamp(v.k*.0007,3.8,8):compactGuide(v)?(figure.sections&&v.k<50?4.45:6.65):9.1;
  for(const i of figure.points){
   const [x,y]=xy(v,P[i].co);
-  if(marked.some(([u,w])=>Math.hypot(x-u,y-w)<radius*1.4))continue;
+  if(marked.some(([u,w])=>Math.hypot(x-u,y-w)<radius*(axis?2:1.4)))continue;
   marked.push([x,y]);if(!inView(v,x,y,13))continue;
   circ(c,x,y,radius,'#f3b34b3d','#fff',3.5);circ(c,x,y,radius,null,'#b77917',2);
  }

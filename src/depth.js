@@ -256,7 +256,7 @@ function readingAt(point,v){
  if(lastData.coastPending||lastData.land.some(([rows])=>!rows))return failures.size?
   ['岸线资料未载入','请检查网络并重试']:['正在载入海岸线',''];
  const land=lastData.land.some(([rows])=>rows?.[0]&&c.isPointInPath(rows[0].p,x,-y,'evenodd'));
- const historic=huangReading(x,y,v);
+ const historic=cityReading(point,v,c)||huangReading(x,y,v);
  if(historic)return historic;
  if(!land&&lastData.shelves&&c.isPointInPath(lastData.shelves.p,x,-y,'evenodd'))
   return ['南极地区 · 冰架','浮在海上的大陆冰体，未提供冰厚或冰下水深'];

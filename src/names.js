@@ -38,7 +38,8 @@ const termChip=(t,n)=>t?chip(n>0?readingName(t.id,n,t.name):t.name,figureLink(t,
 function termRow(t,n,q=''){
  const match=n<0?matchedForm(q,t.name,t.aliases,D.reading.aliases[t.id]):'';
  const event=encounterFor(t,q,n);
- const hint=t.encounters?event?.title||'三次交接':t.unlocated?'仅有文字':t.tabs?'切换标注':q?'':'查方位';
+
+ const hint=t.views?event?.title||'宫城与水系':t.encounters?event?.title||'三次交接':t.unlocated?'仅有文字':t.tabs?'切换标注':q?'':'查方位';
  return row(figureLink(t,event?.key||t.prefer),'book',n>0?readingName(t.id,n,t.name):t.name,[match,t.type,t.region,hint].filter(Boolean).join(' · '),'gold','termRow');
 }
 function termGuide(id){
@@ -49,10 +50,11 @@ function termGuide(id){
   f.regional=true;
   f.compareViews=[['base','全程'],...t.legs.map(a=>[a.key,a.title,a.text,a.points.filter(visibleSite)])];
  }
+ if(t.views){f.regional=true;f.compareViews=t.views}
  if(t.labels)f.compareViews=[['base',t.tabs[0]],['names',t.tabs[1]]];
  return f;
 }
-const spotChips=ids=>ids.map(i=>chip(P[i].t,'data-spot="'+i+'"')).join('');
+const spotChips=ids=>ids.map(i=>chip(storyTitle(P[i]),'data-spot="'+i+'"')).join('');
 function mentionChapters(key){
  const hit=D.mentions[key];if(!hit)return '';
  const chapters=spans(hit).flatMap(([a,b=a])=>Array.from({length:b-a+1},(_,i)=>i+a));
@@ -105,26 +107,29 @@ function pacificArticle(f){
 }
 function termArticle(f){
  const t=f.term;
- const bookmark=t.legs&&f.compare!=='base'?t.id+':'+f.compare:t.id;
+ const bookmark=(t.legs||t.views)&&f.compare!=='base'?t.id+':'+f.compare:t.id;
  const header='<div class="guideHeader">'+head(t.name,t.legs?t.region:t.region+' · '+t.type,bookmarkButton(bookmark))+
    '<div class="figDetail"><div class="figNav"><button data-open="terms">'+icon('book')+'地名索引</button>'+
    (f.points.length?'<button data-fitfig="1">'+icon('target')+'看参照地</button>':'')+
    '<button data-do="copyLink">'+icon('copy')+'分享</button></div>'+figureTabs(f)+'</div></div>'+
    '<article class="fieldDetail figDetail lexicon"><input id="manualLink" aria-label="复制地名链接" readonly hidden>';
+ if(t.views)return header+cityArticle(f);
+ if(t.canal)return header+canalArticle(f);
  if(t.legs)return header+pacificArticle(f);
  if(t.encounters){
   const route=routes[t.route-1];
   return header+'<div class="encounterText" aria-live="polite">'+encounterText(f)+'</div>'+
    '<div class="wrap fieldActions">'+chip(route.title.split(' · ')[0]+' · 第 '+t.stop+' 站','data-visit="'+(t.route-1)+','+(t.stop-1)+'"')+'</div>'+
-   restoreTrip()+'<aside class="basisNote">'+esc(P[t.anchors[0]].geo)+'</aside></article>';
+   historyNotes(t.id)+restoreTrip()+'<aside class="basisNote">'+esc(P[t.anchors[0]].geo)+'</aside></article>';
  }
  return header+
    '<p>'+esc(t.note)+'</p>'+
    (t.chapters?'<div class="chapters">'+icon('book')+' <span>第 '+chapterLinks(t.chapters)+' 章</span></div>':'')+
    (t.compareChapter?'<div class="wrap figPlaces">'+chip('第 '+t.compareChapter+' 章 · 分场看','data-figure="chapter-'+t.compareChapter+'"')+'</div>':'')+
    (t.related?'<section class="guideRelated"><h3>对照阅读</h3><div class="wrap figPlaces">'+t.related.map(id=>termChip(gazetteer.get(id))).join('')+'</div></section>':'')+
-   '<aside class="basisNote">'+(t.mapLabel?'虚线框只标大致方位，金圈指向参照地“'+esc(P[t.mapLabel.anchor].t)+'”。':f.points.length?(t.labels?'金圈标出用来辨认方位的地点。切换名称不移动标记，也不划定边界。':'金圈只标附近或相关的地点。“'+esc(t.name)+'”的具体位置或范围未单独落点。'):t.unlocated?'没有足够依据确定位置。保留当前地图视角，图上不另画标记。':'当前图层未显示可用的参照地。')+'</aside>'+
-   termPlaces(t)+
+   (t.id===tonghuiID?'<div class="waterAccess">'+chip('看京杭全程',figureLink(gazetteer.get(canalID)))+'</div>':'')+
+   '<aside class="basisNote">'+(t.site!=null?'金圈标出“'+esc(t.name)+'”所在位置，点下方地名可查看地点资料。':t.id===tonghuiID?'灰蓝虚线表示弘治年间通惠河旧道，紫色虚线表示进京陆路。':t.mapLabel?'虚线框只标大致方位，金圈指向参照地“'+esc(P[t.mapLabel.anchor].t)+'”。':f.points.length?(t.labels?'金圈标出用来辨认方位的地点。切换名称不移动标记，也不划定边界。':'金圈只标附近或相关的地点。“'+esc(t.name)+'”的具体位置或范围未单独落点。'):t.unlocated?'没有足够依据确定位置。保留当前地图视角，图上不另画标记。':'当前图层未显示可用的参照地。')+'</aside>'+
+   termPlaces(t)+historyNotes(t.id)+
    (t.aliases?'<p class="small">也可搜　'+esc(t.aliases)+'</p>':'')+
    horseLink(t.name)+mentionChapters(t.id)+restoreTrip()+'</article>';
 }
