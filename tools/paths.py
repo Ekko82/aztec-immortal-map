@@ -167,7 +167,12 @@ def rebuild(story, nav, guides, na, sword):
         track[first:last+1] = line
     # The estuary curve ends at the third simplified river vertex.
     splice(1, section(amur, amur.length, at(amur, 219))[2:])
-    splice(14, section(lerma, at(lerma, 331), at(lerma, 66)))
+    valley = section(lerma, at(lerma, 331), at(lerma, 66))
+    splice(14, valley)
+    # The campaign sails upriver over part of the same channel. The join
+    # to the inland path is illustrative, not a documented landing place.
+    turn = valley.index([-100.44042, 19.95431])
+    splice(13, valley[turn:][::-1])
     splice(18, section(balsas, at(balsas, 12), at(balsas, 79)))
     expedition = routes[18]['path'][0]
     guides['aux'][0]['p'][2] = expedition[expedition.index(pin(points, 12)):][::-1]

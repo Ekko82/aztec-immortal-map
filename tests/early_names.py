@@ -91,6 +91,12 @@ def previews(br,url,mobile):
         assert '1461' in root.locator('[data-when]').inner_text()
         shot('name')
         pick('[data-return]');check_link(link)
+        for text,target in [('1551 图鲁庭山卫','term-2d5b27a152'),('多尔必和卫 第一千五百五十一章','term-935837756d'),('河内 第1524章','term-6315612c4f')]:
+            query.fill(text)
+            assert root.locator('[data-record]').first.get_attribute('data-record').startswith('figure='+target),text
+            query.press('Enter')
+            assert p.evaluate("new URLSearchParams(location.hash.slice(1)).get('figure')")==target,text
+            pick('[data-return]');check_link(link)
         for key,part,phrase in [('交易金符和工匠',None,'尻别川口'),('独臂铁匠','smith','铁田宗义'),('81 名工匠','party','1489')]:
             query.fill(key)
             assert '尻别川口的金符交易' in root.locator('[data-record]').first.inner_text()
@@ -135,6 +141,22 @@ def previews(br,url,mobile):
         for value in ('牛满河土鲁亭山卫','恨古河朵儿必河卫','兩顆衛印','莲华王院本堂','抚夷堂','树蛇宫殿','玛雅之地','羽蛇群岛','云蛇神庙'):
             query.fill(value)
             assert root.locator('[data-record^="figure=term-"]').count()>=1,value
+        for value,expected in [('北湾部',['北湾部','北河湾部']),('工匠大营',['王都工匠大营','都城工匠大营','京师盔甲厂'])]:
+            query.fill(value);query.press('Enter');check_link(link)
+            results=root.locator('[data-record]')
+            assert [results.nth(j).inner_text().splitlines()[0] for j in range(len(expected))]==expected
+        for term,record in [('多尔必和卫','term-935837756d'),('图鲁庭山卫','term-2d5b27a152'),('兴安岭诸卫所','term-1e619b5fb0'),('西北海岸诸部族','term-b7dee31e7c')]:
+            query.fill(term)
+            assert root.locator('[data-record="figure='+record+'"]').count()==1
+            query.press('Enter')
+            frag=p.evaluate("Object.fromEntries(new URLSearchParams(location.hash.slice(1)))")
+            assert frag['figure']==record and frag['route']=='29' and frag['stop']=='7',frag
+            if term in ('兴安岭诸卫所','西北海岸诸部族'):assert frag['compare']=='names'
+            pick('[data-return]');check_link(link)
+        for value,expected in [('西湾航路','gulf'),('阿拉斯加航路','alaska')]:
+            query.fill(value);query.press('Enter')
+            assert p.evaluate("new URLSearchParams(location.hash.slice(1)).get('compare')")==expected
+            pick('[data-return]');check_link(link)
         for number in ('551','787','788','1132','1423'):
             query.fill(number);query.press('Enter');check_link(link)
             assert root.locator('[data-record^="figure=chapter-"]').count()==2
@@ -171,6 +193,9 @@ def previews(br,url,mobile):
             assert title in root.locator('[data-name]').inner_text()
             assert '章名线索' in root.locator('[data-ref]').inner_text()
         change(link)
+        query.fill('835');query.press('Enter')
+        assert p.evaluate('location.hash').startswith('#figure=chapter-835')
+        pick('[data-return]');check_link(link)
         query.fill('第一千八百章')
         query.press('Enter')
         assert '京城' in root.locator('[data-story]').inner_text()

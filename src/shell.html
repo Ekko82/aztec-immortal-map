@@ -5,7 +5,7 @@
   <header class="top">
     <div class="search surface">
       <button class="icon" data-open="menu" title="地图菜单" data-icon="menu"></button>
-      <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="搜地点、路线或章节" aria-label="搜索地点、别名、路线或章节">
+      <input id="search" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="搜地点、路线或章节" aria-label="搜索地点、别名、路线或章节">
       <kbd class="searchKey" aria-hidden="true">/</kbd>
       <button id="erase" class="icon" hidden data-icon="close" title="清空"></button>
       <button id="find" class="icon blue" data-icon="search" title="搜索"></button>
@@ -62,8 +62,9 @@
   <div class="surface" id="travel" hidden></div>
   <aside class="surface" id="drawer" aria-label="地图详情" hidden></aside>
   <div class="surface" id="meter" hidden>
-    <span data-icon="ruler" class="blue"></span>
-    <span id="distance" aria-live="polite"></span>
+    <button id="distance" aria-live="polite" data-open="measurement" title="查看测距明细"></button>
+    <button class="icon blue" id="searchMeasure" data-icon="search" title="搜索测点"></button>
+    <button class="icon" id="fitMeasure" data-icon="target" title="测距全览"></button>
     <button class="icon" id="undo" data-icon="undo" title="撤销上一点"></button>
     <button class="icon" id="resetMeasure" data-icon="delete" title="重新测量"></button>
     <button class="icon" id="endMeasure" data-icon="close" title="退出测距"></button>

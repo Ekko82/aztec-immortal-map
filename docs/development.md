@@ -288,6 +288,7 @@ python tests/hydro_accuracy.py work/dlr work/hydro/selected-na.npz work/cover wo
 
 ```sh
 python tests/portable.py
+python tests/portable.py dist/aztec-immortal-map-lite.html
 python tests/web.py
 python tests/polities.py
 python tests/entry.py
@@ -307,6 +308,14 @@ python tests/downstream.py
 python tests/bookmarks.py
 python tests/chapter_check.py
 python tests/chapter_scenes.py
+python tests/xingan.py
+python tests/garrisons.py
+python tests/index_reading.py
+python tests/reading_flow.py
+python tests/epub_lookup.py
+python tests/visits.py
+python tests/range_stations.py
+python tests/ruler.py
 python tests/reader_check.py
 python tests/continuity.py
 python tests/guides.py
@@ -332,6 +341,30 @@ python tests/seasonal.py
 ```
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，按上文先解包、再用 `--pack-from` 重新分组，最后运行 `python tests/web.py`。
+
+### v1.7.0 地名、查书与区域地形
+
+新增或改名后，按需用 [Unicode 17.0 Unihan.zip](https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip) 更新汉字读音表。发布用的读音、地名、方位资料和章号已在仓库内，正常构建不需要电子书、模型或联网。若要在自己的读本中核查地名，见[本机查词说明](book-audit.md)。
+
+```sh
+python tools/readings.py work/Unihan.zip
+python tools/build.py
+```
+
+如需单独复建这次增加的 705 张概览，取 v1.6.0 的 `data/mobile/mesh/index.json` 存为 `work/mesh160.json`。高程、地表分类和依赖见前面的区域地形一节。命令使用第 680 至 730 号内部索引，包含大宁和 50 个区域参照点。合并命令默认检查差异，确认后可加 `--apply`，再执行构建。
+
+```sh
+python tools/reference_overviews.py --previous work/mesh160.json --etopo work/etopo60.tif --west work/landcover.tif --east work/landcover-east.tif --first 680 --stop 731 --output work/regions
+python tools/merge_reference_overviews.py work/regions --root .
+```
+
+#### v1.7.0 验收记录
+
+- **查地名**　在桌面 Edge 和手机尺寸 WebKit 中检索全部 2,014 个地点及方位条目，另检查 6,739 组名称、别名与目标的对应关系。目标都在搜索结果中。同名地理卡有时排在前面。核对 48 组多义选择、68 组章号加地名组合、39 个方位标注，以及两处卫名的口述误写、拼音和繁体。
+- **按章读**　对网页版和完整离线版各检查第 1 至 1800 章。1,796 个章号有索引，1,789 个能展示地图，821 组章号与站次能对应。逐项测试 51 章的 125 个场景，检查跳转、返回、分享和恢复。一次并行测试中横屏切换超时，单独重测及最终四种尺寸复查均通过。详见[可用章节范围](chapters.md)。
+- **查原书**　公开测试使用临时生成的 EPUB，覆盖题头、正文、重复章号、注记、损坏文件和加密标记，检查没有请求外网或把内容带入导出文件。另用本地读本在 Edge 与 WebKit 断网检查查词。不对所有排版或 iPhone 实机作保证。
+- **地图**　731 处逐点查看，29 条路线的 306 个站次在桌面和手机尺寸逐站检查，同视野共比较 58 次开关路线前后的地名。新旧概览的 1,076 条共边合计 69,940 个共边节点，另有 881 个对角交点，高程、树色与地类吻合。分辨率见[精度表](accuracy.md)。
+- **文件与加载**　网页版入口 1,836,636 字节。默认视野本地冷启动，桌面 Chromium 读取 5,491,431 字节、28 个请求，390 × 844 WebKit 读取 2,835,162 字节、6 个请求。统计解压后的文件大小，线上缓存与传输压缩会改变实际流量。完整离线版 76,521,108 字节，14,732 个内嵌块。轻量版 29,560,246 字节，9,451 个内嵌块。已逐块核对。
 
 ### v1.6.0 的验收记录
 

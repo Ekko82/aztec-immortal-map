@@ -4,7 +4,10 @@ Call python tests/portable.py after tools/build.py. Does not depend on a browser
 unpacked terrain sources or an external network. Browser export is checked by
 tests/web.py against this same file.
 """
+from base64 import b64decode
 from hashlib import sha256
+import json
+import zlib
 from pathlib import Path
 import re
 import sys
@@ -62,9 +65,17 @@ def verify(path):
     blocks=dict(assets(jread(INDEX)))
     blocks['water_0_0'],today,east,north=split_water(blocks['water_0_0'])
     blocks.update(water_1_0=today,water_2_0=east,water_3_0=north)
-    for kind in ['tracks','cities']:
-        f,=(DATA/'overlays').glob(kind+'-*.bin')
-        blocks[kind+'_0_0']=f.read_bytes()
+    # Resolve the exact current hashes. An open page of a previous version
+    # can still fetch its route geometry after the new site is published.
+    web=(ROOT/'index.html').read_bytes()
+    encoded=re.search(rb'id="packs">([^<]+)',web)[1]
+    current=json.loads(zlib.decompress(b64decode(encoded)[4:],-15))
+    for kind in ('tracks','cities'):
+        key=kind+'_0_0'
+        name,=(s for s in current if s.startswith('overlays/'+kind+'-'))
+        raw=(DATA/(name+'.bin')).read_bytes()
+        assert current[name]==[[key,len(raw)]] and name.endswith(sha256(raw).hexdigest()[:16])
+        blocks[key]=raw
     for key in ('water_1_0','water_2_0','water_3_0'):
         raw=blocks[key]
         assert raw==(DATA/'overlays'/('water-'+sha256(raw).hexdigest()[:16]+'.bin')).read_bytes()

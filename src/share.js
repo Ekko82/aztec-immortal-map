@@ -7,8 +7,9 @@ function cardState(){
   if(layers.base==='satellite')layers.modern=true;
   layers.base='terrain';
  }
- const v=screenCamera();
+ const v=screenCamera(),chapter=readingNumber();
  return {version:D.version,routeSchema:3,cam:{...cam},route:rid,leg,selected,minimized,overview,layers,
+  ...(chapter?{chapter}:{}),
   ...(placeOnly&&selected>=0?{placeOnly:true}:{}),
   ...(selected>=0&&!inView(v,...xy(v,P[selected].co))?{free:true}:{}),
   ...(inspected?{district:inspected.id,at:inspectedAt}:{}),
@@ -44,6 +45,7 @@ function restore(s){
   const offset=[0,7,16,22,28,32][s.route-27];
   s={...s,route:eastVoyage,leg:Number.isInteger(s.leg)&&s.leg>=0?s.leg+offset:-1};
  }
+ numberMode='auto';
  rid=Number.isInteger(s.route)&&routes[s.route]?s.route:-1;
  if(rid>=0)retryTracks();
  const savedLeg=currentStop(rid,s.leg,s.routeSchema);
@@ -52,7 +54,13 @@ function restore(s){
  placeOnly=!!s.placeOnly&&selected>=0;
  minimized=!!s.minimized;overview=!!s.overview;closePanel();
  if(Array.isArray(s.taps)){
-  startMeasure();taps=s.taps.filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));meterInfo();
+  startMeasure();taps=s.taps.filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[1])<=85.052&&Math.abs(p[0])<=180);meterInfo();
+  if(changedScreen(s.viewport))fitMeasure(true);
+ }else if(Number.isInteger(s.chapter)&&s.chapter>0&&s.chapter<=D.version){
+  openChapter(s.chapter);
+  if(changedScreen(s.viewport)&&rid<0&&selected<0){
+   const f=chapterGuide('chapter-'+s.chapter);if(f)fitChapter(f,true);
+  }
  }else if(guideFor(s.figure)){
   showFigure(s.figure,true,!changedScreen(s.viewport),s.compare,s.road);
  }else if(landmarks.has(s.landmark)){
@@ -134,7 +142,7 @@ function printCredits(c,v,footer=pngCredits(c.canvas.width,c.canvas.height)){
  const {fs,lines,rows,columns,height}=footer;
  c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.fillStyle='#fffffff0';c.fillRect(0,h-height,w,height);
  c.textBaseline='middle';c.textAlign='left';c.fillStyle='#19324b';c.font='600 '+fs*1.54+'px '+fontFamily;
- const str='阿兹特克的永生者　'+(figure?.title||routes[rid]?.title||P[selected]?.t||'历史地形图')+'   ·   '+(nearHuang(v)?eraTitles[waterEra()]+' · '+(modern()?'现代河网':'水系示意，今岸线'):(modern()?'现代对照':'阅读地图'))+'   '+D.version;
+ const str='阿兹特克的永生者　'+(measureCaption()||figure?.title||routes[rid]?.title||P[selected]?.t||'历史地形图')+'   ·   '+(nearHuang(v)?eraTitles[waterEra()]+' · '+(modern()?'现代河网':'水系示意，今岸线'):(modern()?'现代对照':'阅读地图'))+'   '+D.version;
  c.fillText(str,fs,h-height+fs*1.33,w*.7);
  const [size,m]=getScale(v,Math.min(110,v.w*.14));
  const x=w-fs*2,y=h-height+fs*1.9;
@@ -179,7 +187,10 @@ function downloadPNG(longside){
 // query, previous history, or local save data to the web host.
 const readerURL='https://ekko82.github.io/aztec-immortal-map/';
 function readerLink(){
- const q=new URLSearchParams();
+ const q=new URLSearchParams(),chapter=readingNumber();
+ if(chapter)q.set('chapter',chapter);
+ const keys=measureKeys();
+ if(keys){q.set('measure',keys);q.set('screen',[W,H].join(','))}
  if(rid>=0){
   q.set('route',rid+1);
   if(leg>=0)q.set('stop',leg+1);
@@ -226,12 +237,12 @@ function readerLink(){
 async function copyReaderLink(value=readerLink()){
  try{
   await navigator.clipboard.writeText(value);
-  toast('已复制地图链接，读者可直接打开');
+  toast('已复制地图链接，读者可直接打开',2700,true);
  }catch{
   const link=$('manualLink');
   if(link){
    link.hidden=false;link.value=value;link.focus();link.select();
-   toast('请长按或右键复制链接');
+   toast('请长按或右键复制链接',2700,true);
   }
  }
 }
@@ -245,10 +256,12 @@ function openReaderLink(hash=location.hash){
  const chapter=chapterNumber(params.get('chapter')||'');
  if(chapter>=0){
   // A text-only preview may have been opened on top of a saved station.
-  if(params.has('route')){params.delete('chapter');openReaderLink('#'+params)}
+  params.delete('chapter');
+  const keep=(params.has('route')||params.has('view')||params.has('place'))&&openReaderLink('#'+params);
   const fresh=!lastData&&rid<0;
   if(chapter>0&&chapter<=D.version){recentChapter=chapter;openChapter(chapter)}
   else search('第 '+chapter+' 章');
+  if(keep)return true;
   const f=rid<0&&chapterGuide('chapter-'+chapter);
   if(f)fitChapter(f,true);
   else if(fresh)region('mexico',true);
@@ -273,12 +286,15 @@ function openReaderLink(hash=location.hash){
   return +s-1;
  };
  const r=ordinal('route',routes),i=currentStop(r,ordinal('stop',routes[r]?.pts),params.get('edition')),spot=ordinal('place',P);
+ const keys=(params.get('measure')||'').split(',');
+ const points=keys.length<=64&&keys.every(i=>/^[1-9]\d{0,4}$/.test(i)&&P[+i-1])?keys.map(i=>P[+i-1].co):null;
  const view=(params.get('view')||'').split(',').map(Number);
  const manual=view.length===3&&view.every(Number.isFinite)&&Math.abs(view[0])<=180&&Math.abs(view[1])<=85.052&&view[2]>=0&&view[2]<=15.5;
- if(r<0&&spot<0&&!manual&&!guideFor(page)&&!districtById.has(district)&&!landmarks.has(feature))return false;
+ if(r<0&&spot<0&&!manual&&!points&&!guideFor(page)&&!districtById.has(district)&&!landmarks.has(feature))return false;
  L.grades=grades;L.county=county;setThemeFlags(params.get('layers')||'');waterLink(params);
  pause();stopMotion();finishMeasure(false);endDepth(false);clearSearch();trailViews.length=0;
  if(r>=0)retryTracks();
+ numberMode='auto';
  rid=r;leg=i;minimized=params.get('small')==='1';overview=r>=0&&(i<0||params.get('overview')==='1');
  // A stop without an explicit view is a station shortcut. When a reader
  // shared a different view, the stop only marks where to resume.
@@ -288,7 +304,10 @@ function openReaderLink(hash=location.hash){
  if(manual)cam=limit({x:view[0],y:merc(view[1]),z:view[2]});
  const screen=(params.get('screen')||'').split(',').map(Number);
  const reframe=screen.every(n=>Number.isFinite(n)&&n>0)&&changedScreen(screen);
- if(guideFor(page)){
+ if(points){
+  startMeasure();taps=points;meterInfo();
+  if(!manual||reframe)fitMeasure(true);
+ }else if(guideFor(page)){
   showFigure(page,true,manual&&!reframe,params.get('compare'),ordinal('road',D.countyRoads));
  }else if(landmarks.has(feature)){
   inspectLandmark(feature,manual,true,params.get('downstream')==='1');

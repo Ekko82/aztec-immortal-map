@@ -102,12 +102,14 @@ def run(browser, base, mode):
                 loaded(route, leg)
             assert len(Tracks.reads) == count
             p.locator('#share').tap()
-            link = p.locator('#drawer a[href*="releases/latest/"]')
-            link.scroll_into_view_if_needed()
-            assert link.get_attribute('href') == ('https://github.com/Ekko82/aztec-immortal-map/'
-                'releases/latest/download/aztec-immortal-map.html')
-            assert link.evaluate("""a=>{const b=a.getBoundingClientRect();
-                return a.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))}""")
+            for suffix in ('', '-lite'):
+                url = ('https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/'
+                       'aztec-immortal-map'+suffix+'.html')
+                link = p.locator('#drawer a[href="'+url+'"]')
+                assert link.count() == 1
+                link.scroll_into_view_if_needed()
+                assert link.evaluate("""a=>[...a.getClientRects()].some(b=>
+                    a.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)))""")
             p.evaluate("Object.defineProperty(navigator,'clipboard',{value:undefined})")
             p.locator('#drawer [data-do=copyLink]').tap()
             href = p.locator('#manualLink:visible').input_value()

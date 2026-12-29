@@ -38,6 +38,7 @@ function perform(key){
   case 'prev':advance(-1);break;
   case 'resume':resume();break;
   case 'overview':routeOverview();break;
+  case 'badges':numberMode=numberMode==='auto'?'all':'auto';renderCard();invalidate(2);break;
   case 'togglePlay':autoplay();break;
   case 'valleyWater':compareValley();break;
   case 'toggleCard':setCompact(!minimized);break;
@@ -47,6 +48,8 @@ function perform(key){
   case 'unselect':unselect();break;
   case 'related':panel('related');break;
   case 'measure':startMeasure();break;
+  case 'endMeasure':finishMeasure();break;
+  case 'measureAll':closePanel();fitMeasure();break;
   case 'soundings':beginDepth();break;
   case 'probePlace':{
    const p=P[selected];
@@ -67,6 +70,10 @@ function perform(key){
   case 'fromHere':startMeasure(P[selected].co);break;
   case 'spur':switchLayer('spur');break;
   case 'moreResults':searchLimit+=65;panel('search',true);break;
+  case 'pickEpub':localBook?.open();break;
+  case 'forgetEpub':localBook?.forget();break;
+  case 'importMarks':$('importMarks')?.click();break;
+  case 'exportMarks':exportBookmarks();break;
   case 'save':try{localStorage.setItem(storageKey,JSON.stringify(cardState()));panel('share');toast('此浏览器已保存当前阅读进度')}catch{toast('当前浏览器不允许保存本地状态，可下载 HTML 副本。')}break;
   case 'restore':if(restore(readLocal()))toast('已恢复阅读进度');break;
   case 'copyLink':copyReaderLink();break;
@@ -92,6 +99,10 @@ atlas.addEventListener('click',e=>{
   if(d.open==='terms')termScope='全部';
   if(d.open===pane)dismissPanel();else panel(d.open);
  }else if(d.do)perform(d.do);
+ else if(d.endpoint!=null)addEndpoint(+d.endpoint);
+ else if(d.pinpoint!=null){
+  const [x,y]=taps[+d.pinpoint];closePanel();fly(aimed(x,merc(y),Math.max(9,cam.z)));
+ }
  else if(d.bookmark)toggleBookmark(d.bookmark);
  else if(d.annual)changeAnnual(+d.annual);
  else if(d.year)switchWaterEra(d.year);
@@ -101,7 +112,7 @@ atlas.addEventListener('click',e=>{
  else if(d.fitfig)locateFigure();
  else if(d.road!=null)showRoad(+d.road);
  else if(d.viewtheme)figureTheme(d.viewtheme);
- else if(d.landmark)inspectLandmark(d.landmark);
+ else if(d.landmark)inspectLandmark(d.landmark,false,false,d.trace==='1');
  else if(d.switch)switchLayer(d.switch);
  else if(d.topic){districtTopic=d.topic;panel('territories',true)}
  else if(d.tour)fieldTour(d.tour);
@@ -124,23 +135,52 @@ atlas.addEventListener('click',e=>{
  else if(d.spot!=null)showSpot(+d.spot,!!b.closest('.nearby,.fieldDetail,.bookmarks,.annals'));
  else if(d.route!=null)selectRoute(+d.route,d.start!=null?+d.start:pane==='related'?visitIndex(routes[+d.route],selected,-1):-1);
 });
-drawer.addEventListener('change',e=>{if(e.target.id==='routeYear')changeAnnual(+e.target.value,true)});
+drawer.addEventListener('change',e=>{
+ if(e.target.id==='routeYear')changeAnnual(+e.target.value,true);
+ if(e.target.id==='importMarks')importBookmarks(e.target);
+});
+window.addEventListener('storage',e=>{
+ if(!sessionOnly&&(e.key===bookmarkKey||e.key===null)){
+  bookmarks=loadBookmarks();
+  if(pane==='bookmarks')panel('bookmarks',true);
+  else for(const b of all('[data-bookmark]',atlas))b.outerHTML=bookmarkButton(b.dataset.bookmark);
+ }
+});
 travel.addEventListener('change',e=>{if(e.target.id==='steps')moveToStation(+e.target.value)});
 $('edition').textContent='第 '+D.version+' 章'+(webEdition?' · 在线':D.coreOnly?' · 轻量离线':' · 离线');
 input.addEventListener('focus',()=>{if(pane!=='search')search(input.value)});
 input.addEventListener('input',()=>search(input.value));
+function searchTarget(){
+ const first=q=>drawer.querySelector(q);
+ if(measure)return first('[data-endpoint]');
+ // Enter on a chapter must not silently start the first listed journey,
+ // or decide which story to read when the printed number is repeated.
+ if(chapterNumber(input.value)>=0){
+  const hints=drawer.querySelectorAll('.chapterMatches [data-spot],.chapterMatches [data-figure]');
+  if(hints.length===1)return hints[0];
+  return first('.chapterParts button')||first('[data-chapter-map]');
+ }
+ if(drawer.querySelectorAll('.suggestedNames .item').length>1)return first('.suggestedNames .item');
+ return first('#routeYear,[data-spot],[data-route],[data-query],[data-landmark],[data-area],[data-waters],[data-district],[data-figure],[data-open=figures]');
+}
+function submitSearch(){
+ if(pane!=='search')search(input.value);
+ if(!input.value.trim()){input.focus({preventScroll:true});return}
+ const first=searchTarget();
+ input.blur();
+ if(first?.matches('#routeYear,.chapterParts button')||drawer.querySelectorAll('.suggestedNames .item').length>1)first?.focus();
+ else first?.click();
+}
 input.addEventListener('keydown',e=>{
  if(e.isComposing)return;
- if(e.key==='Enter'&&$('routeYear')){e.preventDefault();$('routeYear').focus();return}
- if(e.key==='Enter'){
-  const first=drawer.querySelector('[data-spot],[data-route],[data-landmark],[data-area],[data-waters],[data-district],[data-figure],[data-open=figures]');
-  if(first&&input.value.trim()){e.preventDefault();first.click()}
- }
- if(e.key==='ArrowDown'){e.preventDefault();drawer.querySelector('#routeYear,[data-spot],[data-route],[data-query],[data-landmark],[data-area],[data-waters],[data-district],[data-figure],[data-open=figures]')?.focus()}
+ if(e.key==='Enter'){e.preventDefault();submitSearch()}
+ if(e.key==='ArrowDown'){e.preventDefault();searchTarget()?.focus()}
 });
-$('find').onclick=()=>{if(pane!=='search')search(input.value);input.focus({preventScroll:true})};
+$('find').onclick=submitSearch;
 $('erase').onclick=()=>{search('');input.focus({preventScroll:true})};
 $('ruler').onclick=()=>measure?finishMeasure():startMeasure();
+$('searchMeasure').onclick=()=>{search('');input.focus({preventScroll:true})};
+$('fitMeasure').onclick=()=>fitMeasure();
 $('undo').onclick=()=>{taps.pop();meterInfo()};
 $('resetMeasure').onclick=()=>{taps=[];meterInfo()};
 $('endMeasure').onclick=()=>finishMeasure();
@@ -218,10 +258,12 @@ function hover(x,y){
   $('coord').textContent=coords(lastPos);
   ink.style.cursor=h?'pointer':'grab';
   $('tip').hidden=quiet||!h;
-  if(h&&hoverKey!==(h.road!=null?'road'+h.road:h.territory||h.landmark||h.hydro||h.id)){
-   hoverKey=h.road!=null?'road'+h.road:h.territory||h.landmark||h.hydro||h.id;
-   if(h.road!=null)$('tip').textContent=D.countyRoads[h.road].name+(D.countyRoads[h.road].surface?' · 查看路面与章节':' · 点击看规划');
+  if(h&&hoverKey!==(h.road!=null?'road'+h.road:h.territory||h.term||h.landmark||h.hydro||h.id)){
+   hoverKey=h.road!=null?'road'+h.road:h.territory||h.term||h.landmark||h.hydro||h.id;
+   if(h.range)$('tip').textContent='放大看第 '+(h.range[0]+1)+'–'+(h.range[1]+1)+' 站';
+   else if(h.road!=null)$('tip').textContent=D.countyRoads[h.road].name+(D.countyRoads[h.road].surface?' · 查看路面与章节':' · 点击看规划');
    else if(h.hydro)$('tip').textContent=huangTopics[h.hydro][0]+' · 点击读图';
+   else if(h.term)$('tip').textContent=gazetteer.get(h.term).name+' · 大致方位，点击看依据';
    else if(h.landmark){
     const f=landmarks.get(h.landmark);
     $('tip').textContent=f.name+'　'+f.en+' · 地理参照';
@@ -244,8 +286,10 @@ function mapClick(x,y,touch=false){
  if(soundings){depthPoint=geoAt(screenCamera(),x,y);depthVersion=-1;updateSounding();invalidate(2);return}
  if(measure){taps.push(geoAt(screenCamera(),x,y));meterInfo();return}
  const h=hitAt(x,y,touch);
+ if(h?.range){inspectRange(h.range);return}
  if(h?.road!=null){if(quiet)readingMode(false);if(figure?.id!=='roads')showFigure('roads',false,false,D.countyRoads[h.road].surface?'network':'base',h.road);else showRoad(h.road);return}
  if(h?.hydro){if(quiet)readingMode(false);huangTopic=h.hydro;panel('huang');return}
+ if(h?.term){if(quiet)readingMode(false);showFigure(h.term);return}
  if(h?.landmark){if(quiet)readingMode(false);inspectLandmark(h.landmark);return}
  if(h?.territory){if(quiet)readingMode(false);inspectField(h.territory,h.at,true);return}
  if(h){if(quiet)readingMode(false);if(h.leg>=0)moveToStation(h.leg);else showSpot(h.id,!!(figure||inspected||landmark));return}
@@ -339,6 +383,7 @@ const panelResize=new ResizeObserver(markHeight);
 panelResize.observe(travel);panelResize.observe(drawer);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelTap();if(playing){pause();renderCard()}}});
 window.addEventListener('pagehide',()=>{for(const [key,controller] of running)if(key.startsWith('net:'))controller.abort()});
+bookmarks=loadBookmarks();
 resize();
 if(!openReaderLink()&&!restore(JSON.parse($('state').textContent)))region('mexico',true);
 $('reader-start')?.handoff(openReaderLink); // @site

@@ -65,7 +65,7 @@ function chapterArticle(f){
  const horse=horseStep<0?'':chip('对读 · 祖瓦罗买马','data-figure="horses-'+(horseStep+1)+'"');
  const scene=f.compareViews?.find(v=>v[0]===f.compare);
  const notes=f.clues.map(q=>'<p><b>'+esc(q[2])+'</b><br>'+esc(q[3])+'</p>').join('');
- return '<div class="guideHeader chapterHead">'+head(f.title,scene?'切换场景查看对应地点':f.context?'金圈标出参照地点，现场位置待考':f.points.length+' 处关联地点 · 金圈标出方位',bookmarkButton('c-'+n))+
+ return '<div class="guideHeader chapterHead">'+head(f.title,scene?'切换场景查看对应地点':f.context?'金圈标出参照地点，现场位置待考':f.points.length+' 处关联地点 · 金圈标出方位',bookmarkButton(chapterMark(f)))+
   '<div class="figDetail"><div class="figNav"><button data-chapter="'+n+'">'+icon('book')+'本章线索</button>'+
   '<button data-fitfig="1">'+icon('target')+'全览</button>'+go(prev,'left','上一张章节地图')+go(next,'right','下一张章节地图')+'</div>'+figureTabs(f)+'</div></div>'+
   '<article class="fieldDetail figDetail">'+chapterParts(n,f.part)+

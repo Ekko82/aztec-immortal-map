@@ -5,7 +5,7 @@ const spans=txt=>(txt?.match(/\d+(?:[-–]\d+)?/g)||[]).map(s=>s.split(/[-–]/)
 
 // A named person or a chapter can open a particular visit to the same port.
 function encounterFor(t,q,n){
- const events=t?.encounters;
+ const events=t?.encounters||(n<0?t?.legs:null);
  if(!events)return;
  if(n>0)return events.find(e=>spans(e.chapters).some(([a,b=a])=>a<=n&&n<=b));
  if(!q)return;
@@ -51,6 +51,122 @@ function wordsInside(text,records){
 }
 
 function chapterHint(text){
+ const pair=chapterWithName(text);
+ if(pair)return pair[1];
  const tail=text.match(/[章回][\s、，。:：·\-—]*(.*)$/u);
  return tail?.[1].trim()||'';
 }
+
+// A voice keyboard may write different characters with the same reading.
+// Suggest complete names only. Never save a transcription as a historical alias.
+let soundIndex;
+function soundMatches(text,rows,table){
+ const q=normalize(text);
+ const chinese=/^[\u3400-\u9fff]{3,32}$/.test(q),latin=/^[a-z]{5,80}$/.test(q);
+ if(!table||!chinese&&!latin)return [];
+ if(!soundIndex){
+  const chars=new Map(),keys=new Map();
+  for(const [key,letters] of Object.entries(table))for(const c of letters)chars.set(c,key);
+  const spell=(word,joiner)=>[...word].map(c=>chars.get(c)||'?').join(joiner);
+  for(const r of rows)for(const word of [r.primary,...r.aliases]){
+   if(!/^[\u3400-\u9fff]{2,32}$/.test(word))continue;
+   const syllables=spell(word,' ');
+   if(syllables.includes('?'))continue;
+   for(const key of [syllables,syllables.replaceAll(' ','')]){
+    if(!keys.has(key))keys.set(key,new Set());
+    keys.get(key).add(r);
+   }
+  }
+  soundIndex={keys,spell};
+ }
+ const key=latin?q:soundIndex.spell(q,' ');
+ return [...(soundIndex.keys.get(key)||[])];
+}
+
+// Preserve the order of names in a pasted sentence. With several approximate
+// matches, require the reader to choose a place before moving the map.
+function nameSuggestions(text,rows,table,allowed){
+ const permitted=r=>!allowed||allowed.has(r);
+ // A chapter can disambiguate a short name, even when the full label adds
+ // a country or province suffix (河内国, among several meanings of 河内).
+ const options=allowed&&homonyms.get(normalize(text));
+ if(options){
+  const names=new Set([...options.keys()].map(normalize));
+  const hits=rows.filter(r=>permitted(r)&&names.has(r.primary));
+  if(hits.length)return {hits,sound:false};
+ }
+ const close=q=>soundMatches(q,rows,table).filter(permitted);
+ const exactSound=close(text);
+ if(exactSound.length){
+  const q=normalize(text),literal=exactSound.filter(r=>r.primary===q||r.aliases.includes(q));
+  return literal.length?{hits:literal,sound:false}:{hits:exactSound,sound:true};
+ }
+ const candidates=allowed?rows.filter(permitted):rows;
+ const words=wordsInside(text,candidates);
+ if(!table||text.length<4||text.length>120)return {hits:words,sound:false};
+ const result=new Set();
+ let sound=false;
+ for(const word of normalize(text).match(/[\u3400-\u9fff]+/g)||[]){
+  for(let i=0;i<word.length;){
+   let n=Math.min(word.length-i,12),found=[];
+   for(;n>=4;n--){
+    found=close(word.slice(i,i+n));
+    if(found.length)break;
+   }
+   for(const r of found){
+    if(!words.includes(r))sound=true;
+    result.add(r);
+   }
+   i+=found.length?n:1;
+  }
+ }
+ return sound?{hits:[...result,...words.filter(r=>!result.has(r))],sound:true}:{hits:words,sound:false};
+}
+
+// The same expression changes meaning with the speaker or the coast.
+// These are reviewed alternatives, not all entries sharing a substring.
+const homonyms=new Map();
+for(const [keys,...options] of [
+ ['三江口',['三江口·喜申卫','第 1669–1670 章 · 乌苏里江注入黑龙江'],['忽儿海卫','第 1674 章 · 牡丹江注入松花江']],
+ ['两卫',['建州两卫','第 1675 章 · 建州卫与建州左卫'],['塔山两卫','第 1677 章 · 塔山卫与塔山左卫'],['东海女真两卫','第 1697 章 · 失里绵卫与亦鲁河卫']],
+ ['三卫',['兴安岭诸卫所','第 1551–1555 章 · 两座旧卫与满泾卫'],['兀良哈三卫','第 1475 章 · 福余、泰宁、朵颜'],['建州三卫','第 1675 章 · 建州卫与左右两卫']],
+ ['四卫',['南下朝贡的四卫','第 1665 章 · 在忽石门卫前相邀'],['海西女真','第 1677 章 · 海西四部的前身'],['辽海、三万等四卫','第 1703 章 · 开原与辽东边防']],
+ ['五卫',['大江下游五卫','第 1665–1667 章 · 南下朝贡的联合马队'],['朝鲜五卫都总府','第 1691 章 · 开原盘问中提到的官署']],
+ ['军器局',['工部军器局','第 1705 章 · 经手拨付甲衣'],['辽阳军器局','第 1706 章 · 弩臂上的刻字']],
+ ['神庙之城',['乔卢拉','第 5 章 · 宗教中心'],['湖中都城','第 87 章 · 白石之城']],
+ ['工匠区',['湖中都城工匠区','墨西加联盟 · 第 111 章起'],['钦聪灿工匠区','塔拉斯科王都 · 第 234 章起']],
+ ['屯田大营',['水谷城屯田大营','墨西哥高原 · 第 621 章起'],['金湾城屯田大营','墨西哥湾 · 第 817–818 章']],
+ ['亚卡塔 亚卡塔金字塔',['风之屋','钦聪灿 · 王宫旁的主神庙'],['库拉莫城的亚卡塔金字塔','紫草县 · 第 386 章']],
+ ['八邦',['塔拉斯科八邦','塔拉斯科王国 · 第 43、147 章'],['墨西加八邦','墨西加联盟 · 第 97 章']],
+ ['石刻城',['石刻城','尤卡坦 · 尾羽氏族的七神庙'],['刻石城','托托纳克 · 郊狼城和第三古城之间']],
+ ['大水河',['阿托亚克河','第 587 章 · 从八百镇溯流而上'],['大水河（瓦哈卡）','第 1589 章 · 瓦哈卡谷地']],
+ ['大盐湖',['大盐海','库梅亚人产盐的地方 · 南加州'],['大盐湖（犹他）','美国犹他州 · 地理参照']],
+ ['铜矿山',['铜矿山','战士湖北面 · 圣卡洛斯山地'],['科巴大铜矿','古巴 · 蛇岛东部'],['红铜山','索诺拉 · 奥帕塔山地']],
+ ['巴利亚多利德',['巴利亚多利德','西班牙内陆 · 哥伦布觐见前打听的城市'],['白鹰城','尤卡坦半岛 · 现代地名对照']],
+ ['梅里达',['蒂霍城','尤卡坦 · 现代地名对照'],['梅里达（西班牙）','伊比利亚半岛 · 第 1454 章']],
+ ['科尔多瓦',['科尔多瓦','西班牙 · 第 608、610 章'],['土河城','墨西哥湾沿岸 · 现代地名对照']],
+ ['白色火山',['白色神山','阿拉斯加湾 · 第 1105 章'],['羊蹄山','虾夷地 · 北海道']],
+ ['大白山',['乌伊塔阿库','加州 · 沙斯塔山'],['长白山','建州 · 白头山一带']],
+ ['金河',['朱诺大金矿区','第 897 章 · 阿拉斯加东南岸'],['费尔班克斯大金矿区','第 1000 章 · 阿拉斯加内陆']],
+ ['长岛',['蛇岛','加勒比海 · 羽蛇长岛、古巴长岛'],['神高山港','第 996 章 · 阿留申群岛的阿特卡岛'],['千里长岛','第 1005、1013 章 · 温哥华岛'],['下加利福尼亚半岛','第 1006 章 · 北鸟石村所在的半岛'],['费尔南迪纳岛','第 1142 章 · 巴哈马群岛']],
+ ['鸟部',['普雷佩查鸟部','第 1236–1238 章 · 锡河寨说起的祖源'],['长船海部','第 1250 章 · 勘察加山部眼中的海上来客']],
+ ['东海大陆',['北美洲','第 1322 章 · 从日本向东看'],['欧洲','第 1393 章起 · 从美洲向东看']],
+ ['西潘古岛',['西潘古日本','旧游记里的日本'],['西潘古大岛','横渡大西洋时误认的大岛']],
+ ['小金字塔神庙',['尾村混沌神庙','尤卡坦北岸 · 第 655、661 章'],['祭湖城小金字塔神庙','墨西哥湾南岸 · 第 936 章']],
+ ['羽蛇神庙',['湖中都城羽蛇神庙','墨西哥谷地 · 第 145 章'],['羽蛇古城的羽蛇神庙','托托纳克沿岸 · 第 614 章起'],['隐蛇城羽蛇神庙','托托纳克 · 第 629、979–982 章'],['奇琴尹察羽蛇大神庙','尤卡坦 · 第 636–637 章'],['廿水城羽蛇神庙','托托纳克 · 第 699 章'],['金湾城羽蛇神庙','墨西哥湾 · 第 798 章起'],['刻石城羽蛇神庙','托托纳克 · 第 934 章'],['祭湖城羽蛇神庙','祭湖畔 · 第 941 章']],
+ ['修斯劳人 修劳斯人 Siuslaw',['修斯劳人','俄勒冈海岸 · 朝阳部'],['斯劳斯人','千里长岛 · 小说中的另一处称呼']],
+ ['鳟鱼镇',['鳟鱼镇','陆上镇址 · 拉米拉'],['巴尔萨斯河口','出海口 · 北上船队的起航地']],
+ ['谷口前营 谷口的前营',['东南谷口','红狐谷地 · 第 305、308 章'],['红猴部落','帕姆斯谷口 · 第 345、349 章']],
+ ['河内',['河内国','和国近畿 · 第 1411、1524 章'],['怀庆府','大明河南 · 府治河内县'],['河内','今越南北部 · 安南的方位参照']],
+ ['奥克兰',['西山港','加州 · 金山湾东岸'],['奥克兰（新西兰）','新西兰 · 北岛']],
+ ['女神殿',['树蛇城女神殿','树蛇城 · 第 755–757 章'],['春之女神殿','湖中都城 · 第 1094–1095 章']],
+ ['北湾部',['北湾部','加州 · 纳帕谷的米沃克人'],['北河湾部','波多黎各 · 圣胡安湾的泰诺人']],
+ ['白石之城',['湖中都城','墨西哥谷地 · 第 87 章'],['白石之城（高地玛雅）','危地马拉高地 · 第 1744 章']],
+ ['羽蛇城 基亚维斯特兰 Quiahuiztlan',['羽蛇城','内陆 · 特拉斯卡拉四城之一'],['羽蛇古城','海滨 · 托托纳克人的斩蛇城']],
+ ['金湾之地',['金湾之地','墨西哥东岸 · 金湾城与土坯河'],['旧金山湾区','加州西岸 · 西山港与米沃克人']],
+ ['女王堡 伊莎贝拉女王堡',['伊莎贝拉女王堡','英勇岛 · 圣胡安湾边的旧堡'],['新女王堡','榕树岛 · 哥伦布另选的新址']],
+ ['工匠大营',['王都工匠大营','湖中王国 · 钦聪灿郊外'],['都城工匠大营','墨西加联盟 · 湖中都城'],['京师盔甲厂','大明 · 开原所见盔甲的产地']],
+ ['南方大陆',['丛林大陆','加勒比海以南 · 南美洲'],['非洲','葡萄牙绕航 · 好望角方向']],
+ ['新大陆',['美洲大陆','从欧洲向西 · 大西洋彼岸'],['西方的新大陆','从神启岛链向西 · 勘察加半岛']],
+ ['西潘古',['西潘古日本','旧游记所说的日本'],['西潘古大岛','横渡大西洋时误认的大岛'],['西潘古印度群岛','欧洲船员所称的加勒比诸岛']]
+])for(const k of keys.split(' '))homonyms.set(normalize(k),new Map(options));

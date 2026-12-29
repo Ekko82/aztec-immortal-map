@@ -6,7 +6,7 @@ const places=[],chapterRows=new Map(),stationAliases=new Map();
 function indexLocation(row,key,i){
  const name=row.t||row.name,ref=row.v||row.region||row.en;
  const site=key==='P',term=key==='gazetteer';
- const fragment=site?'place='+(i+1):term?'figure='+row.id:'landmark='+row.id;
+ const fragment=site?'place='+(i+1):term?'figure='+row.id+(row.prefer?'&compare='+row.prefer:''):'landmark='+row.id;
  const kind={water:'水系',land:'陆地',mountain:'山脉',ice:'冰川'}[row.type];
  const record={key,i,fragment,name,ref,chapter:row.n||row.chapters,
   type:row.basis||kind||row.type,area:row.group,term,unlocated:row.unlocated,
@@ -30,7 +30,8 @@ function indexLocation(row,key,i){
 function single(k,title,subtitle,action){
  const b=document.createElement('button'),line=document.createElement('small');
  b.type='button';b.textContent=title;line.textContent=subtitle;b.append(line);
- b.dataset.record=k;b.onclick=action;
+ // A record has one stable ID even when a particular tab opens first.
+ b.dataset.record=k.split('&',1)[0];b.onclick=action;
  return b;
 }
 function renderDetail(r){
@@ -87,9 +88,10 @@ function linkedDetail(){
  const key=['figure','landmark','place'].find(k=>q.has(k));
  const number=q.has('chapter')?chapterNumber(q.get('chapter')):Number(/^chapter-(\d+)$/.exec(fig)?.[1]);
  openItem=horsePart(fig)||chapterScene(number,q.get('compare'))||(title?chapterPart(part[1],part[2]-1,title):
-  key&&places.find(r=>r.fragment===key+'='+q.get(key)));
+  key&&places.find(r=>r.fragment.split('&')[0]===key+'='+q.get(key)));
  if(openItem?.term){
-  const event=directory.gazetteer[openItem.i].encounters?.find(e=>e.key===q.get('compare'));
+  const record=directory.gazetteer[openItem.i];
+  const event=(record.encounters||record.legs)?.find(e=>e.key===q.get('compare'));
   openItem=visitRecord(openItem,event);
  }
  detail.hidden=!openItem;
@@ -115,11 +117,13 @@ leave.onclick=()=>{
 };
 function namedResults(text,n,visits){
  const q=normalize(text),number=n>0;
- let phrase=false;
+ let phrase=false,sound=false;
  let results=[];
  if(number){
   const rows=[...(chapterRows.get(n)||[])],hint=chapterHint(text);
-  const focus=hint&&new Set(wordsInside(hint,rows));
+  const suggestions=hint&&nameSuggestions(hint,places,directory?.syllables,new Set(rows));
+  const focus=hint&&new Set(suggestions.hits);
+  sound=suggestions?.sound;
   results=rows.map(r=>[r,focus&&focus.has(r)?-1:0]).sort((a,b)=>a[1]-b[1]);
  }else if(q&&n<0){
   for(const r of places){
@@ -129,10 +133,16 @@ function namedResults(text,n,visits){
   }
   results.sort((a,b)=>a[1]-b[1]);
   if(!results.length&&!visits.length&&directory){
-   results=wordsInside(text,places).map(r=>[r,1]);
-   phrase=!!results.length;
-   if(!results.length&&q==='水塔城')results=places.filter(r=>r.primary==='水獭城').map(r=>[r,3]);
+   const suggestions=nameSuggestions(text,places,directory.syllables);
+   results=suggestions.hits.map(r=>[r,1]);
+   sound=suggestions.sound;phrase=!!results.length;
   }
+ }
+ const options=n<0?homonyms.get(q):null;
+ const choices=options&&results.filter(([r])=>options.has(r.name));
+ if(choices?.length>1){
+  const order=[...options.keys()];
+  results=[...choices.sort(([a],[b])=>order.indexOf(a.name)-order.indexOf(b.name)),...results.filter(([r])=>!options.has(r.name))];
  }
  const parts=directory?.parts[n],steps=[];
  if(parts)parts.forEach((title,i)=>{
@@ -152,26 +162,29 @@ function namedResults(text,n,visits){
   const match=rank===1&&key!=null&&q!==r.secondary?matchedForm(q,r.name,src.aliases,directory.forms[key]):'';
   const hit=visitRecord(r,encounterFor(src,q,n));
   return single(r.fragment,r.name,
-   [match,src?.encounters?hit.type:r.unlocated?'仅有文字':r.term?'查方位':r.type,r.ref,r.chapter&&!number&&!match?'第 '+r.chapter+' 章':''].filter(Boolean).join(' · '),()=>selectRecord(hit));
+   options?.get(r.name)||[match,src?.encounters?hit.type:r.unlocated?'仅有文字':r.term?'查方位':r.type,r.ref,r.chapter&&!number&&!match?'第 '+r.chapter+' 章':''].filter(Boolean).join(' · '),()=>selectRecord(hit));
  });
  const exact=results[0]?.[1]===0;
  let lead=0;
  while(lead<cards.length&&results[lead][1]<=(number?-1:1))lead++;
  const top=cards.splice(0,lead);
- if(number||guide)matches.prepend(...steps,...top);
+ // A named result should be in the same position as the Enter action.
+ if(parts||guide)matches.prepend(...steps,...top);
  else matches.prepend(...top,...steps);
  matches.append(...cards);
  const info=[];
+ if(choices?.length>1)info.push('同名地点，请选地区');
  if(parts)info.push('同号两篇，请选篇目');
  if(scene)info.push('章节线索');
  if(visits.length)info.push(visits.length+' 个站次');
- if(results.length)info.push((number?'本章相关地名 ':q==='水塔城'?'读音相近 ':phrase?'输入中找到的地名 ':'地名 ')+results.length+' 条'+(!number&&results.length>18?'，列前 18 条':''));
+ if(results.length)info.push((sound?'读音相近 ':number?'本章相关地名 ':phrase?'输入中找到的地名 ':'地名 ')+results.length+' 条'+(!number&&results.length>18?'，列前 18 条':''));
  if(!info.length&&steps.length)info.push('专题对读');
  count.textContent=info.join(' · ')||(!directory?'正在读入全部地名，稍后自动查找。':'没找到对应的地名或站次。地图就绪后会继续搜索。');
  if(number&&results.length)count.textContent+='。含计划、转述与方位参照。';
- if(parts)return null;
+ if(parts||choices?.length>1)return null;
  if(number&&top.length)return top.length===1?top[0]:null;
- if(number)return matches.querySelector('[data-visit]')||(scene&&steps[0]);
+ // A number is a chapter request. Only a deliberate click starts a listed voyage.
+ if(number)return scene?steps[0]:null;
  if(guide)return steps[0];
  if(!directory)return null;
  // A place name on another route is not an instruction to leave this trip.

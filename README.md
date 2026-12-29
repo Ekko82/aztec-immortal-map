@@ -1,6 +1,6 @@
 # 《阿兹特克的永生者》互动地图
 
-**[打开地图](https://ekko82.github.io/aztec-immortal-map/)** · [轻量离线 28.60 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) · [完整离线 75.56 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
+**[打开地图](https://ekko82.github.io/aztec-immortal-map/)** · [轻量离线 29.56 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) · [完整离线 76.52 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
 
 从王都**钦聪灿**向东到**湖中都城**，要经过哪些山河？点图查看墨西哥中部全景。
 
@@ -11,7 +11,7 @@
   </picture>
 </a>
 
-书友为挥剑斩云梦的小说整理了 **680 处地点与区域、29 条路线、306 个站次**。另有 1,044 条方位资料和 172 张地理卡。含剧透。
+书友为挥剑斩云梦的小说整理了 **731 处地点与区域、29 条路线、306 个站次**。另有 1,283 条方位资料和 172 张地理卡。含剧透。[试试按读音、章号和原文找地名](https://ekko82.github.io/aztec-immortal-map/docs/reading-170.html)
 
 ## 一座临湖，一座在湖中
 
@@ -36,7 +36,17 @@
 
 [满泾卫的印信](https://ekko82.github.io/aztec-immortal-map/#place=479) · [哈儿蛮卫的阿力](https://ekko82.github.io/aztec-immortal-map/#place=240) · [福余卫的牧地](https://ekko82.github.io/aztec-immortal-map/#place=480) · [按六个场景读买马经过](https://ekko82.github.io/aztec-immortal-map/#figure=horses) · [地名和章节考订](docs/atlas-150.md)
 
-**两枚卫印为什么出现在同一座山堡？** 打开[第 1552 章的卫所对照图](https://ekko82.github.io/aztec-immortal-map/#figure=term-1e619b5fb0&compare=names)，从西往东看牛满河、恨古河和黑龙江下游。再到[第 1697 章的开原](https://ekko82.github.io/aztec-immortal-map/#figure=term-6c62369d56)看两人各用了哪个卫名。[看河谷、印信和青海子](docs/atlas-152.md)
+## 第 1551 章说起两座卫所，眼前是哪一座？
+
+乌都温领着众人到了牛满河上游。阿力推测，山上的旧堡就是**土鲁亭山卫**。他想起的**朵儿必河卫**在更东面的恨古河一带。要到[第 1554 章](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1554&compare=scene2)，两枚卫印才在同一处被发现。
+
+<p>
+  <a href="https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1551&amp;compare=scene2"><img src="docs/reading-170/ridges.jpg" width="235" alt="第 1551 章，回望东西两卫与所在河谷"></a>
+  <a href="https://ekko82.github.io/aztec-immortal-map/#figure=term-1e619b5fb0&amp;compare=names"><img src="docs/reading-170/three.jpg" width="235" alt="从牛满河向东，认出三处卫名"></a>
+  <a href="https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1667&amp;compare=scene2"><img src="docs/reading-170/convoy.jpg" width="235" alt="第 1667 章，阿力在亦儿古里卫外报出同行五卫"></a>
+</p>
+
+[回望两卫](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1551&compare=scene2) · [加上满泾卫](https://ekko82.github.io/aztec-immortal-map/#figure=term-1e619b5fb0&compare=names) · [南下的四卫怎样变成五卫](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1665&compare=scene2) · [谁在开原用哪颗卫印](docs/atlas-152.md)
 
 ## 对照作者的 17 幅地图
 
@@ -115,6 +125,12 @@
 
 ## 边读边查
 
+- 章号和地名可以一起输。试试 `1551 图鲁庭山卫`、`多尔必和卫 第一千五百五十一章`。直接搜「河内」，可以在和国河内国、大明怀庆府和越南河内之间选择。
+- 只记得读音，可以输入「多尔必和卫」或 `tu lu ting shan wei`。看到「读音相近」后点书里的写法。
+- 同名地点看章号。搜「三江口」，可选[喜申卫附近](https://ekko82.github.io/aztec-immortal-map/#place=245)或[忽儿海卫附近](https://ekko82.github.io/aztec-immortal-map/#place=249)。也可以输入「第1674章 三江口」。
+- 在[北太平洋航路](https://ekko82.github.io/aztec-immortal-map/#figure=term-7521d134aa)的四个分段中查港口，或切换[沿岸地点与小说族名](https://ekko82.github.io/aztec-immortal-map/#figure=term-b7dee31e7c&compare=names)。
+- [钦聪灿到湖中都城](https://ekko82.github.io/aztec-immortal-map/#measure=36,37)沿地表直线约 257 公里。打开地点卡选「从这里测距」，再搜索或点选下一处。
+
 搜「死亡大陆」，结果里会同时出现「冰雪半岛」和第 1249 章。[跳到章末](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1249&compare=scene3)，可以看出船队已经到了勘察加。再往后读，[北岛诸部](https://ekko82.github.io/aztec-immortal-map/#figure=term-789de5c977)和[南岛诸部](https://ekko82.github.io/aztec-immortal-map/#figure=term-7dece3b4fc)各指哪些人？
 
 搜索「尾村」「Pátzcuaro」或「第八百三十五章」，也可以[按章号查线索](https://ekko82.github.io/aztec-immortal-map/#chapter=1184)。点站次旁的书签图标，去程和返程可以分别收藏。中途查看别处，点「继续行程」就能回到原来那一站。从作者地图点进地点，再返回时会保留你正在看的路段或战局。
@@ -141,18 +157,20 @@
   <a href="https://ekko82.github.io/aztec-immortal-map/#chapter=835"><img src="docs/bookmarks-phone.png" alt="书签区分两次到访尾村，另示第 835 章" width="235"></a>
 </p>
 
-iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-immortal-map/)，无需另存文件、登录或安装。入口网页约 1.67 MB，地形与河网按视野加载。390 × 844 的 WebKit 模拟窗口打开默认地图共读取约 2.56 MB。这里按解压后的文件大小计，实际流量受网络压缩和缓存影响。直达远方时，网页会尽量只读当前画面需要的[部分图块](docs/development.md#按视野读取文件片段)。网络慢时，可以先搜「满泾卫」或「福余卫」，地名和说明一到就会显示。输入「835」或「第八百三十五章」可先读返航，输入「尾村」可区分三次到访。选站后地图会自动定位。中途查别处，地图载入后仍可继续原行程。聊天应用或系统文件预览有时无法运行交互地图。
+iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-immortal-map/)，无需另存文件、登录或安装。入口网页约 1.84 MB，地形与河网按视野加载。390 × 844 的 WebKit 模拟窗口打开默认地图共读取约 2.84 MB。这里按解压后的文件大小计，实际流量受网络压缩和缓存影响。直达远方时，网页会尽量只读当前画面需要的[部分图块](docs/development.md#按视野读取文件片段)。网络慢时，可以先搜「满泾卫」或「福余卫」，地名和说明一到就会显示。输入「835」或「第八百三十五章」可先读返航，输入「尾村」可区分三次到访。选站后地图会自动定位。中途查别处，地图载入后仍可继续原行程。聊天应用或系统文件预览有时无法运行交互地图。
 
 电脑上下载任一 HTML 文件，双击后用近期版本的浏览器打开。
 
 | 离线地图 | 适合怎么读 |
 | --- | --- |
-| [轻量版 · 28.60 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) | 跟着墨西哥中部主线阅读。保留当地近景和其他地区的概览，完整保留地名、路线、河湖和章节检索。 |
-| [完整版 · 75.56 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) | 跟着远航去北太平洋、古巴、辽东，放大看各地的山脉与河谷。内嵌网页版全部离线地形。 |
+| [轻量版 · 29.56 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) | 跟着墨西哥中部主线阅读。保留当地近景和其他地区的概览，完整保留地名、路线、河湖和章节检索。 |
+| [完整版 · 76.52 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) | 跟着远航去北太平洋、古巴、辽东，放大看各地的山脉与河谷。内嵌网页版全部离线地形。 |
 
 在浏览器地址栏给本地文件名末尾加上 `#figure=roads`，可直接打开修路图。删掉从 `#` 开始的内容，就能回到文件保存时的行程。两份 HTML 都内嵌各自的底图、路线、图层和程序，无需服务器、密钥或网络。切换到卫星或在线高程图层时才会向外部影像服务请求图块。仓库中的 `index.html` 供网站使用，单独保存这个文件会缺少图块。
 
-地图无需登记身份。搜索在浏览器内完成。添加书签和保存进度都会写入本机浏览器，两个操作相互独立。书签不随链接或下载的地图分享。更换浏览器、切换文件路径或清除网站数据可能影响读取。
+**在自己的 EPUB 里找章号**　把下载的单文件地图用浏览器打开，点空白搜索框中的「选择 EPUB」。搜连续两个字以上的原文，展开「我的 EPUB」可跳到命中的章号。只在当前页面的内存中查找，点「移除」或关页清除。支持的格式见[本机查找说明](docs/book-audit.md)。
+
+地图无需登记身份。搜索在浏览器内完成。添加书签和保存进度都会写入本机浏览器，两个操作相互独立。书签不随链接或下载的地图分享。在「我的书签」里可以导出和导入 JSON 书签文件。更换浏览器、切换文件路径或清除网站数据可能影响读取。
 
 **联网说明**　官网通过 Cloudflare 汇总打开、加载完成、查看地点、查章节、使用路线和停留互动。统计服务用连接 IP 生成每日变化的代号，按天去重，在后续访问中清理超过 30 天的记录。统计库不保存原始 IP、搜索词、章节号或地图位置。不写入浏览器访客标识，浏览器开启 DNT 或 GPC 时不发送统计请求。单文件离线版不发送统计请求。[GitHub Pages 会出于安全目的记录访问者的 IP 地址](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)。分享链接前请留意其中的阅读位置和章回线索。
 

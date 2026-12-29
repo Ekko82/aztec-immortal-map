@@ -15,6 +15,7 @@ const shapes={
  shrink:'M9 3v6H3M15 3v6h6M15 21v-6h6M9 21v-6H3',
  target:'M19.5 12a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M12 1.6v3M12 19.4v3M1.6 12h3M19.4 12h3M14.4 12a2.4 2.4 0 1 1-4.8 0 2.4 2.4 0 1 1 4.8 0',
  ruler:'M2 15 15 2l7 7L9 22zM6 11l2 2M9 8l3 3M12 5l2 2',
+ upload:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
  undo:'M4 10h10a6 6 0 0 1 0 12h-3M10 4l-6 6 6 6',
  delete:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',

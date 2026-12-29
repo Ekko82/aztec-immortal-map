@@ -5,7 +5,7 @@
 **含剧透。** 第 1552 章说起三处卫所。把地图上的「河段」切换到「卫名」，就能看出土鲁亭山卫在西、朵儿必河卫居中、满泾卫靠近黑龙江下游。再看两枚印在哪里被发现、后来谁用它们进贡，故事里的三个问题就分开了。
 
 <p align="center">
-  <a href="https://ekko82.github.io/aztec-immortal-map/#figure=term-1e619b5fb0&amp;compare=names"><img src="guards-152.jpg" width="235" alt="兴安岭诸卫所，按西到东对照卫名"></a>
+  <a href="https://ekko82.github.io/aztec-immortal-map/#figure=term-1e619b5fb0&amp;compare=names"><img src="reading-170/three.jpg" width="235" alt="兴安岭诸卫所，按西到东对照卫名"></a>
   <a href="https://ekko82.github.io/aztec-immortal-map/#figure=chapter-835&amp;compare=scene2"><img src="yucatan-152.jpg" width="235" alt="第 835 章，古巴返航后重回玛雅北岸"></a>
   <a href="https://ekko82.github.io/aztec-immortal-map/#landmark=rio-usumacinta&amp;downstream=1"><img src="usumacinta-152.jpg" width="235" alt="从峡谷往下游看乌苏马辛塔河"></a>
 </p>
@@ -17,7 +17,11 @@
 | [1461 章](https://ekko82.github.io/aztec-immortal-map/#place=479) | 马哈阿骨打说起从莽阿禅部取得的满泾卫印。河口用来辨方向，不能据此定位藏印的村子。 |
 | [1468 章](https://ekko82.github.io/aztec-immortal-map/#place=240) | 和阿力相遇时说的是哈儿蛮卫。这个卫名要和前面听到的满泾卫分开。 |
 | [1475 至 1476 章](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1476) | 去福余卫寻找牧群是一项提议。点「西行方向」可看另一方案提及的谢列姆贾河。要看后来在黑河边的接洽，打开[买马经过](https://ekko82.github.io/aztec-immortal-map/#figure=horses)。 |
-| [1551 至 1552 章](https://ekko82.github.io/aztec-immortal-map/#figure=term-1e619b5fb0&amp;compare=names) | 在同一座山堡找到两枚印。土鲁亭山卫借牛满河上游辨认，朵儿必河卫借恨古河谷辨认。两枚印的发现地点不足以确定两卫驻址。 |
+| [1548 章](https://ekko82.github.io/aztec-immortal-map/#figure=term-935837756d) | 阿力从恨古河推想已经过了朵儿必河卫，继续向西。 |
+| [1551 章](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1551&compare=scene2) | 眼前的旧堡在牛满河上游，阿力推测是土鲁亭山卫。东边的朵儿必河卫出现在回忆里。 |
+| [1552 章](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1552) | 谈到三卫重建的打算，加入了黑龙江下游的满泾卫。 |
+| [1553 章](https://ekko82.github.io/aztec-immortal-map/#chapter=1553)及[1554 章](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1554&compare=scene2) | 先问印信，次章才在乌都温先人的遗物中发现两印。不能据此认定两卫原本同址。 |
+| [1665 章](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1665&compare=scene2)及[1667 章](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1667&compare=scene2) | 土鲁亭山、朵儿必河、哈儿蛮、福山四卫邀忽石门卫同行。后来在亦儿古里卫外，阿力报出下游五卫。看金圈时注意区分队伍来源和眼前营地。 |
 | [1697 章](https://ekko82.github.io/aztec-immortal-map/#figure=term-6c62369d56) | 开原的贡单上，乌都温用土鲁亭山卫的名义，马哈阿骨打用朵儿必河卫的名义。 |
 | [同章另一组人](https://ekko82.github.io/aztec-immortal-map/#figure=term-74ae80c0b7) | 失里绵卫和亦鲁河卫的首领谈到迁居[青海子](https://ekko82.github.io/aztec-immortal-map/#place=672)，即今兴凯湖。他们希望迁入建州，图上没有把愿望画成已经走过的路线。 |
 

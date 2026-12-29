@@ -126,7 +126,9 @@ function getScale(v,width){
  const m=ten*(target/ten>=5?5:target/ten>=2?2:1);
  return [m/metres,distText(m/1000)];
 }
-function toast(text,ms=2700){
+let dismissOnNavigation=false;
+function toast(text,ms=2700,local=false){
+ dismissOnNavigation=local;
  $('toast').textContent=text;$('toast').hidden=!text;clearTimeout(toastTimer);
  if(text)toastTimer=setTimeout(()=>$('toast').hidden=true,ms);
 }
@@ -172,13 +174,16 @@ function safeFrame(){
  const panel=(!travel.hidden?travel:!drawer.hidden?drawer:null);
  const left=panel&&!sheet()?panel.offsetWidth+panel.offsetLeft+18:16;
  const top=H<=440||shortGuide()?70:compact()?116:84;
- const bottom=panel&&sheet()?panel.offsetHeight+(panel===travel?77:40):42;
+ const bottom=panel&&sheet()?panel.offsetHeight+(panel===travel?77:40):measure&&!panel?H-$('meter').offsetTop+20:42;
  const right=shortGuide()||pane==='figure'&&sheet()?16:compact()?45:68;
  // The chapter search drawer is anchored at the top on a phone.
  if(panel===drawer&&sheet()&&pane==='search'){
   const edge=drawer.offsetTop+drawer.offsetHeight+8;
-  const w=Math.max(75,W-left-right),h=Math.max(40,H-edge-40);
-  return {left,top:edge,right,bottom:40,w,h,cx:left+w/2,cy:edge+h/2};
+  // A full-height results drawer leaves no usable map. Frame its chapter
+  // for the viewport revealed on dismissal, not a tiny slit below it.
+  const y=H-edge-40<115?top:edge;
+  const w=Math.max(75,W-left-right),h=Math.max(65,H-y-40);
+  return {left,top:y,right,bottom:40,w,h,cx:left+w/2,cy:y+h/2};
  }
  const w=Math.max(75,W-left-right),h=Math.max(65,H-top-bottom);
  return {left,top,right,bottom,w,h,cx:left+w/2,cy:top+h/2};
@@ -289,7 +294,8 @@ function focus(k,instant=false){
  if(p.shoreFrame)return fitLine(p.shoreFrame,instant,compact()?15:38);
  // The same bare #place link has the same frame after another hash.
  // Normal searches can retain a close zoom. An explicit view is handled above.
- const z=Math.max(p.target,Math.min(instant?linkZoom:cam.z,p.target+1.45));
+ // A modern reference for a large region opens wide enough to see the region.
+ const z=p.referenceChapter?p.target:Math.max(p.target,Math.min(instant?linkZoom:cam.z,p.target+1.45));
  fly(aimed(p.co[0],merc(p.co[1]),z-(compact()?.32:0)),instant);
 }
 const resolvePoint=t=>typeof t==='number'?P[t].co:t;
@@ -304,9 +310,13 @@ function fitRoute(r,instant=false){
  if(L.spur)for(const b of D.guides.aux)if(routes[b.g]===r)coords.push(...b.p.flat());
  fitLine(coords,instant);
 }
-function fitLine(coords,instant=false,padding){
- const ax=coords[0][0], xs=coords.map(p=>near(p[0],ax)),ys=coords.map(p=>merc(p[1]));
- const l=Math.min(...xs),e=Math.max(...xs),s=Math.min(...ys),n=Math.max(...ys);
+function fitLine(coords,instant=false,padding,continuous=false){
+ let ax=coords[0][0],l=ax,e=ax,s=Infinity,n=-Infinity;
+ for(const [lon,lat] of coords){
+  const x=near(lon,ax),y=merc(lat);
+  if(continuous)ax=x;
+  l=Math.min(l,x);e=Math.max(e,x);s=Math.min(s,y);n=Math.max(n,y);
+ }
  const f=safeFrame(), pad=padding??(compact()?25:50);
  const k=Math.min(Math.max(50,f.w-2*pad)/Math.max(.003,e-l),Math.max(42,f.h-2*pad)/Math.max(.003,n-s));
  fly(aimed((l+e)/2,(s+n)/2,Math.min(12,Math.log2(k*360/256)),f),instant);

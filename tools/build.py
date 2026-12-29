@@ -147,6 +147,7 @@ def metadata():
     from huanghuai import river_variants
     data=jread(DATA/'story.json')
     data['gazetteer']=jread(DATA/'gazetteer.json')
+    data['syllables']=jread(DATA/'readings.json')
     data['mentions']=jread(DATA/'mentions.json')
     data['reading']=jread(DATA/'reading.json')
     data['chronology']=jread(DATA/'chronology.json')
@@ -314,7 +315,7 @@ def reader_sections(data):
     """Front-load the searchable fields without adding a second catalogue."""
     groups = {
         'P': ('t', 'v', 'n', 'aliases', 'basis', 'group'),
-        'gazetteer': ('name', 'region', 'chapters', 'aliases', 'type', 'id', 'unlocated', 'encounters'),
+        'gazetteer': ('name', 'region', 'chapters', 'aliases', 'type', 'id', 'unlocated', 'encounters', 'prefer', 'legs'),
         'landmarks': ('name', 'en', 'aliases', 'group', 'id', 'type'),
     }
     names,notes,rest = {},{},dict(data)
@@ -332,6 +333,7 @@ def reader_sections(data):
     notes['clues'] = rest.pop('clues')
     rest['reading'] = dict(rest['reading'])
     names['forms'] = rest['reading'].pop('aliases')
+    names['syllables'] = rest.pop('syllables')
     for key in ('scenes', 'partFocus'):
         notes[key] = rest['reading'].pop(key)
     # Keep each repeated chapter's own heading, in reading order.
@@ -400,9 +402,10 @@ def build():
     if set(keys)!=expected or len(keys)!=len(expected):raise ValueError('Repack the updated layers first')
     vendor=SRC/'vendor'
     js='/* Original atlas code only. Third-party material retains its own terms.\n'+text(ROOT/'LICENSE')+'\n*/\n'
+    js+='/* '+text(ROOT/'licenses'/'UNICODE-LICENSE.txt')+'*/\n'
     js+='/* tiny-inflate 1.0.3\n'+text(vendor/'tiny-inflate.LICENSE')+'*/\n'
     js+='const atlasInflate=(()=>{\n'+text(vendor/'tiny-inflate.js').replace('module.exports = tinf_uncompress;','return tinf_uncompress;')+'\n})();\n'
-    own='\n'.join(text(SRC/(name+'.js')) for name in ['core','portable','packs','mesh','depth','geo','labels','icons','credits','reader','names','ui','landmarks','territories','huanghuai','roads','chapters','author','share','interaction'])
+    own='\n'.join(text(SRC/(name+'.js')) for name in ['core','portable','packs','mesh','depth','geo','labels','icons','credits','reader','names','ui','measure','landmarks','territories','huanghuai','roads','chapters','author','share','interaction'])
     chapter_number=text(SRC/'chapter-number.js').rstrip()
     name_keys=text(SRC/'name-key.js').rstrip()
     horse_scenes=text(SRC/'horse-scenes.js').rstrip()
@@ -416,7 +419,9 @@ def build():
         own='\n'.join(line.lstrip() for line in lines
                       if line.strip() and not line.lstrip().startswith('//'))
     codec=js+text(SRC/'directory.js')
-    js+=own
+    book=text(SRC/'local-book.js').strip()
+    assert own.count('/*@local-book*/null')==1
+    js+=own.replace('/*@local-book*/null',book)
     assert '</script' not in js.lower()
     counts=f"{len(data['P'])} 处地点　{len(data['routes'])} 条路线　{sum(len(r['pts']) for r in data['routes'])} 站"
     title='阿兹特克的永生者 · 交互式历史地图'

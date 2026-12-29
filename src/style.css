@@ -82,6 +82,11 @@ small,.muted{color:var(--mute);font-size:12px;line-height:1.6}
 .panelTop .icon svg,.smallIcon svg{width:18px;height:18px}
 .panelTop [data-bookmark]{margin-left:auto}
 [data-bookmark][aria-pressed=true] svg{color:#195db9;fill:currentColor}
+.bookmarkActions{padding:13px 18px;background:#f7faff;border-bottom:1px solid var(--line)}
+.bookmarkActions button{border:1px solid #d9e6f9;background:white;color:#1b5dad;min-height:38px}
+.bookmarkActions small,.bookmarkActions output{display:block;margin-top:8px;color:var(--mute);font-size:12px}
+.bookmarkActions output{color:#075a50;font-size:13px}
+.bookmarkIntro p{color:var(--mute);line-height:1.75}
 .bookmarks>div{display:flex;align-items:center;padding-right:6px}
 .bookmarks>div+div{border-top:1px solid var(--line)}
 .bookmarks .item{flex:1;min-width:0;padding-inline:10px}
@@ -122,6 +127,16 @@ small,.muted{color:var(--mute);font-size:12px;line-height:1.6}
 .swatches{display:inline-block;width:15px;height:15px;flex:none;box-shadow:inset 0 0 0 1px #1232;border-radius:4px}
 .routeTop{padding:14px 15px 13px 18px;background:#f2f7ff;border-bottom:1px solid #dce8fb}
 .suptitle{display:flex;align-items:center;gap:6px;font-size:12px;color:#3264a9;margin-bottom:4px}
+.routeMeta{display:flex;align-items:center;gap:7px}
+.badgeMode{min-height:30px;padding:3px 8px;font-size:12px;color:#155db4;background:#edf4ff;margin:-5px 0 0}
+.routeBody .rangeHint{display:none}
+.routeTop:has(.badgeMode[aria-pressed="false"]:not([hidden]))+.routeBody .rangeHint{display:inline}
+.routeTop:has(.badgeMode[aria-pressed="false"]:not([hidden]))+.routeBody .visitHint{display:none}
+@media(max-width:373px){
+ .routeTop:has(.badgeMode) [data-open=routes]{display:none}
+ .routeMeta{gap:4px}.badgeMode{padding-inline:6px;font-size:11.5px}
+ .routeMeta:has(.badgeMode) .stopsLink svg:first-child{display:none}
+}
 .routeTop h1{color:#173458;font-size:17px;line-height:1.35}
 .routeTop .right{display:flex;align-self:flex-start;margin-right:-5px}
 .routeTop .line{gap:5px}
@@ -160,10 +175,19 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
 .spot .actions .smallAction{min-height:36px;padding:0 12px}
 .wide{width:100%;padding:9px 12px;min-height:42px}.intro{font-size:13px;color:#44576a}
 #meter,#toast,#tip{position:absolute;bottom:calc(32px + var(--safe));left:50%;transform:translateX(-50%);z-index:5;border-radius:20px;padding:8px 10px 8px 16px;gap:6px;display:flex;align-items:center}
-#meter{max-width:calc(100% - 22px)}
-#meter .icon{width:32px;height:32px;min-height:0}
-#distance{line-height:1.45;max-width:275px;font-size:13px;min-width:80px;margin-right:6px}
-#distance b{font-size:16px}
+#meter{max-width:calc(100% - 20px);width:max-content;border-radius:18px;gap:2px}
+#meter .icon{width:38px;height:38px;min-height:0;flex:none}
+#meter #searchMeasure{background:#e7f0ff;color:#1260c7}
+#meter #searchMeasure:hover{background:#cfe3ff}
+#distance{display:grid;text-align:left;gap:0;justify-content:stretch;padding:1px 2px;border-radius:9px;line-height:1.43;max-width:270px;font-size:13px;min-width:0;margin-right:8px;color:#142f52}
+#distance b{font-size:16px;font-variant-numeric:tabular-nums}
+#distance span,#distance small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#distance small{font-size:12px;color:#4c637c}
+#distance em{font-size:12px;margin-left:7px;color:#196449;font-style:normal}
+#distance small{color:#165eb4}
+.measureBreakdown .item{padding-block:11px}
+.measureBreakdown .item:first-child .dotIcon{background:#e5f5ed;color:#11755d}
+.measureBreakdown .item:last-child:not(:only-child) .dotIcon{background:#ffedea;color:#ad362c}
 #toast,#tip{background:#202f41ef;color:white;padding:10px 18px;max-width:min(88%,580px);width:max-content;text-align:center;pointer-events:none;font-size:13px}
 #tip{bottom:calc(28px + var(--safe));border-radius:8px;font-size:12px;padding:6px 13px}
 #toast{bottom:calc(102px + var(--safe))}
@@ -211,12 +235,15 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
  #atlas.bottomSheet:has(#drawer:is([data-pane=layers],[data-pane=share])) #foot #bar{display:none}
  #atlas.bottomSheet:has(#drawer:is([data-pane=layers],[data-pane=share])) #foot:has(#onlineCredit[hidden]){display:none}
  #atlas.detail #toast{bottom:calc(var(--cardH,260px) + 38px + var(--safe))}
- #meter{bottom:calc(10px + var(--safe));padding:8px 9px;gap:4px;width:max-content}#meter .icon{width:30px}
- #meter>span:first-child{display:none}#distance{max-width:50vw;margin-left:4px}
+ #meter{bottom:calc(10px + var(--safe));padding:8px 6px 8px 13px;gap:1px;width:min(480px,calc(100% - 20px))}
+ #meter .icon{width:clamp(32px,9.5vw,42px);height:40px}
+ #distance{flex:1;margin-right:4px}#distance b{font-size:15px}
+ #distance em{margin-left:5px;font-size:11px}
  .measuring #tools,.measuring #layers{bottom:calc(90px + var(--safe))}
  .measuring #foot{bottom:calc(72px + var(--safe))}
 }
 @media(max-width:360px){#coord{display:none}#search{font-size:14px}.chip{padding:0 9px}.routeActions button{font-size:12px;padding:0 6px}}
+@media(max-width:349px){#meter{max-width:calc(100% - 10px);width:calc(100% - 10px);padding:6px 4px 6px 10px}#meter .icon svg{width:18px}#distance em{margin-left:3px;font-size:10.5px}#distance b{font-size:13px}}
 @media(max-width:759px) and (max-height:698px){.detail #tools .icon:is(#ruler,#full),.detail #layers{display:none}#tools{gap:5px}}
 @media(max-width:759px) and (max-height:440px){
  #drawer:is([data-pane=landmark],[data-pane=district]){width:min(325px,53%)}
@@ -731,7 +758,29 @@ div.roadNote .chapters{color:#345f98;font-size:13px}
 .lexicon .figPlaces{margin-top:12px}
 .lexicon .chapters{font-size:13px;display:flex;align-items:center;gap:6px;color:#245b9e}
 .lexicon .chapters svg{flex:none}
+.epubLookup{margin:10px 14px;border:1px solid #d6e3f2;background:#f5f9fe;border-radius:14px;padding:11px 13px;color:#324c6c;font-size:13px}
+.epubLookup p{font-size:12px;line-height:1.55;margin:6px 0 0;color:#53677c}
+.epubLookup .line{justify-content:space-between;gap:5px}
+.epubLookup button{padding:4px 10px;font-size:13px;color:#1b5dad;min-height:36px}
+.epubLookup button svg{width:15px;height:15px}
+.epubLookup summary{font-weight:600;cursor:pointer;color:#1b5dad}
+.epubLookup .wrap{gap:4px;max-height:196px;overflow:auto;margin-top:7px}
+.epubLookup .chapterRef{background:white;border:1px solid #dae6f5}
 .lexicon .guideRelated{margin-top:14px}
+.portChain{position:relative;isolation:isolate;margin:9px 0 10px}
+.portChain:before{position:absolute;top:20px;bottom:20px;left:19px;border-left:2px dotted #93b2da;content:"";z-index:-1}
+.portChain button{display:flex;align-items:center;justify-content:flex-start;gap:11px;width:100%;border-radius:10px;padding:7px 8px;min-height:41px;text-align:left;color:var(--ink)}
+.portChain button:hover{background:rgba(221,236,255,.65)}
+.portChain span{color:#175ab5;background:#edf5ff;outline:2px solid white;border:1px solid #9fbee9;font-size:12px;font-weight:650;line-height:22px;text-align:center;min-width:24px;border-radius:20px}
+.portChain b{font-weight:550;font-size:14px}
+.lexicon .oneLeg,.lexicon .readingSteps{margin-bottom:14px}
+.lexicon .readingSteps.ports button{grid-template-columns:24px minmax(0,1fr) auto}
+.lexicon .ports small{white-space:normal;text-align:right;max-width:13em}
+@media(max-width:359px){
+ .lexicon .readingSteps.ports button{grid-template-columns:24px 1fr;gap:3px 7px}
+ .lexicon .ports span{grid-row:span 2}
+ .lexicon .ports small{grid-column:2;text-align:left;max-width:none}
+}
 .lexicon .guideRelated .figPlaces{margin-top:6px;padding:0}
 .termPairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 12px}
 .termPairs button{flex-direction:column;white-space:normal;min-height:48px;gap:3px;padding:7px;background:#f3f7fb;border:1px solid #e2ebf5;border-radius:12px;font-size:13px;line-height:1.28}

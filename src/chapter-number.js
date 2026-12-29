@@ -1,4 +1,16 @@
+// Keep year ranges, quantities and numbered place names out of chapter search.
+function chapterWithName(raw){
+ const text=raw.normalize('NFKC').trim();
+ const suffix=text.match(/(?:第\s*([\d,零〇一二两三四五六七八九十百千]+)\s*[章回]|#\s*(\d{1,5}))$/u);
+ if(suffix?.index){
+  const hint=text.slice(0,suffix.index).replace(/[\s，,、·]+$/u,'');
+  if(hint&&!/[章回]/.test(hint))return [suffix[1]||suffix[2],hint];
+ }
+ const short=text.match(/^(?:第|#)?\s*(\d{1,5}|\d{1,2},\d{3})\s+(?!世纪|公里|年代|[年月日名位艘斤座枚个])([^\s\d章回\-–—].+)$/u);
+ return short?[short[1],short[2]]:null;
+}
 function chapterNumber(str){
+ str=chapterWithName(str)?.[0]||str;
  let s=str.normalize('NFKC').replace(/[\s“”‘’「」『』《》【】\[\]"']/g,'').replace(/^(第|#)/,'').replace(/^([\d,零〇一二两三四五六七八九十百千]+)[章回].*$/,'$1');
  if(/^\d{1,2},\d{3}$/.test(s))s=s.replace(',','');
  if(/^\d{1,5}$/.test(s))return +s;

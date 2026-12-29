@@ -94,6 +94,14 @@ def early_lookup(p,press,tag,original):
         assert p.evaluate('location.hash')==original
     p.screenshot(path=QA/f'entry-{tag}-lookup.png',scale='css',timeout=6000)
     query.press('Enter')
+    # An already loaded chapter comes first. If it has not arrived yet,
+    # leave the original link intact and focus a result for explicit selection.
+    if p.evaluate('location.hash')!=original:
+        assert p.evaluate('location.hash').startswith('#figure=chapter-835')
+        press('[data-return]')
+    assert p.evaluate('location.hash')==original
+    query.fill('835')
+    press('[data-results] [data-visit="27,23"]')
     assert p.evaluate('location.hash').startswith('#route=28&stop=24')
     press('[data-cancel]')
     assert p.evaluate('location.hash')==original

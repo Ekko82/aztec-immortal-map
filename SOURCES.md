@@ -10,6 +10,18 @@
 - **黄河、淮河与漕运**　依据[《明史》卷八十三](https://zh.wikisource.org/zh-hans/明史/卷83)、[卷八十五](https://zh.wikisource.org/zh-hans/明史/卷85)、[卷八十七](https://zh.wikisource.org/zh-hans/明史/卷87)以及地方水利资料、海岸变化研究推绘。历史层选画部分支流，未使用现代三角洲外缘反推明代岸线。[逐段史料和画法](docs/huanghuai.md)
 - **北美地形题名**　[科罗拉多高原](https://www.nps.gov/articles/the-colorado-plateau.htm)、[落基山脉东缘](https://ngmdb.usgs.gov/docs/pamphlets/2407_t.pdf#page=4)、[大平原](https://pubs.usgs.gov/pp/1794/b/pp1794b.pdf)和[墨西哥湾沿岸平原](https://store.usgs.gov/assets/MOD/StoreFiles/Ecoregion/207232_la_front.pdf#page=1)用于辨认区域。题字位置不能代表边界。
 
+### v1.7.0 地名怎样上图
+
+[731 个地点和区域](data/story.json)、[1,283 条方位资料](data/gazetteer.json)与[172 张地理卡](data/landmarks.json)支持按原名、别名和部分近音查找。29 条行程保留原有的 306 个站次。[章号与场景](docs/chapters.md)区别人物眼前所见、回想、计划和远方的参照地。[本机查词](docs/book-audit.md)可用自己的 EPUB 对照，项目不分发小说正文。
+
+- **两卫和两印**　[《明史》卷九十](https://zh.wikisource.org/zh-hans/明史/卷90)可核土鲁亭山卫和朵儿必河卫的名称、设置年代。地图依据第 1548、1551–1555 章的行程，把[两处卫名](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1551&compare=scene2)分别放在牛满河上游与恨古河谷。具体旧址未定。第 1554 章的印信在同一处找到。第 1667 章的[五卫](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1667&compare=scene2)表示同行者的来处。
+- **大宁与宁波**　[辽中京遗址介绍](https://nmg.wenming.cn/2022xbwz/nmgwmw2022zl/bjwh/202510/t20251011_6930022.html)和[大明塔](https://commons.wikimedia.org/wiki/Category:Daming_Pagoda)用来标示大宁故城一带。镜川杨氏可对照[地方文献研究](https://www.nopss.gov.cn/n/2014/0826/c384188-25539519.html)。两地均未据此推定小说人物的确切住址。
+- **海岸族群与远航**　[北太平洋四段航程](https://ekko82.github.io/aztec-immortal-map/#figure=term-7521d134aa)参照作者未编号的说明及书中航次。俄勒冈的 [Siuslaw](https://traveloregon.com/places-to-go/tribal-nations/confederated-tribes-of-coos-lower-umpqua-and-siuslaw-indians/) 与温哥华岛的 [Snuneymuxw](https://snuneymuxw.ca/nation)分开对照。图中族名用于辨认大致方位，未据今界划古界。
+- **现代参照**　50 个新参照点中，46 个采用 [Natural Earth 1:10m Populated Places](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) 城市坐标。另四个在河海附近，改取同城的[首里城](https://commons.wikimedia.org/wiki/Category:Shuri_Castle)、[伊甸山](https://commons.wikimedia.org/wiki/Category:Maungawhau_%28Mount_Eden%29)、[北德维纳河畔的美术馆](https://www.wikidata.org/wiki/Q47090641)和[塞瓦斯托波尔全景画馆](https://commons.wikimedia.org/wiki/Category:Building_of_Panorama_Defence_of_Sevastopol_1854-1855)。伏尔加河下游可对照[萨莱考古介绍](https://unesco.ru/en/news/45-saray-berke/)。现代城市只为说明区域方位，未计入行程。
+- **地形与行军**　补入 705 个区域概览分块，沿用 [NOAA ETOPO 2022](https://doi.org/10.25921/fd45-gt74) 60 角秒数据及 [GLCNMO 2013](https://github.com/globalmaps/gm_lc_v3) 已有覆盖区的地表分类。勒曼河沿岸一段行程依据既有 SWORD 河道重新推绘。现代河道与描写中的行军方向可供对照，历史上实际行船和扎营的地点仍有不确定性。
+- **读音和文字**　[读音表](data/readings.json)据 [Unicode 17.0 Unihan](https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip) 的 [kMandarin](https://www.unicode.org/reports/tr38/#kMandarin) 字段生成，附 [Unicode 许可](licenses/UNICODE-LICENSE.txt)。简体、繁体和谐音建议还会受多音字、音译及不同版本用字影响。
+- **地名复核**　按章节和标点分段，在本机用词表、上下文规则及 [Xenova/bert-base-chinese-ner](https://huggingface.co/Xenova/bert-base-chinese-ner/tree/be592940bc954f32492c831bdd1d086a04036597) 量化模型查漏，结合章节语境筛选。模型和读本均未打包。识别结果仅作复查线索，尤其可能遗漏一次出现的音译名和俗称。
+
 ### v1.6.0 地名与地形
 
 [地点与路线](data/story.json)收录 680 个地点、29 条路线。重复停靠计入 306 个站次，去重后共 240 处。[方位索引](data/gazetteer.json)另有 1,044 条记录。索引中的地名可以借附近地点说明方位，并非每条都有独立坐标。

@@ -100,7 +100,9 @@ function layoutLabels(c,v){
   const {index:i,co,kind:k,z}=p;
   const cutoff=z+(k==='f'&&z>7&&z<=7.3?.99:0);
   const chosen=featured?.has(i);
-  if(!chosen&&(!L.names||cutoff>v.z+bonus)||p.modern&&!modern())continue;
+  // Modern comparison cities may orient a chapter without becoming story towns.
+  if(p.referenceChapter&&!chosen&&i!==selected&&!modern())continue;
+  if(!chosen&&(!L.names||cutoff>v.z+bonus&&!(p.referenceChapter&&i===selected))||p.modern&&!modern())continue;
   if((p.ancient||i>=171&&i<=175)&&!ancient())continue;
   if(!chosen&&k==='w'&&!(/[河江川]/.test(p.t)?L.streams:L.waters))continue;
   let [x,y]=xy(v,co);
@@ -222,6 +224,21 @@ function layoutLabels(c,v){
   if(marker)badges.push(marker);
   if(marker||drawn)spots.push({id:i,x,y,rect:drawn?.rect,icon:marker?.rect,water:sea});
  }
+ // These labels describe an area around a known feature. No extra point
+ // symbol, no snapping a guessed settlement to the middle of a river.
+ const priorityArea=figure?.term?.mapLabel?figure.term:null;
+ if(L.names||featured)for(const t of priorityArea?[priorityArea,...areaLabels.filter(a=>a!==priorityArea)]:areaLabels){
+  const {anchor:i,min}=t.mapLabel;
+  const focus=t===priorityArea||featured?.has(i)&&termChapters.get(figure?.readingChapter)?.has(t.id);
+  if(!visibleSite(i)||!focus&&(!L.names||v.z+bonus<min))continue;
+  if(figure?.term?.labels?.[i]||words.some(w=>w.str===t.name))continue;
+  const [x,y]=xy(v,P[i].co);
+  if(!inView(v,x,y,6))continue;
+  const title=label(t.name,small?12.5:13.5,'650','#784721',{term:t.id});
+  const gap=focus?16:6;
+  let drawn=place(title,around(x,y,gap,'nsefabcd'),14,8);
+  if(!drawn)drawn=place(title,staggeredNames(x,y,focus?74:41),14,8);
+ }
  if(!roadLabels)countyLabels(v,place,label,around);
  const storyCities=new Set(words.map(w=>P[w.id]?.modernName).filter(Boolean));
  huangLabels(v,place,label,around,points,storyCities);
@@ -326,6 +343,13 @@ function marker(c,it){
 function lettering(c,t){
  c.font=t.font;c.textAlign='center';c.textBaseline='middle';
  if(t.territory){fieldLabel(c,t);return}
+ if(t.term){
+  const [l,n,r,b]=t.rect;
+  c.save();c.beginPath();c.roundRect(l+1.5,n+1.5,r-l-3,b-n-3,5);
+  c.fillStyle='#fffbf2ea';c.fill();
+  c.strokeStyle='#a0764d';c.lineWidth=1;c.setLineDash([3,2]);c.stroke();
+  c.fillStyle=t.color;c.fillText(t.str,t.a,t.b+.5);c.restore();return;
+ }
  if(t.road!=null){
   const [l,n,r,b]=t.rect,active=figure?.road===t.road;
   c.beginPath();c.roundRect(l+.5,n+.5,r-l-1,b-n-1,6);
@@ -440,12 +464,37 @@ function placeMobileScale(grid){
  }
  foot.style.setProperty('--bar-x',shift+'px');
 }
+// In a narrow overview several consecutive calls may occupy one pixel.
+// Keep every anchor and the original station numbers. A range opens a
+// closer map and never selects a stop, advances, or splits the trip.
+// 'section' is a temporary zoom. Only 'all' is an explicit preference.
+let numberMode='auto';
+function rangeView(r,frame,v){
+ if(!frame||v.w>=760||r.pts.length<18||selected>=0||pane||quiet||minimized||measure||soundings)return false;
+ const root=P[r.pts[0]].co[0];
+ const xs=r.pts.map(i=>near(P[i].co[0],root)),ys=r.pts.map(i=>merc(P[i].co[1]));
+ return (Math.max(...xs)-Math.min(...xs))*v.k<frame.w*1.28&&
+        (Math.max(...ys)-Math.min(...ys))*v.k<frame.h*1.28;
+}
+function inspectRange([first,last]){
+ pause();cancelTap();
+ // Even a zoomed section can fit the entire route on a short screen.
+ // Keep it expanded until the reader asks for the overview again.
+ numberMode='section';renderCard();
+ const points=routes[rid].pts.slice(first,last+1).map(resolvePoint);
+ fitLine(points,false,Math.min(36,Math.max(15,safeFrame().h*.13)));
+}
 function routeOverlay(c,v,layout){
  const r=routes[rid], placed=[];
  if(!r)return placed;
  const grid=layout.grid;
  // A free spot beside the controls may still be too close to the screen edge for a finger.
  const frame=overview&&!v.footerHeight?safeFrame():null;
+ const canGroup=rangeView(r,frame,v),ranged=canGroup&&numberMode==='auto';
+ if(!v.footerHeight){
+  const toggle=travel.querySelector('[data-do=badges]');
+  if(toggle)toggle.hidden=!canGroup;
+ }
  const beyond=(x,y)=>frame&&(x<frame.left||x>frame.left+frame.w||y<frame.top||y>frame.top+frame.h);
  const occupied=v.footerHeight?[]:[travel,$('layers'),$('tools'),$('meter'),$('foot')].filter(el=>!el.hidden&&el.offsetWidth).map(el=>{
   const {left,top,right,bottom}=el.getBoundingClientRect();
@@ -465,39 +514,53 @@ function routeOverlay(c,v,layout){
          side(q.x,q.y,q.ax,q.ay,x1,y1)*side(q.x,q.y,q.ax,q.ay,x2,y2)<0;
  };
  // Keep a single sequence. At phone overview scale, consecutive calls may be
- // closer than a finger width. Give them a shared pointer and separate buttons.
- if(frame&&(r.turn!=null||r.pts.length>=6&&v.z<4.4)&&frame.w<585&&v.z<5.15&&!quick&&!panActive){
-  const groups=[],links=[],capacity=r.turn==null&&v.z<3.3?9:4;
+ // closer than a finger width. On long trips use one tappable range.
+ // The expanded mode keeps a button for every station in the same position.
+ if(ranged||frame&&(r.turn!=null||r.pts.length>=6&&v.z<4.4)&&frame.w<585&&v.z<5.15&&!quick&&!panActive){
+  const groups=[],links=[],capacity=ranged?7:r.turn==null&&v.z<3.3?9:4;
+  const span=ranged?Math.min(68,frame.w*.20):34;
   for(let i=0;i<r.pts.length;i++){
    const id=r.pts[i], [x,y]=xy(v,P[id].co);
    if(!inView(v,x,y,8))continue;
    let g=groups.at(-1);
-   if(!g||r.turn!=null&&i===r.turn+1||g.length===capacity||g.at(-1).i!==i-1||g.some(t=>Math.hypot(t.x-x,t.y-y)>34)){
+   if(!g||r.turn!=null&&i===r.turn+1||g.length===capacity||g.at(-1).i!==i-1||
+      ranged&&(i===leg||i===leg+1&&leg>=0)||g.some(t=>Math.hypot(t.x-x,t.y-y)>span)){
     g=[];groups.push(g);
    }
    g.push({id,i,x,y,current:i===leg});
   }
   // Allocate tight bends near the two ends before the more open centre.
   const room=g=>Math.min(...g.map(t=>Math.min(t.x-frame.left,frame.left+frame.w-t.x)));
+  const anchors=groups.flat();
   for(const g of groups.sort((a,b)=>room(a)-room(b)+6*(b.length-a.length))){
-   const n=g.length,x=g.reduce((s,t)=>s+t.x/n,0),y=g.reduce((s,t)=>s+t.y/n,0);
-   const step=frame.w<295?21:23, radius=step/2-1.1, back=r.turn!=null&&g[0].i>r.turn;
+   const n=g.length,mx=g.reduce((s,t)=>s+t.x/n,0),my=g.reduce((s,t)=>s+t.y/n,0);
+   // Put a range leader on an actual call, even when a long bend or a
+   // crossing would place the arithmetic mean well away from the route.
+   const dist=t=>Math.hypot(t.x-mx,t.y-my);
+   const {x,y}=ranged?g.reduce((a,b)=>dist(a)<=dist(b)?a:b):{x:mx,y:my};
+   const step=ranged?(frame.w<295?24:27):frame.w<295?21:23, radius=step/2-1.1, back=r.turn!=null&&g[0].i>r.turn;
+   const range=ranged&&n>1?[g[0].i,g.at(-1).i]:null;
+   const title=range?(range[0]+1)+'–'+(range[1]+1):'';
    let best=Infinity,group;
-   for(const cols of n>4?[3,4,2]:n===4?[2,4,1]:n===1?[1]:[n,1]){
-    const rows=Math.ceil(n/cols),w=cols*step,h=rows*step;
+   for(const cols of ranged?[n]:n>4?[3,4,2]:n===4?[2,4,1]:n===1?[1]:[n,1]){
+    const rows=Math.ceil(n/cols),w=range?title.length*7+(frame.w<295?8:15):cols*step,h=rows*step;
     // Stay on the same side as the direction of travel where space permits.
     for(let d=0;d<=168&&d<best;d+=7){
-     const na=d?24:1;
+     const na=d?ranged?16:24:1;
      for(let j=0;j<na;j++){
       const a=j*Math.PI*2/na,ax=x+Math.sin(a)*d,ay=y+(back?-1:1)*Math.cos(a)*d;
       const rect=box(ax,ay,w+3,h+3);
       if(!grid.free(rect)||rect[0]<frame.left-12||rect[2]>frame.left+frame.w+24||
        rect[1]<frame.top-9||rect[3]>frame.top+frame.h+10)continue;
       let score=d+Math.abs(ax-x)*.28+(r.turn!=null&&(back?ay>y:ay<y)?30:0)+(cols===1&&n>1?8:0);
+      if(ranged){
+       if(anchors.some(t=>inside(rect,t.x,t.y,6)))score+=76;
+       if(links.some(l=>inside(l.rect,ax,ay,5)))score+=14;
+      }
       if(score>=best)continue;
       // A group placed beyond a name looks like another port. Keep the
       // short leader visible where it meets a dense island group.
-      if(n>=2&&capacity>4){
+      if(n>=2&&capacity>4&&(!ranged||!panActive&&!quick)){
        score+=(rows*cols-n)*3;
        const blocked=layout.labels.some(({rect:b})=>{
         for(let l=5;l<d-5;l+=5)if(inside(b,x+(ax-x)*l/d,y+(ay-y)*l/d,1))return true;
@@ -514,6 +577,10 @@ function routeOverlay(c,v,layout){
    if(!group)continue;
    const {ax,ay,cols,rows,rect}=group;
    grid.add(rect);links.push(group);
+   if(range){
+    for(const t of g)placed.push({...t,found:true,radius,ax,ay,range,title,rect});
+    continue;
+   }
    g.forEach((t,j)=>placed.push({...t,found:true,radius,
     ax:ax+((j%cols)-(Math.min(cols,n-Math.floor(j/cols)*cols)-1)/2)*step,ay:ay+(Math.floor(j/cols)-(rows-1)/2)*step}));
   }
@@ -575,6 +642,14 @@ function routeOverlay(c,v,layout){
  }
  for(const p of placed){
   const {ax,ay,radius,current,i}=p;
+  if(p.range){
+   if(i!==p.range[0])continue;
+   const w=p.rect[2]-p.rect[0]-5;
+   c.beginPath();c.roundRect(ax-w/2,ay-radius,w,2*radius,radius);
+   c.fillStyle=r.turn!=null&&i>r.turn?'#164486':'#1267d2';c.fill();
+   c.font='bold '+(radius<11?'11':'12')+'px "Segoe UI",sans-serif';c.fillStyle='white';
+   c.textAlign='center';c.textBaseline='middle';c.fillText(p.title,ax,ay+.4);continue;
+  }
   if(current)circ(c,ax,ay,radius+5,'#3479ff40');
   circ(c,ax,ay,radius,current?'#0d357d':r.turn!=null&&i>r.turn?'#174da3':'#1764da','white',2.25);
   c.font='650 '+(current?14:radius>10?12:11)+'px "Segoe UI",sans-serif';
@@ -588,7 +663,7 @@ function highlightName(c,rect){
  c.fillStyle='#ffffffef';c.fill();c.strokeStyle='#1767be';c.lineWidth=1.5;c.stroke();
 }
 function chosen(c,v,layout){
- const p=P[selected];if(!p||soundings)return;
+ const p=P[selected];if(!p||soundings||measure)return;
  const [x,y]=xy(v,p.co);
  if(!inView(v,x,y,12))return;
  const ln=layout.hits.find(t=>t.id===selected);
@@ -604,15 +679,6 @@ function chosen(c,v,layout){
   if(w)layout.hits.push({id:selected,x,y,rect:w.rect,icon:box(x,y,12,12)});
  }
 }
-function drawMeasure(c,v){
- if(!measure||!taps.length)return;
- for(const ps of projected(v,taps)){
-  const p=new Path2D();ps.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));
-  c.lineWidth=5;c.strokeStyle='white';c.stroke(p);
-  c.lineWidth=2.6;c.strokeStyle='#1c2e48';c.setLineDash([6,5]);c.stroke(p);c.setLineDash([]);
-  for(const [x,y] of ps)circ(c,x,y,5,'white','#182f4c',2.3);
- }
-}
 function drawInk(c,v){
  resetTransform(c,v);
  if(c===fg)c.clearRect(0,0,v.w,v.h);
@@ -621,6 +687,7 @@ function drawInk(c,v){
  if(c===fg&&sheet()&&!quiet&&!travel.hidden)placeMobileScale(layout.grid);
  drawGradedRoads(c,v);
  routeLines(c,v);
+ drawMeasure(c,v,layout);
  drawReferenceInk(c,v,layout);
  if(reach)drawReach(c,v,layout);
  drawFieldLeaders(c,layout.labels);
@@ -634,14 +701,18 @@ function drawInk(c,v){
   if(t)highlightName(c,t.rect);
   else circ(c,x,y,5,'#1767be','white',2);
  }
+ drawMeasurePins(c,v);
  for(const t of layout.labels)lettering(c,t);
- drawMeasure(c,v);
  return layout;
 }
 function hitAt(x,y,touch=false){
  const fuzz=touch?6:1;
  let badge=null,gap=Infinity;
  for(const s of stations){
+  if(s.range){
+   if(inside(s.rect,x,y,touch?1:0))return {id:s.id,range:s.range};
+   continue;
+  }
   const d=Math.hypot(s.ax-x,s.ay-y);
   if(d<=s.radius+fuzz&&d<gap){badge=s;gap=d}
  }
@@ -661,6 +732,8 @@ function hitAt(x,y,touch=false){
   const n=figure||inspected||landmark?-1:visitIndex(routes[rid],spot.id);
   return {id:spot.id,leg:n};
  }
+ const nearby=labels.find(t=>t.term&&inside(t.rect,x,y,fuzz));
+ if(nearby)return {term:nearby.term};
  const ref=labels.find(t=>t.landmark&&inside(t.rect,x,y,fuzz));
  if(ref)return {landmark:ref.landmark};
  const road=labels.find(t=>t.road!=null&&inside(t.rect,x,y,fuzz));

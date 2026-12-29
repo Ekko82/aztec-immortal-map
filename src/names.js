@@ -1,5 +1,8 @@
 // @name-keys
 const gazetteer=new Map(D.gazetteer.map(t=>[t.id,t]));
+// Only reviewed regional labels are drawn. Their anchors locate the surrounding
+// area, never a newly inferred fort or shoreline.
+const areaLabels=D.gazetteer.filter(t=>t.mapLabel);
 const byName=new Map(D.gazetteer.map(t=>[t.name,t]));
 const termWords=D.gazetteer.map(t=>({t,name:normalize(t.name),aliases:t.aliases.split(/\s+/).filter(Boolean).map(normalize),region:normalize(t.region),type:normalize(t.type)}));
 const mentioned=new Map(),termChapters=new Map();
@@ -31,17 +34,21 @@ function nameHits(q,n){
 function exactName(t,q){
  return !!t&&(normalize(t.name)===q||t.aliases.split(/\s+/).some(s=>normalize(s)===q));
 }
-const termChip=(t,n)=>t?chip(n>0?readingName(t.id,n,t.name):t.name,figureLink(t,encounterFor(t,'',n)?.key)):'';
+const termChip=(t,n)=>t?chip(n>0?readingName(t.id,n,t.name):t.name,figureLink(t,encounterFor(t,'',n)?.key||t.prefer)):'';
 function termRow(t,n,q=''){
  const match=n<0?matchedForm(q,t.name,t.aliases,D.reading.aliases[t.id]):'';
  const event=encounterFor(t,q,n);
  const hint=t.encounters?event?.title||'三次交接':t.unlocated?'仅有文字':t.tabs?'切换标注':q?'':'查方位';
- return row(figureLink(t,event?.key),'book',n>0?readingName(t.id,n,t.name):t.name,[match,t.type,t.region,hint].filter(Boolean).join(' · '),'gold','termRow');
+ return row(figureLink(t,event?.key||t.prefer),'book',n>0?readingName(t.id,n,t.name):t.name,[match,t.type,t.region,hint].filter(Boolean).join(' · '),'gold','termRow');
 }
 function termGuide(id){
  const t=gazetteer.get(id);if(!t)return;
  const f={id,title:t.name,term:t,points:t.anchors.filter(visibleSite)};
  if(t.encounters)f.compareViews=t.encounters.map(e=>[e.key,e.title]);
+ if(t.legs){
+  f.regional=true;
+  f.compareViews=[['base','全程'],...t.legs.map(a=>[a.key,a.title,a.text,a.points.filter(visibleSite)])];
+ }
  if(t.labels)f.compareViews=[['base',t.tabs[0]],['names',t.tabs[1]]];
  return f;
 }
@@ -77,13 +84,34 @@ function encounterLink(i){
  const t=D.gazetteer.find(t=>t.encounters&&t.anchors.includes(i));
  return t?'<div class="horseLink">'+chip('金符换工匠 · 三次交接',figureLink(t))+'</div>':'';
 }
+function pacificArticle(f){
+ const t=f.term,leg=t.legs.find(a=>a.key===f.compare);
+ const sections=leg?[leg]:t.legs;
+ const heading=leg?'<h3>'+esc(leg.keys.split(' ')[0])+'</h3>':'';
+ const refs=leg?leg.refs:t.chapters;
+ const ports=i=>i===12?'鳟鱼镇出海口':i===209?'神雪母港（补给点）':P[i].t;
+ const block=a=>{
+  const [r,s]=a.visit;
+  const enter=chip('接上'+(r?'西渡':'北上')+'路线 · 第 '+(s+1)+' 站','data-visit="'+r+','+s+'"','');
+  if(!leg)return '<button data-viewtheme="'+a.key+'"><span>'+(t.legs.indexOf(a)+1)+'</span><b>'+esc(a.keys.split(' ')[0])+'</b><small>'+esc(ports(a.points[0]))+' → '+esc(ports(a.points.at(-1)))+'</small></button>';
+  return '<div class="portChain">'+a.points.map((i,j)=>'<button data-spot="'+i+'"><span>'+(j+1)+'</span><b>'+esc(ports(i))+'</b></button>').join('')+'</div><div class="wrap fieldActions">'+enter+'</div>';
+ };
+ return heading+'<p>'+esc(leg?.text||t.note)+'</p>'+
+  '<div class="'+(leg?'oneLeg':'readingSteps ports')+'">'+sections.map(block).join('')+'</div>'+
+  (leg?'':'<details class="mentionList"><summary>查看起点、交接港和终点</summary><div class="wrap figPlaces">'+spotChips(t.anchors)+'</div></details>')+
+  '<div class="chapters">'+icon('book')+'<span>剧情对照 · 第 '+chapterLinks(refs)+' 章</span></div>'+
+  '<aside class="basisNote">按作者附录的港序整理。岛屿与经纬度有出入时，沿用地图中标明的地理参照。完整行程还包括附录略去的停靠处。</aside>'+
+  '<div class="wrap figPlaces">'+t.related.map(id=>termChip(gazetteer.get(id))).join('')+'</div>'+restoreTrip()+'</article>';
+}
 function termArticle(f){
  const t=f.term;
- const header='<div class="guideHeader">'+head(t.name,t.region+' · '+t.type,bookmarkButton(t.id))+
+ const bookmark=t.legs&&f.compare!=='base'?t.id+':'+f.compare:t.id;
+ const header='<div class="guideHeader">'+head(t.name,t.legs?t.region:t.region+' · '+t.type,bookmarkButton(bookmark))+
    '<div class="figDetail"><div class="figNav"><button data-open="terms">'+icon('book')+'地名索引</button>'+
    (f.points.length?'<button data-fitfig="1">'+icon('target')+'看参照地</button>':'')+
    '<button data-do="copyLink">'+icon('copy')+'分享</button></div>'+figureTabs(f)+'</div></div>'+
    '<article class="fieldDetail figDetail lexicon"><input id="manualLink" aria-label="复制地名链接" readonly hidden>';
+ if(t.legs)return header+pacificArticle(f);
  if(t.encounters){
   const route=routes[t.route-1];
   return header+'<div class="encounterText" aria-live="polite">'+encounterText(f)+'</div>'+
@@ -93,8 +121,9 @@ function termArticle(f){
  return header+
    '<p>'+esc(t.note)+'</p>'+
    (t.chapters?'<div class="chapters">'+icon('book')+' <span>第 '+chapterLinks(t.chapters)+' 章</span></div>':'')+
+   (t.compareChapter?'<div class="wrap figPlaces">'+chip('第 '+t.compareChapter+' 章 · 分场看','data-figure="chapter-'+t.compareChapter+'"')+'</div>':'')+
    (t.related?'<section class="guideRelated"><h3>对照阅读</h3><div class="wrap figPlaces">'+t.related.map(id=>termChip(gazetteer.get(id))).join('')+'</div></section>':'')+
-   '<aside class="basisNote">'+(f.points.length?(t.labels?'金圈标出用来辨认方位的地点。切换名称不移动标记，也不划定边界。':'金圈只标附近或相关的地点。“'+esc(t.name)+'”的具体位置或范围未单独落点。'):t.unlocated?'没有足够依据确定位置。保留当前地图视角，图上不另画标记。':'当前图层未显示可用的参照地。')+'</aside>'+
+   '<aside class="basisNote">'+(t.mapLabel?'虚线框只标大致方位，金圈指向参照地“'+esc(P[t.mapLabel.anchor].t)+'”。':f.points.length?(t.labels?'金圈标出用来辨认方位的地点。切换名称不移动标记，也不划定边界。':'金圈只标附近或相关的地点。“'+esc(t.name)+'”的具体位置或范围未单独落点。'):t.unlocated?'没有足够依据确定位置。保留当前地图视角，图上不另画标记。':'当前图层未显示可用的参照地。')+'</aside>'+
    termPlaces(t)+
    (t.aliases?'<p class="small">也可搜　'+esc(t.aliases)+'</p>':'')+
    horseLink(t.name)+mentionChapters(t.id)+restoreTrip()+'</article>';
@@ -196,12 +225,13 @@ function chapterParts(n,selectedPart=-1){
 // The quick reader and the complete map share the same phrase matching.
 // Keep the ordinary search index on its fast path until this is needed.
 let pasteRows;
-function pastedNames(text,allowed){
+function suggestPlaces(text,allowed){
  if(!pasteRows)pasteRows=[...P,...D.gazetteer,...D.landmarks].map(o=>({
   primary:normalize(o.t||o.name),aliases:(o.aliases||'').split(/\s+/).filter(Boolean).map(normalize),o
  }));
- const rows=allowed?pasteRows.filter(({o})=>allowed.has(o)):pasteRows;
- return wordsInside(text,rows).map(r=>r.o);
+ const scope=allowed&&new Set(pasteRows.filter(({o})=>allowed.has(o)));
+ const {hits,sound}=nameSuggestions(text,pasteRows,D.syllables,scope);
+ return {hits:hits.map(r=>r.o),sound};
 }
 function phraseRows(rows,n=-1){
  return rows.map(o=>o.t?(n>0?readingRow(o,n):spotRow(o)):o.anchors?termRow(o,n):landmarkRow(o)).join('');

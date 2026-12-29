@@ -37,6 +37,22 @@ def run(br,tag,w,h,touch,quick):
         tap('#drawer [data-route="27"]')
         t=state(p);a=validate_labels(t);q=t['stations']
         shot('all')
+        if touch:
+            # The first tap opens a section without changing any visit.
+            chunks={tuple(s['range']) for s in q if 'range' in s}
+            assert chunks and not any(a<=r['turn']<b for a,b in chunks)
+            assert all(s['found'] for s in q)
+            t1=next(s for s in q if 'range' in s)
+            p.touchscreen.tap(t1['ax'],t1['ay'])
+            p.wait_for_function("z=>readAtlas().view.z>z",arg=t['view']['z'])
+            ready(p)
+            assert state(p)['leg']==-1 and state(p)['states']['route']==idx
+            tap('[data-do=overview]')
+            tap('[data-do=badges]')
+            t=state(p);q=t['stations'];a=validate_labels(t)
+            assert not any('range' in s for s in q)
+            report['ranges']=sorted(chunks)
+            shot('individual')
         report['badges']=len(q)
         report['hidden']=[s['i'] for s in q if not s['found']]
         report['underControls']=p.evaluate("readAtlas().stations.filter(s=>document.elementFromPoint(s.ax,s.ay)?.id!=='ink').map(s=>s.i)")
@@ -60,6 +76,9 @@ def run(br,tag,w,h,touch,quick):
         tap('#drawer [data-route="27"][data-start="25"]')
         assert state(p)['leg']==25
         tap('#travel [data-do=overview]')
+        if touch:
+            tap('[data-do=badges]')
+            assert not any('range' in s for s in state(p)['stations'])
         for n in range(len(r['pts'])):
             dot=next(k for k in state(p)['stations'] if k['i']==n)
             if touch:p.touchscreen.tap(dot['ax'],dot['ay'])

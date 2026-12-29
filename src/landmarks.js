@@ -22,7 +22,7 @@ function landmarkHTML(){
  const back=landmarkOrigin?action('geoBack','back','返回'+esc(P[landmarkOrigin.selected].t),'soft'):'';
  if(reach){
   const next=landmarks.get(reach.into);
-  return head(f.name+'的下游',f.en)+
+  return head(f.name+'的下游',f.en,bookmarkButton('w-'+f.id))+
    '<article class="fieldDetail reachDetail"><div class="reachTitle"><span>'+icon('waves')+'</span><b>'+esc(reach.end).split(' · ').map(s=>'<span>'+s+'</span>').join(' · ')+'</b>'+
    '<small>图上约 '+(reach.km<1?Math.round(reach.km*100)*10+' 米':Math.round(reach.km)+' 公里')+'</small></div>'+
    '<div class="wrap fieldActions">'+action('reachStart','target','标注处')+action('reachFit','map','全段')+action('reachEnd','pin','终点')+'</div>'+
@@ -42,7 +42,7 @@ function landmarkHTML(){
  const related=D.landmarks.filter(o=>o!==f&&o.group===f.group)
   .sort((a,b)=>distance(co,[a.lon,a.lat])-distance(co,[b.lon,b.lat])).slice(0,3)
   .map(o=>chip(o.name+(o.modern?' · 今':''),'data-landmark="'+o.id+'"')).join('');
- return head(f.name,f.en)+
+ return head(f.name,f.en,bookmarkButton('l-'+f.id))+
   '<article class="fieldDetail"><div class="fieldLine"><b>'+(f.modern?'仅现代对照':'现代地理参照')+'</b><small>'+esc(f.group)+'</small></div>'+
   '<p>'+esc(f.note)+'</p><div class="wrap fieldActions">'+
   (f.story?chip('读原著地名 · '+f.story,'data-figure="'+byName.get(f.story).id+'"'):'')+

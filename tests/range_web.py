@@ -162,7 +162,12 @@ if __name__=='__main__':
     try:
         with server(ROOT,Bytes) as url,sync_playwright()as pw:
             for phone in ([True] if '--mobile' in sys.argv else [False,True]):
-                br=pw.webkit.launch(headless=True) if phone else pw.chromium.launch(headless=True,channel=os.environ.get('CHANNEL') or None)
+                # Compare transfers in a repeatable rasterizer. On Windows,
+                # even two full transfers can change GPU antialias samples.
+                # The other browser suites still use the default canvas.
+                br=pw.webkit.launch(headless=True) if phone else pw.chromium.launch(
+                    headless=True,channel=os.environ.get('CHANNEL') or None,
+                    args=['--disable-accelerated-2d-canvas'])
                 try:capture(br,url,phone,cases,report)
                 finally:br.close()
     finally:
