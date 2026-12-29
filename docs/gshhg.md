@@ -27,11 +27,11 @@ python tools/check_far_shores.py work/far-shore --wheel basemap_data_hires-2.0.0
 
 ### 2026-12-27 湖面修订
 
-读者版 1.1 去除了与苏必利尔湖和休伦湖主轮廓重叠的四个湖湾外环，以及五个重复的岛屿内环。白鱼湾、萨吉诺湾、北水道与乔治亚湾仍在主湖中，岛屿沿用主湖内环。旧图中重复的同一片水面经奇偶填充有时会显示为陆地。现代地理对照另保留索利斯水库较细的一份轮廓。
+v1.1 去除了与苏必利尔湖和休伦湖主轮廓重叠的四个湖湾外环，以及五个重复的岛屿内环。白鱼湾、萨吉诺湾、北水道与乔治亚湾仍在主湖中，岛屿沿用主湖内环。旧图中重复的同一片水面经奇偶填充有时会显示为陆地。现代地理对照另保留索利斯水库较细的一份轮廓。
 
 [处理脚本](../tools/lake_rings.py)以 [v1.0.0 的原水体包](https://github.com/Ekko82/aztec-immortal-map/blob/v1.0.0/data/packs/water-4ccfbeb1fb3bf9e4.bin)为输入。复现时先用 1.1 版构建器解包至 `work/tiles`，在工作副本里将原水体包复制为 `work/tiles/water/0_0.bin`，再运行 `python tools/lake_rings.py work/tiles` 与 `python tools/build.py --pack-from work/tiles`。当前发行版已含修订，不需要重复处理。
 
-### 2026-12-27 读者版 1.2 的局部改绘
+### 2026-12-27 v1.2 的局部改绘
 
 以 [1.1 版图包](https://github.com/Ekko82/aztec-immortal-map/tree/v1.1.0/data/packs)为起点。麦基诺海峡、圣玛丽斯河、底特律河的岸面结合 USGS NHD 归并，图中取消了六条内部拼接边，保留岛孔。圣劳伦斯河口附近修正了概览轮廓。科尔多瓦一带另追加八个湖面及其内部孔洞。详见[地理来源](../SOURCES.md)与[重建流程](development.md#重制水域和下游追踪线)。
 
@@ -50,7 +50,7 @@ python tools/check_far_shores.py work/far-shore --wheel basemap_data_hires-2.0.0
 
 ## 本图的处理与修改
 
-**2026 年 12 月 27 日，读者地图项目整理并改绘。**
+**2026 年 12 月 27 日，互动地图项目整理并改绘。**
 
 - **海岸与岛屿**　一级多边形分别生成全图概览 `world` 和近景陆地 `coast`。近景按经纬度各 5° 裁切，按显示范围与岛屿大小简化。保留相邻图块共用的裁切点，并核对带有地点标记的小岛，避免简化后图钉落水。
 - **近岸修整**　铜河三角洲、温哥华岛、哥伦比亚河口、巴尔萨斯河口等地参考 ESA WorldCover 2021 的水面分类补绘与海洋相通的水道。局部修整在边缘与原岸线衔接。西雅图一带将现代人工开挖的运河与湖泊分开表达。

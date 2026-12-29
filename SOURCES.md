@@ -10,27 +10,27 @@
 - **黄河、淮河与漕运**　依据[《明史》卷八十三](https://zh.wikisource.org/zh-hans/明史/卷83)、[卷八十五](https://zh.wikisource.org/zh-hans/明史/卷85)、[卷八十七](https://zh.wikisource.org/zh-hans/明史/卷87)以及地方水利资料、海岸变化研究推绘。历史层选画部分支流，未使用现代三角洲外缘反推明代岸线。[逐段史料和画法](docs/huanghuai.md)
 - **北美地形题名**　[科罗拉多高原](https://www.nps.gov/articles/the-colorado-plateau.htm)、[落基山脉东缘](https://ngmdb.usgs.gov/docs/pamphlets/2407_t.pdf#page=4)、[大平原](https://pubs.usgs.gov/pp/1794/b/pp1794b.pdf)和[墨西哥湾沿岸平原](https://store.usgs.gov/assets/MOD/StoreFiles/Ecoregion/207232_la_front.pdf#page=1)用于辨认区域。题字位置不能代表边界。
 
-### 读者版 1.5.2 增补资料
+### v1.5.2 增补资料
 
 - **河谷与卫印**　[按章节看卫所和河流](docs/atlas-152.md)。第 1552 章为三处卫所相对方位的小说依据，第 1697 章另核朝贡时使用的名义。[《全辽志》卷六](https://www.shidianguji.com/book/NGJ89241199902014745126/chapter/1lmxc0tjvke97)著录土鲁亭山卫与朵儿必河卫，[《中国海洋战略研究文集》](https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web2476/site/attach/0/%E4%B8%AD%E5%9B%BD%E6%B5%B7%E6%B4%8B%E6%88%98%E7%95%A5%E7%A0%94%E7%A9%B6%E6%96%87%E9%9B%86.pdf#page=49)将满泾卫系于章滚河口。以现代河段辨方向，两处山寨地址未定。今河名另核[布列亚河](https://old.bigenc.ru/geography/text/1889262)和[布列亚水库](https://voda.gov.ru/reservoirs/7064/)。北方四段追踪采用下列 SWORD v17c。
 - **兴凯湖与小兴凯湖**　两湖、湖岗和达布库湖别名参考[《黑龙江省志》总述](https://www.hljszw.org.cn/pdf/20240110/%E6%80%BB%E8%BF%B0.pdf#page=41)和[密山市资料](https://www.hljms.gov.cn/mss/c100524/202502/c06_325190.shtml)。湖面取自 ESA WorldCover 2021 v200，经筛选、分盆和简化。岸线随水位变化，湖岗上有人工水道，两湖分开设色不能解释成水文隔绝。
 - **乌苏马辛塔河**　[佩滕流域](https://portal.segeplan.gob.gt/segeplan/wp-content/uploads/2022/05/PDI-Peten-2032-Diagnostico.pdf#page=33)和[墨西哥下游](https://www.imta.gob.mx/potamologia/images/stories/pdf/RioscostaToledo-INE.pdf#page=29)用于核对主支流。依 [ESA WorldCover 2021 v200](https://doi.org/10.5281/zenodo.7254221) 和 [2020 v100](https://doi.org/10.5281/zenodo.5571936) 的现代明水范围补绘峡谷缺段。这两期分类使用不同算法，仅用于判读水面。原细节河网仍按下列 HydroSHEDS v2.0 署名。[节点、长度和抽样](docs/downstream.md)
 - **地名及地形**　[荣市](https://www.geonames.org/1562798/)与[弗雷斯科](https://www.geonames.org/2288869/)用 GeoNames 协助辨认第 1222 章的纬度对照与第 1578 章的象牙海岸。另查[三十三间堂](https://www.sanjusangendo.jp/precincts/mainhall/)与[格拉纳达的香桃木院](https://www.alhambra-patronato.es/patio-de-los-arrayanes)。近景高程沿用下列 Copernicus DEM 来源，北美南港及西非概览岸线按细版海岸校正。[网格间距](docs/accuracy.md)
 
-### 读者版 1.5.1 增补资料
+### v1.5.1 增补资料
 
 - **城名与邦名**　按第 492、495、765、994、1079、1211 和 1455 章等前后文整理[相同合称指哪些地方](docs/atlas-151.md)，只列有依据的名称、章节和方位。城邦以城镇、要塞或相关山地为参照，金圈不表示疆界。
 - **浙江天台**　[台州市志](https://tzsz.zjtz.gov.cn/art/2018/12/13/art_1229209654_54440085.html)辨认国清寺。现代寺址参考 [Wikidata Q2509232](https://www.wikidata.org/wiki/Q2509232)（CC0）。天台、长白山一带与其他地点补齐的高程网格继续采用下列 Copernicus DEM 及相应地表覆盖资料。
 - **东太湖至吴淞口**　[苏州水务](https://water.suzhou.gov.cn/slj/hhjj/201711/49f2c9df1e8142e8b1dec452347ca712.shtml)、[苏州地方志](https://dfzb.suzhou.gov.cn/dfzb/szdq/202610/a47561cd6e0e42c8b8cdfbc91d83cc5f.shtml)和[上海市政府](https://www.shanghai.gov.cn/shanghai/newshanghai/%E4%B8%8A%E6%B5%B7%E6%A6%82%E8%A7%88.pdf#page=42)用于核对今名、河口和水系沿革。根据 [ESA WorldCover 2021 v200](https://doi.org/10.5281/zenodo.7254221) 的第 80 类水面重绘吴淞江，接入 [SWORD v17c](https://doi.org/10.5281/zenodo.23870877) 的黄浦江下游，裁到图岸并作简化。两者均按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用，前者含改编的 Copernicus Sentinel 数据。水面复核采用下列 [Global Surface Water](https://global-surface-water.appspot.com/download)，**Source: EC JRC/Google**。具体用法见[水路说明](docs/waterways.md#从太湖到吴淞口)。
 
-### 读者版 1.5 增补资料
+### v1.5 增补资料
 
 - **沿江与沿海**　[江河与湖面](docs/waterways.md)列出清口、辽河、巢湖、两湖、长白山和各河口的依据。图中江口、近岸和火山湖等局部以 [ESA WorldCover 2021 v200](https://doi.org/10.5281/zenodo.7254221) 的常水面辨认和校正。河道还参考下列 SWORD、Natural Earth 等资料。海岸改绘记录见 [GSHHG 说明](docs/gshhg.md)。
 - **鄱阳湖、洞庭湖与冈比亚河局部**　**Source: EC JRC/Google**。取 [JRC Global Surface Water v1.5](https://global-surface-water.appspot.com/download) 的 1984–2024 年水面出现频率，按连通性筛选、简化湖岸、分级设色。另与 ESA WorldCover 比对，校正冈比亚河局部河线。该资料由 Copernicus 计划提供。参见 Pekel, J.-F., Cottam, A., Gorelick, N. & Belward, A. S. (2016), [High-resolution mapping of global surface water and its long-term changes](https://doi.org/10.1038/nature20584), *Nature* 540, 418–422。
 - **北航与卫所**　[地名与章节对读](docs/atlas-150.md)区分持印人所在的村寨、历史卫所与拟议牧地。神鹰翅港等名称依书中的粗略经纬度与邻近岛岸辨认，参见[阿拉斯加州交通部门研究](https://dot.alaska.gov/sereg/projects/gravina_access/assets/Previous_docs/archrpt.pdf#page=4)和[美国地质调查局区域地质图](https://dggs.alaska.gov/webpubs/usgs/of/text/of77-0272.pdf#page=13)。
 - **同名与异写**　钦聪灿的亚卡塔斯辨析参照[墨西哥国家人类学与历史研究所](https://lugares.inah.gob.mx/sites/default/files/zonas/33_tzintzuntzan.pdf)。奥里萨巴峰及科利马火山群可对照史密森尼学会的[奥里萨巴峰](https://volcano.si.edu/volcano.cfm?vn=341100)和[科利马火山](https://volcano.si.edu/volcano.cfm?vn=341040)记录。巴哈马群岛的拿骚港位置参见[拿骚港资料](https://depp.gov.bs/wp-content/uploads/2020/11/Nassau-Cruise-Port-Final-EMP-26Oct2020.pdf#page=11)。
 
-### 读者版 1.4 增补资料
+### v1.4 增补资料
 
 - [湖中王国分级道路](docs/roads.md)先对照[挥剑斩云梦的修路图](https://www.bilibili.com/opus/740823477262483473)与第 667–668 章，再按第 691、762、767、900–901、905、912、1225–1227、1282、1285 章整理港道、矿路、县道、驿站和石道。核对[起点国际中文目录](https://www.webnovel.com/book/17872379708599604/catalog)时用章名中的数字。路面分界和地形选线由本项目推绘，原帖图片及小说正文不随地图分发。
 
@@ -40,7 +40,7 @@
 
 ## 分享前请留意
 
-- 可用「非官方读者地图 · [github.com/Ekko82/aztec-immortal-map](https://github.com/Ekko82/aztec-immortal-map)」标明出处。分享图片请保留页脚，分发地图时请一并保留相关署名、许可及可编辑资料的获取方式。
+- 可用「非官方互动地图 · [github.com/Ekko82/aztec-immortal-map](https://github.com/Ekko82/aztec-immortal-map)」标明出处。分享图片请保留页脚，分发地图时请一并保留相关署名、许可及可编辑资料的获取方式。
 - 原著权利归作者及相应权利人所有。地点、路线与章节索引以书友提供的个人地图整理资料为基础，说明文字经整理改写。图中不附小说原文或插图。原著和既有整理资料的权利均由相应权利人保留。
 - 仅项目自主开发且有权许可的代码按 [MITNC-1.0](LICENSE) 提供源码（source-available）。原著、既有整理资料、第三方程序及地理数据各自适用原有条款。MITNC-1.0 的附加限制不适用于下列独立授权的资料和组件。
 - **环北极植被资料限非商业使用。** 使用含有该资料的地图或图片时须遵守 [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/)。商业使用须另获相应授权，或移除并替换受限资料后再审查其余来源的使用条件。

@@ -2,7 +2,7 @@
 
 从[马德雷别哈河](https://ekko82.github.io/aztec-immortal-map/#landmark=rio-madre-vieja&downstream=1)到太平洋，或分别从[莫潘河](https://ekko82.github.io/aztec-immortal-map/#landmark=mopan-river&downstream=1)和[马卡尔河](https://ekko82.github.io/aztec-immortal-map/#landmark=macal-river&downstream=1)来到同一汇口。点「全段」看起讫关系，点「终点」看河口。沿途可随时点「继续行程」回到小说正在读的那一站。
 
-读者版 1.5.2 提供 19 段下游追踪。中美洲 20 个现代河名中，13 个有可验证的连续河段。首批 12 条从 [HydroSHEDS v2.0 北美 RIV](https://a.geoservice.dlr.de/web/datasets/hydrosheds_v2) 在公开地图中已筛选、简化的细节河线截取。资料由 WWF、麦吉尔大学、DLR 与 Confluvio 合作开发，适用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。岸线的来源和许可见[资料说明](../SOURCES.md)。字位及端点用于识图，不能据此判断通航条件、水深或小说年代的实际河口。
+v1.5.2 提供 19 段下游追踪。中美洲 20 个现代河名中，13 个有可验证的连续河段。首批 12 条从 [HydroSHEDS v2.0 北美 RIV](https://a.geoservice.dlr.de/web/datasets/hydrosheds_v2) 在公开地图中已筛选、简化的细节河线截取。资料由 WWF、麦吉尔大学、DLR 与 Confluvio 合作开发，适用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。岸线的来源和许可见[资料说明](../SOURCES.md)。字位及端点用于识图，不能据此判断通航条件、水深或小说年代的实际河口。
 
 ## 江南两段水路
 

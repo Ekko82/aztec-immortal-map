@@ -37,4 +37,4 @@
 
 [雨雾之地](https://ekko82.github.io/aztec-immortal-map/#figure=term-93f467c5a3)出现在歌谣里，[羽蛇群岛](https://ekko82.github.io/aztec-immortal-map/#figure=term-f1d679ca1f)只知道在湖中，[十里金山](https://ekko82.github.io/aztec-immortal-map/#figure=term-970027416f)有夸说富饶的意味。这三处都保留章号和说明，打开时保持原视野。
 
-读者版 1.5.2 有 674 处可定位的地点与区域、1,035 条方位资料、172 张地理卡。[公开章名](https://www.webnovel.com/book/17872379708599604)已核至第 1800 章。重号、跳号、残篇及卷末资料不齐的情况见[章节说明](chapters.md)。目录范围、正文提及和实际行程分别统计。
+v1.5.2 有 674 处可定位的地点与区域、1,035 条方位资料、172 张地理卡。[公开章名](https://www.webnovel.com/book/17872379708599604)已核至第 1800 章。重号、跳号、残篇及卷末资料不齐的情况见[章节说明](chapters.md)。目录范围、正文提及和实际行程分别统计。
