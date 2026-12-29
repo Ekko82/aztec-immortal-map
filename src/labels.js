@@ -78,12 +78,12 @@ function layoutLabels(c,v){
  const label=(str,size,weight,color,options={})=>({
   str,size,color,font:weight+' '+size+'px '+fontFamily,...options
  });
- function place(t,positions,padX=6,padY=4){
+ function place(t,positions,padX=6,padY=4,anchors){
   const w=textSize(c,t.str,t.font), h=t.size+1.8;
   for(const pos of positions(w,h)){
    const a=Math.round(pos[0]*2)/2,b=Math.round(pos[1]*2)/2;
    const rect=box(a,b,w+padX,h+padY);
-   if(!grid.free(rect))continue;
+   if(!grid.free(rect)||anchors?.some(b=>overlaps(b,rect)))continue;
    grid.add(rect);const word={...t,a,b,rect};words.push(word);
    return word;
   }
@@ -124,6 +124,25 @@ function layoutLabels(c,v){
    grid.add(box(x,y-(city?10:0),w,city?44:w));
   }
  }
+ // A garrison's label can cover its neighbour before either square overlaps.
+ // Compare projected anchors, including the width of a north/south label.
+ const majorRadius=5.1,padding=crowded?8:4;
+ const pinSize=2*majorRadius+padding;
+ const districts=ranked.filter(t=>t.k==='d');
+ const pendingPins=districts.map(t=>box(t.x,t.y,pinSize,pinSize));
+ function spacing(it,title){
+  let gap=Infinity,side;
+  for(const other of districts){
+   if(it===other)continue;
+   const dx=it.x-other.x,dy=it.y-other.y,d=Math.max(Math.abs(dx),Math.abs(dy));
+   if(d>=gap||Math.abs(dy)>40)continue;
+   const width=textSize(c,other.p.label||other.p.t,title.font);
+   if(Math.abs(dx)>Math.max(width,textSize(c,title.str,title.font))/2+14)continue;
+   gap=d;
+   side=Math.abs(dx)>=Math.abs(dy)?(dx<0?'fbdnseac':'eacnsfbd'):(dy<0?'nabefscd':'scdefnab');
+  }
+  return {gap,side};
+ }
  let roadLabels=false;
  for(const it of ranked){
   const {x,y,i,k,p,major,city,sea}=it;
@@ -131,22 +150,39 @@ function layoutLabels(c,v){
    countyLabels(v,place,label,around);roadLabels=true;
   }
   const focus=featured?.has(i);
-  const r=tight&&focus&&figure.sections&&v.k<50?2.45:city?11:sea?0:p.summit?5.5:major?5.1:k==='f'?4.9:k==='i'?4.25:3.65;
+  let r=tight&&focus&&figure.sections&&v.k<50?2.45:city?11:sea?0:p.summit?5.5:major?majorRadius:k==='f'?4.9:k==='i'?4.25:3.65;
   const sy=y-(city?13:0);
   let drawn=null,marker=null;
   const sz=tight&&focus?(major?13:12):city?(small?16:17.5):sea?(k==='e'?15:13):major?14.5:(v.z>=9.15?13.75:13);
   const color=p.summit?'#554337':kindInfo[k][3];
   const title=label((focus&&figure.names?.[i])||p.label||p.t,p.summit?sz+.5:sz,city||major||p.summit||k==='e'?'650':'500',color,{id:i,water:sea});
   if(!sea){
-   const size=p.summit?(v.z<5.1?10.8:12):2*r+(crowded?8:4);
+   let size=p.summit?(v.z<5.1?10.8:12):2*r+padding;
+   // Earlier pins already occupy their exact (sometimes smaller) bounds in grid.
+   if(k==='d')pendingPins.shift();
+   const near=k==='d'&&!focus?spacing(it,title):null;
+   // Tighten the padding first. Below eight CSS pixels one symbol can
+   // serve two names, each of which still opens its own record.
+   if(near&&near.gap<size){
+    size=Math.max(8,near.gap-.1);
+    r=Math.min(r,(size-2)/2);
+   }
    const space=box(x,sy,city?24:size,city?29:size);
    if(focus||grid.free(space)){
     marker={...it,r,rect:space};
    }
-   if(marker){
-    const side=p.summit?([402,406,410].includes(i)?'fdsbneac':i===405?'nsefabcd':i===408?'nbeafscd':'eanfscbd'):city?(i===36?'fensabcd':'nfesabcd'):k==='d'?'nsefabcd':'efnsabcd';
-    if(!focus)drawn=place(title,around(x,sy,city?17:r+5.5,side),L.more?5:8,L.more?3:5.5);
-    grid.add(space);
+   const shared=!marker&&near&&badges.some(b=>b.k==='d'&&overlaps(b.rect,space));
+   if(marker||shared){
+    const side=near?.side||(p.summit?([402,406,410].includes(i)?'fdsbneac':i===405?'nsefabcd':i===408?'nbeafscd':'eanfscbd'):city?(i===36?'fensabcd':'nfesabcd'):k==='d'?'nsefabcd':'efnsabcd');
+    // An edge or the toolbar can force the first name back over a later square.
+    const offset=city||near?.gap<18?17:r+5.5;
+    if(!focus)drawn=place(title,around(x,sy,offset,side),L.more?5:8,L.more?3:5.5,near?pendingPins:null);
+    if(marker)grid.add(space);
+    if(!drawn&&near){
+     // When the pair is next to a screen edge, try a short callout.
+     drawn=place(title,staggeredNames(x,sy,56),6,4,pendingPins);
+     if(drawn)drawn.fieldAnchor=[x,y];
+    }
    }
   }else{
    const guess=p.basis==='小说水域';
@@ -610,9 +646,16 @@ function hitAt(x,y,touch=false){
   if(d<=s.radius+fuzz&&d<gap){badge=s;gap=d}
  }
  if(badge)return {id:badge.id,leg:badge.i};
- const spot=hits.find(h=>h.rect&&inside(h.rect,x,y))||
-   hits.find(h=>h.icon&&inside(h.icon,x,y,fuzz+2))||
-   stations.find(h=>Math.hypot(h.x-x,h.y-y)<7+fuzz);
+ let spot=hits.find(h=>h.rect&&inside(h.rect,x,y));
+ // Overlapping touch padding should not give the earlier pin every tap.
+ if(!spot){
+  let best=Infinity;
+  for(const h of hits)if(h.icon&&inside(h.icon,x,y,fuzz+2)){
+   const d=Math.hypot(h.x-x,h.y-y);
+   if(d<best){spot=h;best=d}
+  }
+ }
+ spot??=stations.find(h=>Math.hypot(h.x-x,h.y-y)<7+fuzz);
  if(spot){
   // Numbered badges navigate the route. A guide's own pins open its place cards.
   const n=figure||inspected||landmark?-1:visitIndex(routes[rid],spot.id);

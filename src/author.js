@@ -293,14 +293,19 @@ function islandCaption(v,i,x,y){
 const bayOffsets={48:[38,-9],344:[-39,0],345:[-38,8],346:[38,10],453:[53,-10]};
 const compactGuide=v=>figure&&((figure.points.length>=13||figure.readingChapter&&figure.points.length>=5)&&(v.k<105||v.w<960)||figure.sections&&v.k<96);
 let spareOffsets;
-function staggeredNames(x,y){
+function staggeredNames(x,y,limit=Infinity){
  if(!spareOffsets){
   spareOffsets=[];
   for(let dy=-128;dy<=128;dy+=4)for(let dx=-144;dx<=144;dx+=6)
    spareOffsets.push([dx,dy,dx*dx+dy*dy]);
   spareOffsets.sort((a,b)=>a[2]-b[2]);
  }
- return function*(){for(const [dx,dy] of spareOffsets)yield [x+dx,y+dy]};
+ return function*(){
+  for(const [dx,dy,d2] of spareOffsets){
+   if(d2>limit*limit)break;
+   yield [x+dx,y+dy];
+  }
+ };
 }
 function clanOffset(v,i){
  if(v.w<355){
