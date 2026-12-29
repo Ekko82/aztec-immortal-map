@@ -321,7 +321,7 @@ function results(){
  return out;
 }
 function menuHTML(){
- return head('阿兹特克的永生者','15 世纪末至 16 世纪初 · 读者地图')+
+ return head('阿兹特克的永生者','15 世纪末至 16 世纪初')+
  '<div class="list">'+row('data-open="catalog"','grid','地点索引',P.length+' 处小说与地理标记','teal')+termIndexRow()+
  row('data-open="routes"','route','剧情路线',routes.length+' 条路线 · '+routes.reduce((m,r)=>m+r.pts.length,0)+' 个行程站次','ocean')+
  bookmarksLink()+atlasShelf()+roadEntry()+

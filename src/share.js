@@ -139,7 +139,7 @@ function printCredits(c,v,footer=pngCredits(c.canvas.width,c.canvas.height)){
  c.strokeStyle='#21415e';c.lineWidth=Math.max(2,fs*.1);c.beginPath();c.moveTo(x-size*v.r,y-fs*.56);c.lineTo(x-size*v.r,y);c.lineTo(x,y);c.lineTo(x,y-fs*.56);c.stroke();
  c.font='500 '+fs*1.14+'px '+fontFamily;c.textAlign='right';c.fillText(m,x-fs*.2,y-fs*.8);
  c.textAlign='left';c.font='600 '+fs*1.1+'px '+fontFamily;
- c.fillText('原著 · 挥剑斩云梦　非官方读者地图 · '+atlasRepo+'　仅供阅读，请勿用于导航。',fs,h-height+fs*2.99,w-2*fs);
+ c.fillText('原著 · 挥剑斩云梦　非官方互动地图 · '+atlasRepo+'　仅供阅读，请勿用于导航。',fs,h-height+fs*2.99,w-2*fs);
  c.fillStyle='#385366';c.font=fs+'px '+fontFamily;
  const width=w/columns;
  lines.forEach((t,k)=>c.fillText(t,fs+Math.floor(k/rows)*width,h-height+fs*(4.43+1.28*(k%rows)),width-2*fs));
