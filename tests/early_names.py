@@ -91,6 +91,14 @@ def previews(br,url,mobile):
         assert '1461' in root.locator('[data-when]').inner_text()
         shot('name')
         pick('[data-return]');check_link(link)
+        for key,part,phrase in [('交易金符和工匠',None,'尻别川口'),('独臂铁匠','smith','铁田宗义'),('81 名工匠','party','1489')]:
+            query.fill(key)
+            assert '尻别川口的金符交易' in root.locator('[data-record]').first.inner_text()
+            query.press('Enter')
+            assert phrase in root.locator('[data-story]').inner_text()
+            q=p.evaluate("Object.fromEntries(new URLSearchParams(location.hash.slice(1)))")
+            assert q.get('compare')==part and q.get('route')=='29' and q.get('stop')=='7',q
+            pick('[data-return]');check_link(link)
         query.fill('尾村')
         query.press('Enter')
         check_link(link)
@@ -98,6 +106,12 @@ def previews(br,url,mobile):
         assert root.locator('[data-record="place=148"]').count()==1
         assert root.locator('[data-results] button').evaluate_all('bs=>bs.every(b=>b.scrollWidth<=b.clientWidth+1)')
         shot('visits')
+        for q,selector,primary,chapter in (
+                ('死亡大陆','figure=term-563dc9f990','冰雪半岛','1249'),
+                ('寒沼大部落','place=216','北余寒沼部','1295')):
+            query.fill(q)
+            label=root.locator(f'[data-record="{selector}"]').inner_text()
+            assert all(word in label for word in (q,primary,chapter)),label
         query.fill('')
         pick('[data-begin]');pick('[data-next]')
         r=root.locator('[data-trip]')

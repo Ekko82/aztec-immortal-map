@@ -14,7 +14,7 @@ function restoreDirectory(d){
  for(const key of ['P','gazetteer','landmarks']){
   d[key].forEach((p,i)=>Object.assign(p,index[key][i],notes[key][i]));
  }
- d.mentions=index.mentions;d.clues=notes.clues;
+ d.mentions=index.mentions;d.clues=notes.clues;d.reading.aliases=index.forms;
  for(const key of ['scenes','partFocus'])d.reading[key]=notes[key];
  delete document.getElementById('lookups').decoded;
  delete document.getElementById('briefs').decoded;

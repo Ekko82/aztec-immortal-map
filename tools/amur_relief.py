@@ -1,4 +1,4 @@
-"""Rebuild the Amur and Khanka overview layers from real elevations and land cover.
+"""Rebuild Northeast Asia overview layers from real elevations and land cover.
 
 Run alongside terrain_detail.py and world_relief.py with the published map.
 The command writes only a separate mesh patch. Inputs are the ETOPO 2022
@@ -14,6 +14,7 @@ import numpy as np
 import rasterio
 from scipy.ndimage import gaussian_filter, map_coordinates
 
+from build import chunks
 from terrain_detail import encode
 from terrain_transition import setup, tilekey
 from world_relief import elevation, read_cover
@@ -32,11 +33,31 @@ def layout():
                 yield (float(x), float(y), 1.25)
 
 
-def overview(t):
+def regional_layout():
+    # Fill gaps between existing sheets. Fixed ranges also reproduce the
+    # same members when this script is run against the completed index.
+    for y, xs in ((30, (105,110,115,140)), (35, (105,110,130)),
+                  (40, (105,110)), (55, (125,130,135,140))):
+        for x in xs:
+            yield x,y,5
+    areas = [(105,35,108.75,37.5), (112.5,35,120,37.5),
+             (105,37.5,115,38.75), (118.75,37.5,120,41.25),
+             (105,38.75,111.25,42.5), (117.5,41.25,120,42.5),
+             (105,42.5,120,43.75), (135,33.75,142.5,37.5),
+             (132.5,37.5,142.5,41.25), (140,48.75,142.5,55),
+             (126.25,55,142.5,56.25)]
+    for west,south,east,north in areas:
+        for y in np.arange(south,north,1.25):
+            for x in np.arange(west,east,1.25):
+                yield float(x),float(y),1.25
+
+
+def overview(t, x, y):
     # Match the low-pass filter of the adjacent 5-degree ETOPO meshes.
     d = 300 / 128
     pad = math.ceil(4 * .51 * d) + 1
-    a = t.read(1, window=((2100-pad, 2400+pad), (18600-pad, 18900+pad)))
+    top, left = round((90-y-5)*60), round((x+180)*60)
+    a = t.read(1, window=((top-pad, top+300+pad), (left-pad, left+300+pad)))
     assert a.shape == (300+2*pad, 300+2*pad)
     z = gaussian_filter(a.astype('f').clip(min=0), d*.51)
     u = np.arange(129)*d + pad - .5
@@ -69,9 +90,9 @@ def vegetation(src, x, y, span, n):
     return forest, votes.argmax(axis=0).astype('u1')
 
 
-def blocks(root, dem, east):
+def blocks(root, dem, east, regional=False):
     data, loc = setup(root)
-    cells = list(layout())
+    cells = list(regional_layout() if regional else layout())
     assert len(set(cells)) == len(cells)
     # Keep old vegetation along existing borders. No old height is used.
     nearby = {(x+a*s, y+b*s, s) for x, y, s in cells
@@ -100,28 +121,29 @@ def blocks(root, dem, east):
         for x,y,s in cells:
             n, unit, tol = (128,12,42) if s == 5 else (64,10,30)
             assert n/s <= 60
-            z = overview(t) if s == 5 else elevation(t, x, y)
+            z = overview(t,x,y) if s == 5 else elevation(t, x, y)
             f, g = vegetation(cover, x, y, s, n)
             border(x, y, s, f, g)
             payload, count = encode(z, f, g, unit, tol)
             yield [x,y,s,n,unit,tol,count,len(payload)], payload
 
 
-def generate(root, dem, east, output):
+def generate(root, dem, east, output, regional=False):
     folder = output/'data/packs'
     folder.mkdir(parents=True, exist_ok=True)
     patch = {'mesh': [], 'packs': {}}
-    body, entries = bytearray(), []
-    sheets = list(blocks(root, dem, east))
+    sheets = list(blocks(root, dem, east, regional))
+    entries = []
     for row, packet in sorted(sheets, key=lambda entry: entry[0][:2]):
         patch['mesh'].append(row)
-        entries.append([tilekey(*row),len(packet)])
-        body.extend(packet)
-    key = 'mesh-'+sha256(body).hexdigest()[:16]
-    patch['packs'][key] = entries
-    (folder/(key+'.bin')).write_bytes(body)
+        entries.append((tilekey(*row),packet))
+    for group in chunks(entries,203000 if regional else 2**31):
+        body = b''.join(packet for _,packet in group)
+        key = 'mesh-'+sha256(body).hexdigest()[:16]
+        patch['packs'][key] = [[k,len(packet)] for k,packet in group]
+        (folder/(key+'.bin')).write_bytes(body)
     (output/'patch.json').write_text(json.dumps(patch)+'\n',encoding='utf8')
-    print(len(entries), 'sheets,', len(body), 'bytes')
+    print(len(entries), 'sheets,', sum(len(b) for _,b in entries), 'bytes')
 
 
 if __name__ == '__main__':
@@ -130,5 +152,6 @@ if __name__ == '__main__':
     parser.add_argument('east', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument('--regional', action='store_true', help='Taihang, Honshu and lower Amur surroundings')
     a = parser.parse_args()
-    generate(a.root, a.dem, a.east, a.output)
+    generate(a.root, a.dem, a.east, a.output, a.regional)

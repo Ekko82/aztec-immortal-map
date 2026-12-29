@@ -12,6 +12,8 @@ WEB = 'https://ekko82.github.io/aztec-immortal-map/'
 
 def serve(route):
     url = route.request.url
+    if url.startswith('blob:'):
+        return route.continue_()  # The page's embedded terrain worker.
     path = urlsplit(url.removeprefix(WEB)).path or 'index.html'
     if url.startswith(WEB) and (path == 'index.html' or re.fullmatch(r'data/(?:packs|overlays)/[a-z0-9-]+\.bin', path)):
         route.fulfill(path=ROOT / path)

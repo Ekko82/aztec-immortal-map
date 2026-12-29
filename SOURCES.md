@@ -10,6 +10,14 @@
 - **黄河、淮河与漕运**　依据[《明史》卷八十三](https://zh.wikisource.org/zh-hans/明史/卷83)、[卷八十五](https://zh.wikisource.org/zh-hans/明史/卷85)、[卷八十七](https://zh.wikisource.org/zh-hans/明史/卷87)以及地方水利资料、海岸变化研究推绘。历史层选画部分支流，未使用现代三角洲外缘反推明代岸线。[逐段史料和画法](docs/huanghuai.md)
 - **北美地形题名**　[科罗拉多高原](https://www.nps.gov/articles/the-colorado-plateau.htm)、[落基山脉东缘](https://ngmdb.usgs.gov/docs/pamphlets/2407_t.pdf#page=4)、[大平原](https://pubs.usgs.gov/pp/1794/b/pp1794b.pdf)和[墨西哥湾沿岸平原](https://store.usgs.gov/assets/MOD/StoreFiles/Ecoregion/207232_la_front.pdf#page=1)用于辨认区域。题字位置不能代表边界。
 
+### v1.5.3 增补资料
+
+- **北海道西岸**　[日本国土交通省北海道开发局](https://www.hkd.mlit.go.jp/ot/koumu/vu2tjq0000000epl.html)记载尻别川流经羊蹄山麓，从兰越町港入日本海。以[河口水位站](https://www1.river.go.jp/cgi-bin/SiteInfo.exe?ID=301041281103060)为现代南岸参照。图钉、近岸虚线和推绘航迹均不表示已知的历史泊位。[三次交易与两处河口](docs/chapters.md#金符和工匠在哪里交接)按小说章节整理。
+- **胜山馆**　参照[上之国町的史迹说明](https://www.town.kaminokuni.lg.jp/hotnews/detail/00000285.html)和[胜山馆遗址条目](https://geoshape.ex.nii.ac.jp/nrct-poi/resource/01/010000105000.html)核对现有标记。『日本歴史地名大系』施設・地点項目データセット（CODH作成），[doi:10.20676/00000456](https://doi.org/10.20676/00000456)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。沿用四位小数的山城参照点。
+
+- **航海地名**　按第 1041、1249–1253、1291–1292 章区分勘察加的别称与[北岛](https://ekko82.github.io/aztec-immortal-map/#figure=term-789de5c977)、[南岛](https://ekko82.github.io/aztec-immortal-map/#figure=term-7dece3b4fc)两个部族合称。第 1196 章的[勇敢部族联盟](https://ekko82.github.io/aztec-immortal-map/#figure=term-fd0fd857d9)借波多黎各全岛辨认方位。族名来自小说叙述，不能当作确切疆界。加勒比的原名、异写和释名只用于检索。
+- **山脉与海岸**　[五组同视野对照](https://ekko82.github.io/aztec-immortal-map/docs/compare.html#amur)分别截自 v1.5.2 和 v1.5.3。用下文的 Copernicus DEM GLO-30、GLO-90 在北美、东北亚和华北补绘地形，用 ETOPO 2022 的 60 角秒高程补充较小比例尺的视野。地表分类沿用 GLCNMO 与 ESA WorldCover。详见[输入清单](data/terrain-detail.json)和[实测网格间距](docs/accuracy.md#地形与水深)。
+
 ### v1.5.2 增补资料
 
 - **河谷与卫印**　[按章节看卫所和河流](docs/atlas-152.md)。第 1552 章为三处卫所相对方位的小说依据，第 1697 章另核朝贡时使用的名义。[《全辽志》卷六](https://www.shidianguji.com/book/NGJ89241199902014745126/chapter/1lmxc0tjvke97)著录土鲁亭山卫与朵儿必河卫，[《中国海洋战略研究文集》](https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web2476/site/attach/0/%E4%B8%AD%E5%9B%BD%E6%B5%B7%E6%B4%8B%E6%88%98%E7%95%A5%E7%A0%94%E7%A9%B6%E6%96%87%E9%9B%86.pdf#page=49)将满泾卫系于章滚河口。以现代河段辨方向，两处山寨地址未定。今河名另核[布列亚河](https://old.bigenc.ru/geography/text/1889262)和[布列亚水库](https://voda.gov.ru/reservoirs/7064/)。北方四段追踪采用下列 SWORD v17c。

@@ -27,8 +27,63 @@ function meshSource(lon,lat){
  const source=block.source;
  return (source?'GLO-'+source:block.size===1.25?'ETOPO 2022':'三角网')+' · '+here+'此处最细约 '+available;
 }
+// A mesh with tag 128 stores the same vertex stream as the DEFLATE blocks.
+// The length after the header is the number of bytes carrying land classes.
+function expandSurface(data){
+ const size=data[0]+(data[1]<<8)+(data[2]<<16);
+ const tail=data[7]+(data[8]<<8)+(data[9]<<16);
+ if(size<7||size>400000||tail>size-4||data.length<14)throw Error('Invalid surface sizes');
+ const result=new Uint8Array(size),stop=size-tail;
+ result.set(data.subarray(4,7));
+ const forest=result[2]&1;
+ if(Boolean(result[2]&2)!==Boolean(tail))throw Error('Invalid surface classes');
+ const model=new Uint16Array(4096).fill(2048);
+ let next=14,code=new DataView(data.buffer,data.byteOffset+10,4).getUint32(0),range=4294967295;
+ function bit(index,rate=5){
+  const p=model[index],span=(range>>>12)*p;
+  const yes=code<span;
+  if(yes){model[index]=p+((4096-p)>>rate);range=span}
+  else{model[index]=p-(p>>rate);range-=span;code-=span}
+  while(range<16777216){
+   if(next>=data.length)throw Error('Truncated surface');
+   code=(code*256)+data[next++];range*=256;
+  }
+  return yes?1:0;
+ }
+ // Contexts for split flags, forest cover, and length of the height residual.
+ let flags=0,previous=0,energy=8,i=3;
+ while(i<stop){
+  const split=bit(flags);flags=(2*flags+split)&127;
+  if(!split){i++;continue}
+  if(forest){
+   const group=1024+previous*3,high=bit(group);
+   previous=(previous*4+high*2+bit(group+1+high))&15;
+  }
+  const len=1408+24*Math.min(12,energy>>2);
+  let k=0;
+  while(bit(len+k))if(++k>21)throw Error('Invalid surface height');
+  energy+=k-((energy+1)>>2);
+  let value=1;
+  const base=2290+24*Math.min(k,17);
+  for(let j=k-1;j>=0;j--)value=value*2+bit(base+j,6);
+  let q=forest?(value-1)*4+(previous&3)+1:value;
+  while(q>=128){result[i++]=128+(q&127);q>>>=7}
+  result[i++]=q;
+ }
+ if(i!==stop)throw Error('Misaligned surface fields');
+ previous=0;
+ for(;i<size;i++){
+  let a=1;
+  for(let j=0;j<4;j++)a=a*2+bit(3072+previous*16+a);
+  result[i]=previous=a-16;
+ }
+ if(next!==data.length)throw Error('Incorrect surface length');
+ return result;
+}
+
 function expand(key,block){
  const b=block||bytes(key),size=new DataView(b.buffer,b.byteOffset,4).getUint32(0,true);
+ if(b[3]===128&&key.startsWith('mesh_'))return expandSurface(b);
  return atlasInflate(b.subarray(4),new Uint8Array(size));
 }
 // The last run in a northern block contains one observed class per vertex.
@@ -41,6 +96,12 @@ const groundColours=[
 ];
 function unpackMesh(b,interval=0,fieldOnly=false,block=null) {
  const raw=expand(b.asset||'mesh_'+b.key,block);
+ if(!fieldOnly&&!interval&&!b.asset)surfaceRim(b);
+ const result=meshFaces(b,raw,interval,fieldOnly);
+ if(b.asset||fieldOnly||interval)return result;
+ return installSurface(result);
+}
+function meshFaces(b,raw,interval=0,fieldOnly=false){
  const depth=raw[0]*2,n=1<<raw[0],dz=raw[1],forested=raw[2]&1,withGround=raw[2]&2,stride=n+1,last=stride*stride-1;
  const status=new Uint8Array(last+1),height=new Float32Array(last+1),forest=new Float32Array(last+1);
  const end=raw.length-(withGround?b.count:0);
@@ -124,11 +185,10 @@ function unpackMesh(b,interval=0,fieldOnly=false,block=null) {
 }
 function lightMesh(b,n,dz,height,forest,ground) {
  const stride=n+1;
- const img=document.createElement('canvas');
+ const img={};
  const rows=Math.min(n*3,Math.max(n,Math.round((b.n-b.s)/b.size*n)));
  img.width=n+2;img.height=rows+2;
- const ctx=img.getContext('2d'),pixels=ctx.createImageData(img.width,img.height);
- const rgba=pixels.data;
+ const rgba=img.rgba=new Uint8ClampedArray(img.width*img.height*4);
  const projected=rows===n?rgba:new Uint8ClampedArray((n+2)*(n+2)*4);
  const step=111195*b.size/n, boost=clamp(1.91*(step/35)**.24,2.2,8.5);
  const gx=clamp(Math.cos((b.south+b.size*.5)*rad),.23,1);
@@ -156,11 +216,11 @@ function lightMesh(b,n,dz,height,forest,ground) {
  // A different split depth is still a neighbour. Fading both sides would
  // expose a stripe of the parent mesh. Only feather the boundary of the
  // entire coverage, including its re-entrant corners.
- const missing=(dx,dy)=>b.size!==10&&!blocks.has(tileOf(b.w+dx*b.size,b.south+dy*b.size,b.size));
+ const missing=(dx,dy)=>b.rim&(1<<((dy+1)*3+dx+1));
  const left=missing(-1,0),right=missing(1,0),top=missing(0,1),bottom=missing(0,-1);
  const nw=!left&&!top&&missing(-1,1),ne=!right&&!top&&missing(1,1);
  const sw=!left&&!bottom&&missing(-1,-1),se=!right&&!bottom&&missing(1,-1);
- const feather=n*(b.size===1.25?.995:b.size===1?.72:b.size===.5?.48:b.size<=.25?.23:b.size===5?.28:.29);
+ const feather=n*featherWidth(b.size);
  for(let row=0;row<n;row++){
   const y=row;
   for(let x=0;x<n;x++){
@@ -231,9 +291,100 @@ function lightMesh(b,n,dz,height,forest,ground) {
  }
  texels.copyWithin(0,w,2*w);
  texels.copyWithin((rows+1)*w,rows*w,(rows+1)*w);
- ctx.putImageData(pixels,0,0);
  return img;
 }
+// Derive the eight neighbours once, without cloning the global block table.
+function surfaceRim(b){
+ if(b.rim!=null)return;
+ b.rim=0;
+ if(b.size===10)return;
+ for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){
+  if(!blocks.has(tileOf(b.w+x*b.size,b.south+y*b.size,b.size)))b.rim|=1<<((y+1)*3+x+1);
+ }
+}
+function installSurface(result){
+ const {width,height,rgba,rims,cols}=result.img;
+ const img=document.createElement('canvas');
+ img.width=width;img.height=height;img.rims=rims;img.cols=cols;
+ img.getContext('2d').putImageData(new ImageData(rgba,width,height),0,0);
+ result.img=img;
+ return result;
+}
+// Build the same face planes and illumination off the UI thread. Keep the
+// small overview on the synchronous path. No external script or fetch.
+function featherWidth(s){
+ return s===1.25?.995:s===1?.72:s===.5?.48:s<=.25?.23:s===5?.28:.29;
+}
+function surfaceJob({data:{b,bytes,packed}}){
+ const item=meshFaces(b,packed?expandSurface(bytes):bytes);
+ postMessage(item,[item.img.rgba.buffer]);
+}
+const surfacePool=[],surfaceQueue=[];
+let surfaceCode,workersOK=typeof Worker==='function';
+function stopSurface(slot){
+ clearTimeout(slot.timer);
+ slot.worker.terminate();
+ surfacePool.splice(surfacePool.indexOf(slot),1);
+}
+function assignSurface(slot){
+ const job=surfaceQueue.shift();
+ if(!job){
+  slot.job=null;
+  slot.timer=setTimeout(()=>stopSurface(slot),1600);
+  return;
+ }
+ clearTimeout(slot.timer);
+ slot.job=job;
+ try{
+  slot.worker.postMessage(job.msg,[job.msg.bytes.buffer]);
+  // Request another block while this worker is busy.
+  if(queue.length)queueMicrotask(pump);
+ }catch{noSurfaceWorker()}
+}
+function noSurfaceWorker(){
+ workersOK=false;
+ for(const slot of [...surfacePool]){
+  stopSurface(slot);
+  if(slot.job)slot.job.done(null);
+ }
+ for(const job of surfaceQueue.splice(0))job.done(null);
+}
+function surfaceWorker(){
+ surfaceCode??=new Blob([
+  "'use strict';const rad=Math.PI/180,groundColours=",JSON.stringify(groundColours),
+  ",lerp=",String(lerp),",clamp=",String(clamp),",latOf=",String(latOf),";\n",
+  [meshFaces,expandSurface,lightMesh,featherWidth,surfaceJob].join('\n'),"\nonmessage=surfaceJob;"
+ ],{type:'text/javascript'});
+ const url=URL.createObjectURL(surfaceCode);
+ let worker;
+ try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
+ const slot={worker};
+ surfacePool.push(slot);
+ worker.onerror=e=>{e.preventDefault();noSurfaceWorker()};
+ worker.onmessage=e=>{
+  slot.job.done(e.data);
+  assignSurface(slot);
+ };
+ return slot;
+}
+async function makeSurface(b,block){
+ if(!workersOK||b.div<128)return unpackMesh(b,0,false,block);
+ const data=block||bytes('mesh_'+b.key),packed=data[3]===128;
+ // On small displays the preloaded overview is faster without worker startup.
+ if(!packed&&compact())return unpackMesh(b,0,false,data);
+ surfaceRim(b);
+ // Never transfer a subarray of a shared pack. Keep it for later contours.
+ const raw=packed?data.slice():expand('mesh_'+b.key,data);
+ const item=await new Promise(done=>{
+  surfaceQueue.push({msg:{b,bytes:raw,packed},done});
+  try{
+   const slot=surfacePool.find(s=>!s.job)||(surfacePool.length<2&&surfaceWorker());
+   if(slot)assignSurface(slot);
+  }catch{noSurfaceWorker()}
+ });
+ return item?installSurface(item):unpackMesh(b,0,false,data);
+}
+
 // A neighbour's top or bottom row may already have been blended with
 // another tile. Copy the original corner colours so the arrival order
 // cannot move a speck of shade at the junction of four tiles.
@@ -305,11 +456,32 @@ function childMasks(b,z){
  }
  return masks;
 }
+// Skip covered parent layers only when even the padded viewport lies
+// entirely within the opaque part of a finer level. Keep a cheap overview
+// under loading tiles, and recover all parents after any failed request.
+function opaqueDetail(v,effective){
+ if(failures.size||L.contours||L.base==='plain'||v.z<6.70)return 0;
+ const north=latOf(v.n),south=latOf(v.s);
+ candidate:for(const s of [.125,.25,.5,1]){
+  if(effective<(s===.125?11.73:s===.25?10.47:s===.5?8.42:6.70))continue;
+  const rim=s*featherWidth(s)+s/64;
+  let density=Infinity;
+  for(let y=Math.floor((south-rim)/s)*s;y<north+rim;y+=s){
+   for(let x=Math.floor((v.l-rim)/s)*s;x<v.e+rim;x+=s){
+    const b=blocks.get(tileOf(x,y,s));
+    if(!b)continue candidate;
+    density=Math.min(density,b.d);
+   }
+  }
+  if(density<Infinity)return density;
+ }
+ return 0;
+}
 function meshList(v,lines){
  const result=[],z=v.z;
- const coarse=z<4.35;
+ const coarse=z<4.35,effective=z+Math.min(Math.log2(v.r)*.25,.45);
+ const covered=opaqueDetail(v,effective);
  for(const s of levels){
-  const effective=z+Math.min(Math.log2(v.r)*.25,.45);
   if((s===.125&&effective<10.85)||(s===.25&&effective<9.55)||(s===.5&&effective<7.52)||(s===1.25&&z<5.4)||(s===1&&z<6.12)||(s===5&&coarse)||(s===2.5&&z<3.25))continue;
   const progress=clamp(s===.125?(effective-10.85)/.88:s===.25?(effective-9.55)/.92:s===.5?(effective-7.52)/.9:s===1.25?(z-5.4)/.72:s===1?(z-6.12)/.58:s===5?(z-4.35)/.65:s===2.5?(z-3.25)/.8:1,0,1);
   const opacity=progress*progress*(3-2*progress);
@@ -317,6 +489,7 @@ function meshList(v,lines){
   for(let y=lo;y<=hi;y+=s){
    for(let w=Math.floor(v.l/s)*s;w<=v.e;w+=s){
     const b=blocks.get(tileOf(w,y,s));if(!b)continue;
+    if(s!==10&&b.d<covered&&!cache.has('mesh_'+b.key))continue;
     const dx=(w+s*.5-v.x)*v.k/v.w,dy=((b.s+b.n)*.5-v.y)*v.k/v.h;
     const weight=-s*1.5+Math.hypot(dx,dy)*9,offset=w-b.w;
     const tile=asset('mesh_'+b.key,weight);

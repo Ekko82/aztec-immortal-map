@@ -361,6 +361,7 @@ if(typeof window.__atlasProbe==='function'){
   labels:labels.map(t=>[t.id??-1,t.str,t.a,t.b,t.rect,!!t.extra]),stations:stations.map(t=>({...t})),
   pixels:totalPixels,points:totalPoints,decoded:cache.size,failures:[...failures],
   progress:{pending:running.size,queued:queue.length},
+  terrainWorkers:surfacePool.length,workersOK,
   lod:[...new Set(lastData?.terrain?.map(a=>a[0].d)||[])],net:lastData?.online?.length||0,
   centerSource:sourceAt(cam.x,latOf(cam.y)),tiles:lastData?.terrain.length||0,
   guidance:rid<0?[]:legsFor(routes[rid],false).map(s=>s.length),

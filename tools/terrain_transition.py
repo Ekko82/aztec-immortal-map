@@ -9,7 +9,8 @@ groups. Running this tool does not rewrite existing atlas files.
 
 from pathlib import Path
 from functools import lru_cache
-import sys, json, zlib, hashlib, argparse, math
+import sys, json, hashlib, argparse, math
+from mesh_stream import unpack
 
 sys.dont_write_bytecode = True
 import rasterio, numpy as np
@@ -53,7 +54,7 @@ def coarse(k):
     x, y, s, n, unit, tol, count, size = data[k]
     name, offset, size = loc[k]
     buff = (ROOT / 'data/packs' / (name + '.bin')).read_bytes()[offset : offset + size]
-    raw = zlib.decompress(buff[4:], -15)
+    raw = unpack(buff)
     stride = n + 1
     end = stride * stride - 1
     rank, step, flags = raw[:3]

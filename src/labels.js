@@ -5,7 +5,7 @@ const kindInfo={
  k:['王都','temple','red','#a03234'],p:['港口','anchor','teal','#0a706f'],d:['县域与卫所','square','ocean','#314976'],
  a:['族群与区域','map','violet','#67507b'],f:['要塞与战场','fort','gold','#764c2a'],s:['部落与村镇','hut','','#374c48'],m:['玛雅城镇','pyramid','violet','#6a4b86'],
  c:['城市与聚落','city','','#283945'],b:['支线地点','pin','','#3c4e63'],h:['地形与地标','mountain','gold','#5f5946'],
- w:['河湖','waves','ocean','#17669c'],i:['岛屿','island','teal','#216460'],e:['海湾','waves','ocean','#146da7']
+ r:['河口与汇流处','waves','ocean','#14699a'],w:['河湖','waves','ocean','#17669c'],i:['岛屿','island','teal','#216460'],e:['海湾与海峡','waves','ocean','#146da7']
 };
 function box(x,y,w,h){return [x-w/2,y-h/2,x+w/2,y+h/2]}
 function overlaps(a,b,p=0){return a[0]<b[2]+p&&a[2]+p>b[0]&&a[1]<b[3]+p&&a[3]+p>b[1]}
@@ -102,7 +102,7 @@ function layoutLabels(c,v){
   const chosen=featured?.has(i);
   if(!chosen&&(!L.names||cutoff>v.z+bonus)||p.modern&&!modern())continue;
   if((p.ancient||i>=171&&i<=175)&&!ancient())continue;
-  if(!chosen&&k==='w'&&(!L.waters&&!p.t.includes('河')||!L.streams&&p.t.includes('河')))continue;
+  if(!chosen&&k==='w'&&!(/[河江川]/.test(p.t)?L.streams:L.waters))continue;
   let [x,y]=xy(v,co);
   // A long lake can fill a phone after its principal anchor leaves the screen.
   // Keep the original place coordinate and move only the text.
@@ -277,6 +277,8 @@ function marker(c,it){
  }else if(k==='h'){
   c.beginPath();c.moveTo(-5,4);c.lineTo(0,-5);c.lineTo(5,4);c.closePath();
   c.lineWidth=2;c.strokeStyle='white';c.stroke();c.fillStyle='#8f7560';c.fill();
+ }else if(k==='r'){
+  circ(c,0,0,r+1,'#137fb1','#fff',1.8);circ(c,0,0,1.65,'white');
  }else if(k==='p'||k==='i'){
   circ(c,0,0,r,'#12837f','#fff',1.7);circ(c,0,0,1.75,'white');
  }else if(k==='m'){
@@ -390,6 +392,17 @@ function routeLines(c,v){
   trail(c,v,paths.filter((_,i)=>r.dashed.includes(i)&&!links.includes(i)),false,true);
   if(links.length)trail(c,v,paths.filter((_,i)=>links.includes(i)),true);
  }else trail(c,v,paths,false,r.plan);
+}
+// On phones a tall trip card lifts the scale into the map. Move the scale
+// along its row rather than displacing a name when a trip is highlighted.
+function placeMobileScale(grid){
+ const foot=$('foot'),{top,bottom,width}=foot.getBoundingClientRect();
+ const left=foot.offsetLeft;
+ let shift=0;
+ for(let x=left;x+width<=W-left;x+=8){
+  if(grid.free([x-2,top-2,x+width+2,bottom+2])){shift=x-left;break}
+ }
+ foot.style.setProperty('--bar-x',shift+'px');
 }
 function routeOverlay(c,v,layout){
  const r=routes[rid], placed=[];
@@ -569,6 +582,7 @@ function drawInk(c,v){
  if(c===fg)c.clearRect(0,0,v.w,v.h);
  c.lineJoin=c.lineCap='round';
  const layout=layoutLabels(c,v);
+ if(c===fg&&sheet()&&!quiet&&!travel.hidden)placeMobileScale(layout.grid);
  drawGradedRoads(c,v);
  routeLines(c,v);
  drawReferenceInk(c,v,layout);

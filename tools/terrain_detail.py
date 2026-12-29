@@ -24,6 +24,11 @@ LAND = np.zeros(256,'uint8')
 LAND[[10,20,30,60,70,90,95,100]] = [1,2,3,4,5,6,1,7]
 
 
+def input_grid(span):
+    # Supplemental one-degree DEMs have no role in the close-up halos.
+    return SPEC['inputs'] | SPEC.get('midInputs', {}) if span == 1 else SPEC['inputs']
+
+
 def name(x, y):
     return f"{'S' if y<0 else 'N'}{abs(y):02}{'W' if x<0 else 'E'}{abs(x):03}"
 
@@ -120,7 +125,7 @@ class Sources:
 
     @lru_cache(6)
     def dem(self,key,density):
-        res = SPEC['inputs'][key]
+        res = input_grid(1 if density == 256 else 0)[key]
         # The existing 0.5-degree fjord tiles use GLO-90 on both sides
         # of 126° W. Keep the same halo at this scale only.
         if density==512:
@@ -187,7 +192,8 @@ class Sources:
     def patch(self,x,y,span):
         # GLO-90 narrows to 800 columns per degree at 50° N, and to 600
         # farther north. A quarter block there can support 128 intervals.
-        res = SPEC['inputs'][name(floor(x),floor(y))]
+        inputs = input_grid(span)
+        res = inputs[name(floor(x),floor(y))]
         # On Tanaga the next GLO-30 window shares the lower density edge.
         coarse = res==90 or name(floor(x),floor(y)) in SPEC.get('quarterHalos',[])
         N = 128 if span==.25 and coarse and y>=50 else 256
@@ -202,7 +208,7 @@ class Sources:
         for a in set(np.floor(lon).astype(int)):
             for b in set(np.floor(lat).astype(int)):
                 key = name(a,b)
-                if key not in SPEC['inputs']:
+                if key not in inputs:
                     continue
                 i,j = np.flatnonzero(np.floor(lon)==a),np.flatnonzero(np.floor(lat)==b)
                 u,v = lon[i]-a,b+1-lat[j]
@@ -284,10 +290,41 @@ def surface(alt,forest,classes,x,y,span):
         unit,tolerance = {1:(3,6),.5:(2,4),.25:(2,3)}[span]
     # Use one height step across both sides of the Huai and Hai plains.
     # A neighbour with a different step rounds identical boundary samples apart.
-    if span==1 and 111<=x<123 and 28<=y<32:unit=3
+    if span==1 and (111<=x<123 and 28<=y<32 or 107<=x<113 and 32<=y<39
+                    or 108<=x<119 and 39<=y<42):
+        unit=3
     if span==.5 and 117<=x<118 and y==39:unit=2
     if span<.5 and (-92<=x<-86 and y>=16 or -83.5<=x<-82.5 and 21.25<=y<22):
         unit,tolerance = 2,3
+    # Transition sheets may keep every second measured knot. Both sides
+    # still sample a shared DEM and halo, including the coarser corners.
+    ident = f'{x:g}_{y:g}_{span:g}'
+    div = SPEC.get('transitionDiv', {}).get(ident)
+    if div:
+        assert div*2 == len(alt)-1
+        alt,forest = alt[::2,::2],forest[::2,::2]
+        if classes is not None:
+            classes = classes[::2,::2]
+    ties = SPEC.get('legacyRims', {}).get(ident, [])
+    if ties:
+        # Retain the older neighbour's rendered boundary only. Its
+        # interior never substitutes for the observed DSM of this sheet.
+        alt,forest = alt.copy(),forest.copy()
+        if classes is not None:
+            classes = classes.copy()
+        elif any(c for j,i,h,t,c in ties):
+            classes = np.zeros_like(alt,'uint8')
+        n = len(alt)-1
+        for edge in (alt[0],alt[-1],alt[:,0],alt[:,-1]):
+            edge[:] = np.rint(edge/unit)*unit
+        for j,i,h,t,c in ties:
+            assert (j in (0,n) or i in (0,n)) and 0 <= i <= n and 0 <= j <= n
+            alt[j,i],forest[j,i] = h,t/3
+            if classes is not None:
+                classes[j,i] = c
+        # Keep exact encoded metres where the older edge used another step.
+        if any(h%unit for j,i,h,t,c in ties):
+            unit = 1 if unit%2 or any(h%2 for j,i,h,t,c in ties) else 2
     packet,count = encode(alt,forest,classes,unit,tolerance)
     return packet,[x,y,span,len(alt)-1,unit,tolerance,count,len(packet)]
 
@@ -303,7 +340,7 @@ def main():
     src = Sources(args)
     rows = []
     for x,y,span,res,name_ in SPEC['patches']:
-        if res!=SPEC['inputs'][name(floor(x),floor(y))]:
+        if res!=input_grid(span)[name(floor(x),floor(y))]:
             raise ValueError(name_)
         alt,forest,classes = src.patch(x,y,span)
         packet,row = surface(alt,forest,classes,x,y,span)

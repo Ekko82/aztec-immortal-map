@@ -14,7 +14,7 @@ import json
 import math
 from pathlib import Path
 import sys
-import zlib
+from mesh_stream import unpack
 
 import numpy as np
 import rasterio
@@ -80,7 +80,7 @@ def elevation(src, x, y):
 
 def read_cover(chunk, count):
     """Read existing TIN canopy and land classes, including tiles without either."""
-    raw = zlib.decompress(chunk[4:], -15)
+    raw = unpack(chunk)
     level, _, flags = raw[:3]
     n = 1 << level
     side = n+1

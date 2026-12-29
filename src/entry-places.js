@@ -74,6 +74,11 @@ function chapterPart(n,i,title){
 }
 // A direct link may be useful to read before the first terrain tiles arrive.
 // Do not rewrite it or hide the option to look up a different name.
+function visitRecord(r,event){
+ if(!event)return r;
+ const fragment=r.fragment+(event.key==='base'?'':'&compare='+event.key);
+ return {...r,fragment,text:event.text,chapter:event.refs,type:r.type+' · '+event.title};
+}
 function linkedDetail(){
  const q=new URLSearchParams(source.slice(1)),fig=q.get('figure');
  if(['route','district','area'].some(k=>q.has(k)))return;
@@ -83,6 +88,10 @@ function linkedDetail(){
  const number=q.has('chapter')?chapterNumber(q.get('chapter')):Number(/^chapter-(\d+)$/.exec(fig)?.[1]);
  openItem=horsePart(fig)||chapterScene(number,q.get('compare'))||(title?chapterPart(part[1],part[2]-1,title):
   key&&places.find(r=>r.fragment===key+'='+q.get(key)));
+ if(openItem?.term){
+  const event=directory.gazetteer[openItem.i].encounters?.find(e=>e.key===q.get('compare'));
+  openItem=visitRecord(openItem,event);
+ }
  detail.hidden=!openItem;
  if(openItem){leave.hidden=true;renderDetail(openItem)}
 }
@@ -137,8 +146,14 @@ function namedResults(text,n,visits){
   const r=horseReading;
   steps.push(single(r.fragment,r.name,'卫印、牧群与交易 · 六段对读',()=>selectRecord(r)));
  }
- const cards=(number?results:results.slice(0,18)).map(([r])=>single(r.fragment,r.name,
-  [r.unlocated?'仅有文字':r.term?'查方位':r.type,r.ref,r.chapter&&!number?'第 '+r.chapter+' 章':''].filter(Boolean).join(' · '),()=>selectRecord(r)));
+ const cards=(number?results:results.slice(0,18)).map(([r,rank])=>{
+  const src=directory?.[r.key]?.[r.i];
+  const key=r.term?src?.id:r.key==='P'?r.i:null;
+  const match=rank===1&&key!=null&&q!==r.secondary?matchedForm(q,r.name,src.aliases,directory.forms[key]):'';
+  const hit=visitRecord(r,encounterFor(src,q,n));
+  return single(r.fragment,r.name,
+   [match,src?.encounters?hit.type:r.unlocated?'仅有文字':r.term?'查方位':r.type,r.ref,r.chapter&&!number&&!match?'第 '+r.chapter+' 章':''].filter(Boolean).join(' · '),()=>selectRecord(hit));
+ });
  const exact=results[0]?.[1]===0;
  let lead=0;
  while(lead<cards.length&&results[lead][1]<=(number?-1:1))lead++;

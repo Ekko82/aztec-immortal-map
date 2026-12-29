@@ -179,7 +179,7 @@ function results(){
   (recentChapter?row('data-chapter="'+recentChapter+'"','book','回到第 '+recentChapter+' 章','本次浏览的章节线索','violet'):'')+
   (bookmarks.length?bookmarksLink():'')+
   (recent.length?'<div class="recent"><h3>最近浏览</h3><div class="wrap">'+recent.map(id=>chip(P[id].t,'data-spot="'+id+'"')).join('')+'</div></div>':'')+
-  '<div class="inset stack"><h3>快速查找</h3><div class="wrap">'+['特斯科科湖','钦聪灿','河口要塞','佩滕低地','东海探索','北航神山','祖瓦罗买马','满泾卫','福余卫','开原卫','十一邦','特拉斯卡拉四邦','海滨十城','剧情年表','第 '+D.version+' 章','西征'].map(s=>chip(s,'data-query="'+s+'"')).join('')+'</div><p class="muted">例如 Pátzcuaro、特诺奇提特兰、第 245 章。章节索引只收录能关联的地点与情节。</p></div>'+
+  '<div class="inset stack"><h3>快速查找</h3><div class="wrap">'+['特斯科科湖','钦聪灿','河口要塞','佩滕低地','东海探索','北航神山','金符换工匠','祖瓦罗买马','满泾卫','福余卫','开原卫','十一邦','特拉斯卡拉四邦','海滨十城','剧情年表','第 '+D.version+' 章','西征'].map(s=>chip(s,'data-query="'+s+'"')).join('')+'</div><p class="muted">例如 Pátzcuaro、特诺奇提特兰、第 245 章。章节索引只收录能关联的地点与情节。</p></div>'+
   rowGroup('最新线索',D.clues.slice(-3).reverse().map(c=>row('data-query="'+c[0]+'"','book','第 '+c[0]+' 章 · '+c[2],c[5],'ocean')).join(''))+
   rowGroup('地图索引',row('data-open="catalog"','grid','全部地点',P.length+' 处，按类型浏览')+termIndexRow()+row('data-open="regions"','globe','快速跳转'));
  let items=[],rs=[],as=[],cs=[],chosen;
@@ -272,7 +272,7 @@ function results(){
  }
  if(horse)out+=horseRow();
  const firstTerms=n<0&&exactName(terms[0],q);
- const renderTerms=ts=>ts.length?rowGroup('书中地名 · 查方位',ts.slice(0,searchLimit).map(t=>termRow(t,n)).join(''))+
+ const renderTerms=ts=>ts.length?rowGroup('书中地名 · 查方位',ts.slice(0,searchLimit).map(t=>termRow(t,n,q)).join(''))+
     (ts.length>searchLimit?'<div class="inside">'+action('moreResults','chevron','显示更多地名','soft wide')+'</div>':''):'';
  const topTerms=firstTerms?terms.filter(t=>exactName(t,q)):[];
  const firstPlace=pSearch[items[0]?.index];
@@ -310,7 +310,11 @@ function results(){
  const routeMatches=rowGroup('剧情路线',rs.map(i=>matchedRoute(i,n,q)).join(''));
  if(priority)out+=routeMatches;
  if(n>=0)out+=cs.map(c=>clueBox(c,chosen)).join('');
- if(items.length>0)out+=rowGroup(n>=0?'有章节记录的地点':'地点',items.slice(0,searchLimit).map(p=>n>0?readingRow(p,n):spotRow(p)).join(''));
+ if(items.length>0)out+=rowGroup(n>=0?'有章节记录的地点':'地点',items.slice(0,searchLimit).map(p=>{
+   if(n>0)return readingRow(p,n);
+   const match=matchedForm(q,p.t,p.aliases,D.reading.aliases[p.index]);
+   return spotRow(p,match&&normalize(match)!==normalize(p.v)?match+' · '+subtitle(p)+' · '+p.basis:'');
+  }).join(''));
  if(items.length>searchLimit)out+='<div class="inside">'+action('moreResults','chevron','显示更多地点','soft wide')+'</div>';
  out+=renderTerms(leadWithTerm?terms.slice(topTerms.length):terms);
  if(mentions.length)out+=rowGroup('正文另有提及 · 含回忆与计划',mentions.map(p=>readingRow(p,n)).join(''));
@@ -568,7 +572,7 @@ function spotHTML(id,small=false){
   placeHeader(p,small)+
   (p.summit?summitNote(p):'<div class="subtitle">'+(caption&&caption!==p.t&&!subtitle(p).includes(caption)?'图中称「'+esc(caption)+'」 · ':'')+esc(subtitle(p))+'</div>')+
   '<div class="signal"><span class="tag '+(approx?'estimate':record?'fact':'')+'">'+esc(p.basis)+'</span><span class="tag">'+esc(p.group)+'</span></div>'+
-  valleyCard(id)+'<p>'+esc(p.info)+'</p><div class="chapters">'+icon('book')+' <span>'+chapter+'</span></div>'+
+  valleyCard(id)+encounterLink(id)+'<p>'+esc(p.info)+'</p><div class="chapters">'+icon('book')+' <span>'+chapter+'</span></div>'+
   '<div class="actions">'+(rcount?action('related','route','相关路线 · '+rcount):'')+
   (p.summit||[23,201,202,203,204].includes(id)?mountainLink:'')+
   (id===418?'<button class="soft smallAction" data-area="mississippi">看河口与海湾</button>':'')+

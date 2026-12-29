@@ -3,6 +3,28 @@ const readingForms=new Map(('衛卫 衞卫 顆颗 滿满 涇泾 餘余 馬马 �
 const normalize=t=>String(t||'').normalize('NFKD').toLowerCase().replace(/[\u3400-\u9fff]/g,c=>readingForms.get(c)||c).replace(/[\u0300-\u036f\s·()（）\-_、，.,/'"“”‘’「」『』《》【】\[\]<>]/g,'');
 const spans=txt=>(txt?.match(/\d+(?:[-–]\d+)?/g)||[]).map(s=>s.split(/[-–]/).map(Number));
 
+// A named person or a chapter can open a particular visit to the same port.
+function encounterFor(t,q,n){
+ const events=t?.encounters;
+ if(!events)return;
+ if(n>0)return events.find(e=>spans(e.chapters).some(([a,b=a])=>a<=n&&n<=b));
+ if(!q)return;
+ return events.find(e=>e.keys.split(' ').some(k=>normalize(k)===q));
+}
+
+// Keep the spelling that led to this row visible. A chapter number belongs
+// to the matched form only, not to every other alias of the same feature.
+function matchedForm(q,name,aliases,forms){
+ if(!q||q.length<2||normalize(name)===q)return '';
+ const alt=forms?.find(([word])=>normalize(word)===q);
+ if(alt){
+  const parts=alt[1].replaceAll('-', '–').split(',');
+  const ch=parts.slice(0,2).join('、');
+  return alt[0]+' · 第 '+ch+' 章'+(parts.length>2?'等':'');
+ }
+ return aliases?.split(/\s+/).find(word=>normalize(word)===q)||'';
+}
+
 // Match complete, known names only after ordinary lookup has failed.
 // Prefer a longer name over words inside it. A two-character name needs
 // word boundaries because it may also be part of a verb or a person's name.

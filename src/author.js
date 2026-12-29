@@ -172,6 +172,10 @@ function figureTheme(key){
  figure.compare=key;
  for(const el of drawer.querySelectorAll('[data-viewtheme]'))el.setAttribute('aria-pressed',String(el.dataset.viewtheme===key));
  if(figure.term){
+  if(figure.term.encounters){
+   drawer.querySelector('.encounterText').innerHTML=encounterText(figure);
+   return;
+  }
   figure.names=key==='names'?figure.term.labels:null;
   invalidate();return;
  }

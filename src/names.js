@@ -31,13 +31,17 @@ function nameHits(q,n){
 function exactName(t,q){
  return !!t&&(normalize(t.name)===q||t.aliases.split(/\s+/).some(s=>normalize(s)===q));
 }
-const termChip=(t,n)=>t?chip(n>0?readingName(t.id,n,t.name):t.name,'data-figure="'+t.id+'"'):'';
-function termRow(t,n){
- return row('data-figure="'+t.id+'"','book',n>0?readingName(t.id,n,t.name):t.name,[t.type,t.region,t.unlocated?'仅有文字':t.tabs?'切换标注':'查方位'].filter(Boolean).join(' · '),'gold','termRow');
+const termChip=(t,n)=>t?chip(n>0?readingName(t.id,n,t.name):t.name,figureLink(t,encounterFor(t,'',n)?.key)):'';
+function termRow(t,n,q=''){
+ const match=n<0?matchedForm(q,t.name,t.aliases,D.reading.aliases[t.id]):'';
+ const event=encounterFor(t,q,n);
+ const hint=t.encounters?event?.title||'三次交接':t.unlocated?'仅有文字':t.tabs?'切换标注':q?'':'查方位';
+ return row(figureLink(t,event?.key),'book',n>0?readingName(t.id,n,t.name):t.name,[match,t.type,t.region,hint].filter(Boolean).join(' · '),'gold','termRow');
 }
 function termGuide(id){
  const t=gazetteer.get(id);if(!t)return;
  const f={id,title:t.name,term:t,points:t.anchors.filter(visibleSite)};
+ if(t.encounters)f.compareViews=t.encounters.map(e=>[e.key,e.title]);
  if(t.labels)f.compareViews=[['base',t.tabs[0]],['names',t.tabs[1]]];
  return f;
 }
@@ -64,13 +68,29 @@ function termPlaces(t){
  return '<div class="wrap figPlaces">'+spotChips(t.anchors)+
   D.landmarks.filter(l=>l.story===t.name).map(l=>chip((l.waterway==='lake'?'看湖面 · ':'看河道 · ')+l.name,'data-landmark="'+l.id+'"')).join('')+'</div>';
 }
+function encounterText(f){
+ const e=f.term.encounters.find(e=>e.key===f.compare);
+ return '<p>'+esc(e.text)+'</p><div class="chapters">'+icon('book')+' <span>第 '+chapterLinks(e.refs).replaceAll('、',' ')+' 章</span></div>'+
+  '<div class="wrap figPlaces">'+spotChips([...f.points,e.other])+'</div>';
+}
+function encounterLink(i){
+ const t=D.gazetteer.find(t=>t.encounters&&t.anchors.includes(i));
+ return t?'<div class="horseLink">'+chip('金符换工匠 · 三次交接',figureLink(t))+'</div>':'';
+}
 function termArticle(f){
  const t=f.term;
- return '<div class="guideHeader">'+head(t.name,t.region+' · '+t.type,bookmarkButton(t.id))+
+ const header='<div class="guideHeader">'+head(t.name,t.region+' · '+t.type,bookmarkButton(t.id))+
    '<div class="figDetail"><div class="figNav"><button data-open="terms">'+icon('book')+'地名索引</button>'+
    (f.points.length?'<button data-fitfig="1">'+icon('target')+'看参照地</button>':'')+
    '<button data-do="copyLink">'+icon('copy')+'分享</button></div>'+figureTabs(f)+'</div></div>'+
-   '<article class="fieldDetail figDetail lexicon"><input id="manualLink" aria-label="复制地名链接" readonly hidden>'+
+   '<article class="fieldDetail figDetail lexicon"><input id="manualLink" aria-label="复制地名链接" readonly hidden>';
+ if(t.encounters){
+  const route=routes[t.route-1];
+  return header+'<div class="encounterText" aria-live="polite">'+encounterText(f)+'</div>'+
+   '<div class="wrap fieldActions">'+chip(route.title.split(' · ')[0]+' · 第 '+t.stop+' 站','data-visit="'+(t.route-1)+','+(t.stop-1)+'"')+'</div>'+
+   restoreTrip()+'<aside class="basisNote">'+esc(P[t.anchors[0]].geo)+'</aside></article>';
+ }
+ return header+
    '<p>'+esc(t.note)+'</p>'+
    (t.chapters?'<div class="chapters">'+icon('book')+' <span>第 '+chapterLinks(t.chapters)+' 章</span></div>':'')+
    (t.related?'<section class="guideRelated"><h3>对照阅读</h3><div class="wrap figPlaces">'+t.related.map(id=>termChip(gazetteer.get(id))).join('')+'</div></section>':'')+

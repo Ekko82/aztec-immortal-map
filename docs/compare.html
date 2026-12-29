@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="拖动分界线，查看互动地图 1.4.2 和 1.5.0 的江淮、云梯关、长江口及两湖同视野对比。">
-<title>沿江到海 · 《阿兹特克的永生者》地图新旧对照</title>
+<meta name="description" content="在相同视野下比较九组地图。看黑龙江下游、太行山、富士山和北美的山势，也能沿黄淮和长江找到入海口。">
+<title>山川与河口 · 《阿兹特克的永生者》地图新旧对照</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#113943;--accent:#016a6e;--stroke:#d5e2df}
@@ -61,7 +61,7 @@ nav button,.choice button{min-height:43px}
  body{font-size:15px}
  header span,header a{font-size:12px}
  h1{margin-top:14px}h2{font-size:18px;line-height:1.45}
- nav{display:grid;grid-template-columns:1.1fr .88fr .88fr 1.3fr;gap:4px}
+ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
  nav button{font-size:13px;padding:5px 2px}
  .choice{gap:5px}.choice button{font-size:13px;padding:6px 10px}
  .tools{gap:6px}.tools .link{font-size:13px;display:flex;align-items:center;min-height:38px}
@@ -81,7 +81,7 @@ nav button,.choice button{min-height:43px}
  header span,header a{font-size:12px}
  h1{font-size:19px;display:inline-block;margin:4px 8px 3px 0}
  p.intro{display:inline;font-size:12px}
- nav{display:flex;gap:5px;margin-top:0}
+ nav{display:flex;gap:5px;margin-top:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:3px 0}nav button{white-space:nowrap}
  nav button{min-height:38px;font-size:13px;padding:6px 13px}
  figure{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(222px,1fr);margin-top:6px;align-items:start}
  figcaption{padding:7px 10px 9px}
@@ -94,16 +94,16 @@ nav button,.choice button{min-height:43px}
 </head>
 <body>
 <main>
-<header><span>《阿兹特克的永生者》互动地图</span><a href="../?v=1.5.0">打开地图 ↗</a></header>
-<h1>沿江到海，哪里变了？</h1>
-<p class="intro">拖动白线对照新旧地图，也可双指放大。</p>
+<header><span>《阿兹特克的永生者》互动地图</span><a href="../?v=1.5.3">打开地图 ↗</a></header>
+<h1>山川与河口，哪里变了？</h1>
+<p class="intro">选择一处，拖动白线比较同一视野。左边是旧图，右边是新图。</p>
 <nav aria-label="选择对比区域"></nav>
 <noscript><p>请启用 JavaScript 来拖动对照图，或从上方打开地图。</p></noscript>
 <figure id="viewer">
  <div class="frame" aria-busy="true">
   <div id="pair" hidden>
    <div id="pictures"></div>
-   <span class="badge left">旧版 1.4.2</span><span class="badge right">新版 1.5.0</span>
+   <span class="badge left">v1.5.2</span><span class="badge right">v1.5.3</span>
    <div class="mark" aria-hidden="true"><b>↔</b></div>
    <input aria-label="旧版画面占比" type="range" value="42" min="0" max="100" step="1">
   </div>
@@ -114,28 +114,33 @@ nav button,.choice button{min-height:43px}
  <div aria-live="polite"><h2 id="headline"></h2><p id="body"></p></div>
  </figcaption>
 </figure>
-<div class="stats"><span><strong>667</strong>地点与区域</span><span><strong>943</strong>方位词条</span><span><strong>29</strong>剧情路线</span><span><strong>306</strong>行程站次</span></div>
+<div class="stats"><span><strong>674</strong>地点与区域</span><span><strong>1,040</strong>方位词条</span><span><strong>29</strong>剧情路线</span><span><strong>306</strong>行程站次</span></div>
 <section>
 <h2>祖瓦罗在哪里谈买马？</h2>
-<p>旧版把满泾卫误列为神桦太港的别名，也没收录福余卫。三个场景串起来读，可以分清印信、提议和实际接洽的地点。</p>
+<p>早期地图把满泾卫误列为神桦太港的别名，也没有标出福余卫。三个场景串起来读，可以分清印信、提议和实际接洽的地点。</p>
 <div class="cards">
-<article><a href="../?v=1.5.0#figure=chapter-1461">第 1461 章 · 满泾卫</a><p>船队听人说起铜印。图钉借阿姆贡河口一带指示卫所方位。持印的村寨在何处仍待考。</p></article>
-<article><a href="../?v=1.5.0#figure=chapter-1475">第 1475 章 · 福余卫</a><p>哈儿蛮卫的阿力提议去哈尔滨浅滩寻找牧群。祖瓦罗随后选择了西线。</p></article>
-<article><a href="../?v=1.5.0#figure=chapter-1558">第 1558 章 · 黑河</a><p>黑河边接洽的是敖拉哈拉河边部。此前讨论过的福余卫牧群和这里要分开看。</p></article>
+<article><a href="../?v=1.5.3#figure=chapter-1461">第 1461 章 · 满泾卫</a><p>船队听人说起铜印。图钉借阿姆贡河口一带指示卫所方位。持印的村寨在何处仍待考。</p></article>
+<article><a href="../?v=1.5.3#figure=chapter-1475">第 1475 章 · 福余卫</a><p>哈儿蛮卫的阿力提议去哈尔滨浅滩寻找牧群。祖瓦罗随后选择了西线。</p></article>
+<article><a href="../?v=1.5.3#figure=chapter-1558">第 1558 章 · 黑河</a><p>黑河边接洽的是敖拉哈拉河边部。此前讨论过的福余卫牧群和这里要分开看。</p></article>
 </div>
 </section>
 <aside>
-<p>读本含 1,761 篇带号文档，合并重号后有 1,756 个章号。第 1707–1760 章有混入内容，之后仅核公开标题到第 1798 章。章名和提及不能证明人物到过每个地方。</p>
-<p>29 条路线全部逐站测试。浏览器模拟涵盖桌面及触控尺寸，未用实体 iPhone。整份离线版 99.65 MB，手机模拟默认视野合计约 2.92 MB。资料精度按区域变化，核心区域最细约 54 米。部分古代河道与湖岸为示意。</p>
+<p>读本含 1,761 篇带号文档，合并重号后有 1,756 个章号。第 1707–1760 章有混入内容，之后仅核公开标题到第 1800 章。章名和提及不能证明人物到过每个地方。</p>
+<p>对照图截自对应版本的地图。每一对都使用相同的中心、缩放和窗口大小。下文所说的间距指当地地形网格的南北间距。古代河道与湖岸部分为推定。</p>
 </aside>
-<footer><a href="https://github.com/Ekko82/aztec-immortal-map/releases/tag/v1.5.0">更新与下载</a>　<a href="https://github.com/Ekko82/aztec-immortal-map/blob/v1.5.0/docs/development.md">测试记录</a>　<a href="https://github.com/Ekko82/aztec-immortal-map/blob/v1.5.0/SOURCES.md">来源与许可</a><br>地形与水面资料包括 Copernicus DEM、NOAA ETOPO、GSHHG、SWORD、ESA WorldCover 和 JRC Global Surface Water。Source: EC JRC/Google.</footer>
+<footer><a href="https://github.com/Ekko82/aztec-immortal-map/releases/latest">更新与下载</a>　<a href="https://github.com/Ekko82/aztec-immortal-map/blob/main/docs/development.md">测试记录</a>　<a href="https://github.com/Ekko82/aztec-immortal-map/blob/main/SOURCES.md">来源与许可</a><br>地形与水面资料包括 Copernicus DEM、NOAA ETOPO、GSHHG、SWORD、ESA WorldCover 和 JRC Global Surface Water。Source: EC JRC/Google.</footer>
 </main>
 <script>
 const rows=[
- {"name":"江淮全景","title":"扬州以东，长江曾经少了一截","view":"119.72,32.96,6.6","note":"看扬州下面的蓝线。旧版在入海水面前约 49 公里处停了。新版把长江接入宽阔的江面，也接好了瓜洲通往扬州的运河示意线。再向北看，黄河与淮河在清口会合后共用一段入海水道。","old":"compare/jianghuai-142.jpg","new":"jianghuai.jpg"},
- {"name":"云梯关","title":"为什么古河口在今天的海岸以内？","view":"119.75,34.12,9.39","note":"清口以东的黄淮下游在弘治年间借淮入海。浅蓝色表示后来逐渐淤积的滩海，细线标今天的岸。新版加强了古河口到外海之间的水色。没有把古河道直线延伸到今天的海岸，也没有把示意范围当作精确古岸。","old":"compare/yuntiguan-142.jpg","new":"compare/yuntiguan-150.jpg"},
- {"name":"长江口","title":"崇明岛南北两侧都能通海","view":"121.36,31.62,8.8","note":"左上方的长江接入河口，两股宽阔水面分绕岛的南北两侧。现代的岛岸用来辨认方位。明代河口沙洲的位置和形状仍有不确定性。","old":"compare/estuary-142.jpg","new":"compare/estuary-150.jpg"},
- {"name":"洞庭与鄱阳","title":"从两湖向北找到长江","view":"114.814,29.48,7.59","note":"旧图只有线，容易把穿湖的线看作小河。两湖补画后，可以辨认城陵矶、湖口一带怎样接入长江。湖色随 1984–2024 年水面出现频率变化。深蓝处更常有水，不代表测得的水深。","old":"compare/lakes-142.jpg","new":"lakes.jpg"}
+ {"key":"amur","name":"黑龙江下游","title":"从牛满河望向恨古河","note":"左下的牛满河上游与中间的恨古河谷之间，旧图的山脊在一条直线处突然变模糊。新图沿山脊补齐了中景地形。用相同的缩放看，中心处的地形间距从约 2.17 公里变为约 434 米。","view":"135.4,52.37,7.52","old":"compare/amur-152.jpg","new":"compare/amur-153.jpg","relief":true},
+ {"key":"taihang","name":"太行山","title":"黄河以北，平原在哪里结束？","note":"看郑州西北方。旧图中心只剩约 35 公里的概览网格。换用当地实际高程后，约 434 米的网格能分出太行山南端和向东伸入平原的河谷。","view":"112.73,35.75,8.03","old":"compare/taihang-152.jpg","new":"compare/taihang-153.jpg","relief":true},
+ {"key":"fjords","name":"加拿大峡湾","title":"越过北纬 52 度的海岸山脉","note":"从神贝鱼港以北的海岸沿峡湾往内陆看。旧图中心约 2.17 公里，新图约 217 米。两岸的山脊和谷地现在能连起来看。","view":"-127.54,52.138,9.99","old":"compare/fjords-152.jpg","new":"compare/fjords-153.jpg","relief":true},
+ {"key":"fuji","name":"富士山","title":"从富士山向北看本州山地","note":"沿富士山北侧的河谷向上游看。旧图在山地中间换成概览图，中心间距约 4.34 公里。新图向北延伸了约 217 米的地形网格。","view":"138.31,36.022,9.17","old":"compare/fuji-152.jpg","new":"compare/fuji-153.jpg","relief":true},
+ {"key":"nevada","name":"内华达山脉","title":"山脊西边也有峡谷","note":"这里是北美内华达山脉。旧图西侧只有约 2.17 公里的概览。新图这一视野中心显示约 217 米的网格，继续放大局部可到约 109 米。山脉外围仍有较粗的概览。","view":"-118.55,36.58,9.57","old":"compare/nevada-152.jpg","new":"compare/nevada-153.jpg","relief":true},
+ {"name":"江淮全景","title":"扬州以东，长江曾经少了一截","view":"119.72,32.96,6.6","note":"看扬州下面的蓝线。旧版在入海水面前约 49 公里处停了。新版把长江接入宽阔的江面，也接好了瓜洲通往扬州的运河示意线。再向北看，黄河与淮河在清口会合后共用一段入海水道。","old":"compare/jianghuai-142.jpg","new":"jianghuai.jpg","key":"jianghuai"},
+ {"name":"云梯关","title":"为什么古河口在今天的海岸以内？","view":"119.75,34.12,9.39","note":"清口以东的黄淮下游在弘治年间借淮入海。浅蓝色表示后来逐渐淤积的滩海，细线标今天的岸。新版加强了古河口到外海之间的水色。没有把古河道直线延伸到今天的海岸，也没有把示意范围当作精确古岸。","old":"compare/yuntiguan-142.jpg","new":"compare/yuntiguan-150.jpg","key":"yunti"},
+ {"name":"长江口","title":"崇明岛南北两侧都能通海","view":"121.36,31.62,8.8","note":"左上方的长江接入河口，两股宽阔水面分绕岛的南北两侧。现代的岛岸用来辨认方位。明代河口沙洲的位置和形状仍有不确定性。","old":"compare/estuary-142.jpg","new":"compare/estuary-150.jpg","key":"estuary"},
+ {"name":"洞庭与鄱阳","title":"从两湖向北找到长江","view":"114.814,29.48,7.59","note":"旧图只有线，容易把穿湖的线看作小河。两湖补画后，可以辨认城陵矶、湖口一带怎样接入长江。湖色随 1984–2024 年水面出现频率变化。深蓝处更常有水，不代表测得的水深。","old":"compare/lakes-142.jpg","new":"lakes.jpg","key":"lakes"}
 ];
 const qs=s=>document.querySelector(s);
 const slider=qs('input'),frame=qs('.frame'),pair=qs('#pair'),pictures=qs('#pictures');
@@ -186,11 +191,16 @@ async function show(i){
  for(const b of choices)b.disabled=true;
  qs('#headline').textContent=r.title;
  qs('#body').textContent=r.note;
- qs('.link').href='../?v=1.5.0#view='+r.view+'&era=1495';
+ const [from,to]=r.relief?['v1.5.2','v1.5.3']:['v1.4.2','v1.5.0'];
+ qs('.left').textContent=from;
+ qs('.right').textContent=to;
+ qs('.link').href='../?v=1.5.3#view='+r.view+(r.relief?'':'&era=1495');
+ const nav=qs('nav'),active=buttons[i];
+ if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft+=active.getBoundingClientRect().left-nav.getBoundingClientRect().left+(active.offsetWidth-nav.clientWidth)/2;
  try{
   const [older,newer]=await Promise.all([
-   picture(r.old,'before','旧版 1.4.2 · '+r.name),
-   picture(r.new,'after','新版 1.5.0 · '+r.name)
+   picture(r.old,'before',from+' · '+r.name),
+   picture(r.new,'after',to+' · '+r.name)
   ]);
   // A slower response from an earlier selection must never change this view.
   if(ticket!==request)return;
@@ -211,7 +221,7 @@ const buttons=rows.map((r,i)=>{
  const b=document.createElement('button');
  b.textContent=r.name;
  b.setAttribute('aria-controls','viewer');
- b.onclick=()=>show(i);
+ b.onclick=()=>{if(location.hash==='#'+r.key)show(i);else location.hash=r.key};
  qs('nav').append(b);
  return b;
 });
@@ -219,7 +229,12 @@ retry.onclick=()=>show(current);
 slider.oninput=()=>slide(slider.value);
 for(const b of choices)b.onclick=()=>slide(b.dataset.pos);
 window.addEventListener('resize',()=>slide(slider.value));
-show(0);
+function openPair(){
+ const i=rows.findIndex(r=>r.key===location.hash.slice(1));
+ show(i<0?0:i);
+}
+window.addEventListener('hashchange',openPair);
+openPair();
 </script>
 </body>
 </html>

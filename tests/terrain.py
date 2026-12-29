@@ -3,19 +3,19 @@ from collections import Counter
 import math
 from pathlib import Path
 import sys
-import zlib
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 from build import DATA, MOBILE, INDEX, assets, jread
+from mesh_stream import unpack
 
 
-def profile(body,row):
+def profile(body,row,legacy=False):
     n=row[3]
     stride=n+1
     last=stride**2-1
-    raw=zlib.decompress(body[4:],-15)
-    assert len(raw)==int.from_bytes(body[:4],'little') and 1<<raw[0]==n and raw[1]==row[4]
+    raw=unpack(body)
+    assert 1<<raw[0]==n and raw[1]==row[4]
     cursor=3
     height=[None]*(last+1)
     trees=bytearray(last+1)
@@ -63,7 +63,27 @@ def profile(body,row):
     assert state.count(2)==row[6]
     assert biome==len(raw)
     assert cursor+(row[6] if raw[2]&2 else 0)==len(raw)
-    return [[(height[i]*row[4],trees[i],land[i]) for i in indices] for indices in (
+    def side(indices):
+        samples=[None if height[i] is None else (height[i]*row[4],trees[i],land[i]) for i in indices]
+        if None not in samples:
+            return samples
+        # Some original 128-cell sheets contain long, unsplit boundary
+        # segments. The reader evaluates these as straight lines. Keep
+        # all encoded knots exact, including both ends of every segment.
+        assert legacy and samples[0] is not None and samples[-1] is not None
+        start=0
+        for end,q in enumerate(samples):
+            if end<=start or q is None:
+                continue
+            p=samples[start]
+            for i in range(start+1,end):
+                w=(i-start)/(end-start)
+                samples[i]=(round(p[0]+w*(q[0]-p[0])),round(p[1]+w*(q[1]-p[1])),
+                            p[2] if w<=.5 else q[2])
+            start=end
+        return samples
+
+    return [side(indices) for indices in (
         range(0,last+1,stride),range(n,last+1,stride),range(n+1),range(last-n,last+1))]
 
 
@@ -75,6 +95,9 @@ def test():
     counts=Counter()
     for key,(x,y,s,res,area) in extra.items():
         r=rows[key]
+        ident='_'.join(f'{v:g}' for v in key)
+        if ident in spec.get('transitionDiv',{}):
+            assert r[3]==spec['transitionDiv'][ident]
         assert r[3]/s<=3600/(res/30) and (s!=.125 or res==30)
         counts[round(111195*s/r[3])]+=1
         for dx,dy in [(s,0),(-s,0),(0,s),(0,-s)]:
@@ -83,7 +106,7 @@ def test():
                 pairs.add(tuple(sorted((key,other))))
     nearby=set(extra)|{k for pair in pairs for k in pair}
     names={'mesh_'+'_'.join(f'{x:g}' for x in k):k for k in nearby}
-    edges={names[name]:profile(b,rows[names[name]]) for name,b in
+    edges={names[name]:profile(b,rows[names[name]],legacy=names[name] not in extra) for name,b in
            assets({g:r for g,r in jread(INDEX).items() if g.startswith('mesh-')}) if name in names}
     assert edges.keys()==nearby
     mismatch=[];knots=0

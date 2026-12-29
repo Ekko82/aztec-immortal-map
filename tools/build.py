@@ -286,7 +286,7 @@ def reader_sections(data):
     """Front-load the searchable fields without adding a second catalogue."""
     groups = {
         'P': ('t', 'v', 'n', 'aliases', 'basis', 'group'),
-        'gazetteer': ('name', 'region', 'chapters', 'aliases', 'type', 'id', 'unlocated'),
+        'gazetteer': ('name', 'region', 'chapters', 'aliases', 'type', 'id', 'unlocated', 'encounters'),
         'landmarks': ('name', 'en', 'aliases', 'group', 'id', 'type'),
     }
     names,notes,rest = {},{},dict(data)
@@ -303,6 +303,7 @@ def reader_sections(data):
     names['mentions'] = rest.pop('mentions')
     notes['clues'] = rest.pop('clues')
     rest['reading'] = dict(rest['reading'])
+    names['forms'] = rest['reading'].pop('aliases')
     for key in ('scenes', 'partFocus'):
         notes[key] = rest['reading'].pop(key)
     # Keep each repeated chapter's own heading, in reading order.

@@ -57,7 +57,7 @@ python tests/roads.py
 
 运行 `python tests/terrain.py` 可直接检查图包。它核对新增/重制分块的采样密度与源产品，并从压缩块解出共边，逐点比较高度、林木覆盖与地表类别。
 
-复现此次高程加工需要 NumPy、SciPy 与 Rasterio。原始 DEM 按 [清单](../data/terrain-detail.json) 中的 `inputs` 与 `coarseHalos` 准备。使用 [Copernicus DEM](https://registry.opendata.aws/copernicus-dem/) 的未重投影 GeoTIFF，以西南角和产品编号命名，例如 `N19W102-30.tif`。126°W 附近的 217 米层沿用 GLO-90 边缘数据，更近的层级采用 GLO-30。
+复现此次高程加工需要 NumPy、SciPy 与 Rasterio。原始 DEM 按 [清单](../data/terrain-detail.json) 中的 `inputs`、`midInputs` 与 `coarseHalos` 准备。补充输入 `midInputs` 只用于跨度一度的网格。`transitionDiv` 指定外围网格分格数，`legacyRims` 保留与已发布网格共用的边界采样。使用 [Copernicus DEM](https://registry.opendata.aws/copernicus-dem/) 的未重投影 GeoTIFF，以西南角和产品编号命名，例如 `N19W102-30.tif`。126°W 附近的 217 米层沿用 GLO-90 边缘数据，更近的层级采用 GLO-30。
 
 将 [WorldCover 2021 v200](https://esa-worldcover.org/en/data-access) Map 层以 3° 网格西南角命名后放入 `work/cover`，如 `N60W147.tif`。使用范围由 `Sources.cover` 指定。若部分 DEM 放在第二个目录，可用 `--extra work/extra-dem` 补充。另准备 [GLCNMO 2013](https://github.com/globalmaps/gm_lc_v3) 西北、东北两个半球的原网格，分别作为 `--west` 和 `--east`。更换 WorldCover 版本时请选用空缓存目录。
 
@@ -66,7 +66,7 @@ python tools/build.py --unpack-to work/tiles
 python tools/terrain_detail.py --dem work/dem --cover work/cover --west work/nw.tif --east work/ne.tif --cache work/cover-cache --output work/tiles/mesh
 ```
 
-工具只生成清单中的 749 块。它在输出目录写入局部 `index.json`，不要用它覆盖全图索引。更换地形输入后，在工作副本中按西南角经度、纬度和跨度三个字段替换相应记录。下列命令在项目根目录执行。
+工具只生成清单中的 2,987 块。它在输出目录写入局部 `index.json`，不要用它覆盖全图索引。更换地形输入后，在工作副本中按西南角经度、纬度和跨度三个字段替换相应记录。下列命令在项目根目录执行。
 
 ```python
 import json
@@ -81,7 +81,21 @@ rows = [edits.get(tuple(r[:3]), r) for r in rows]
 index.write_text(json.dumps(rows, separators=(",", ":")) + "\n", encoding="utf8")
 ```
 
-随后运行 `python tools/build.py --pack-from work/tiles` 和 `python tests/terrain.py`。只想核对已发布输入的重建结果时，直接比较二进制分块即可。
+随后运行 `python tools/build.py --pack-from work/tiles` 和 `python tests/terrain.py`。重新生成的网格默认使用原始 DEFLATE 编码。核对重建结果时，先用 [`mesh_stream.unpack`](../tools/mesh_stream.py) 解开两边的分块，再比较顶点字节。
+
+### 压缩近景地形
+
+常规构建直接使用仓库中的图包。只有更新高程后、希望将更小的地形包写回项目时，才需要 NumPy 和 Numba。先在项目根目录运行以下命令。
+
+```sh
+python tools/repack_surfaces.py work/compact
+```
+
+它在 `work/compact/data/` 写出两份完整索引和有变化的图包。不变的文件仍在原目录。将这个目录的内容合并到工作副本的 `data/`，保留其他图包。核对新旧索引和测试结果后再清理无引用的旧包。已压缩的图包可以直接重复使用。
+
+- **编码**　首四字节为小端长度，最高位标记新编码。普通分块沿用原始 DEFLATE。新分块接着保存原网格的三个头字节、三个字节的地类尾段长度，再以区间编码分别记录三角形分裂、植被、高程预测差和地类。只重编跨度不超过一度、节约至少 100 字节且超过 6% 的非首屏地形。网格密度、量化步长、每个顶点和共享边都保留。
+- **渲染**　[`src/mesh.js`](../src/mesh.js) 最多启动两个内嵌 Worker。它们生成山体阴影所需的像素，空闲后退出。浏览器不允许创建 Worker 时沿用页面内解码。小屏首屏概览直接在页面处理。只有更细图层在含缓冲区的整个视野里都不透明时才跳过未请求的中间层，保留概览，遇到加载失败恢复请求。
+- **概览**　`python tools/amur_relief.py work/etopo60.tif work/ne.tif work/regional --regional` 复现华北、本州与黑龙江下游的 136 块概览。输出 `patch.json` 及 `data/packs/`。用清单中的西南角和跨度识别对应记录。
 
 ## 补充区域地形和南极概览
 
@@ -281,6 +295,7 @@ python tests/territories.py
 python tests/water.py
 python tests/elevation.py
 python tests/terrain.py
+python tests/surfaces.py
 python tests/landmarks.py
 python tests/downstream.py
 python tests/bookmarks.py
@@ -311,6 +326,16 @@ python tests/seasonal.py
 ```
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，按上文先解包、再用 `--pack-from` 重新分组，最后运行 `python tests/web.py`。
+
+### v1.5.3 的验收记录
+
+- **地形**　从 223 份高程图幅复建 288 个新增或重做的 Copernicus 网格，逐块比较编码前的 DEFLATE 数据，结果一致。另用 ETOPO 生成 136 块概览。逐一解码 8,002 个陆地分块中的 4,388 个重编码块，130,626,413 个还原字节完全一致，图包减少 11,795,905 字节。[精度和接边结果](accuracy.md#地形与水深)
+- **地名**　674 个地点与区域、1,040 条方位词条、172 张地理卡在加载阶段都能搜到。主图检查 4,751 组名称与别名。1,723 个章号有 15,838 组地名提及，预读界面连同卡片所列章节共 16,590 组关联。两种统计采用不同范围。没有用全局匹配把古巴的释名「富饶的沃土」扩展到第 1232 章。
+- **章节与行程**　网页及断网单文件各检查 1,800 个章号。1,796 个有索引，1,789 个能打开章节地图，821 组章号与站次匹配。38 章共 91 幅分场图，在四种视口测试了地点、返回、分享、旋转和接续。桌面与触控各走完 29 条路线、306 个站次，核对同视野地名。另测 41 组旧链接与 10 份旧版进度。
+- **金符交易**　`data/gazetteer.json` 的 `encounters` 给出每场的检索词、章号、说明和对照地点。查同一河口的三次交接时保持镜头，分享链接保留当前场景。连同其他航路，按地物实际类型调整了 103 处分类。手机上的比例尺遇到地名会水平让开。
+- **地理与操作**　674 个标记通过历史水陆、现代水陆与概览检查。保留有说明的水域、海岛和沿岸参照点。测试黄淮 20 个接点、长江口、尤卡坦洼地、北航线、等高线、古今水面、14 张道路卡、测距、全屏，以及 4,096 和 6,144 像素宽的 PNG 下载与解码。九组[地图对照](https://ekko82.github.io/aztec-immortal-map/docs/compare.html#fjords)分别检查点选、键盘、历史记录和四种视口布局。
+- **加载**　离线 HTML 为 93,847,926 字节，入口 HTML 为 1,995,551 字节。390 × 844 的 WebKit 默认视野约 2.99 MB，桌面 1440 × 876 约 7.18 MB，均按响应正文累计。下载带进度的单文件与本地构建逐一比对 13,281 个内嵌数据块。桌面禁用 Worker、模拟 Worker 创建失败、正常并行三种条件下，六组底图画布逐像素一致。测试结束无空闲 Worker。
+- **性能**　无头 Edge 159 的 1376 × 828 离线窗口，拖动和滚轮缩放的帧间隔第 95 百分位分别为 4.3 和 8.4 毫秒。四段测试结束时脚本堆约 19–25 MiB，渲染进程驻留内存约 437–519 MiB。进程占用包括浏览器开销。WebKit 的移动视口模拟测过触控，未在实体 iPhone 上测帧率或内存。
 
 ### v1.5.2 的验收记录
 

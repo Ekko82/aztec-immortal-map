@@ -13,7 +13,7 @@ import json
 import math
 from pathlib import Path
 import sys
-import zlib
+from mesh_stream import unpack
 
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filter1d, map_coordinates
@@ -68,7 +68,7 @@ class Atlas:
     def heights(self, x, y, span):
         # Same midpoint predictor and missing-node interpolation as src/mesh.js.
         payload = self.packet(f'mesh_{x:g}_{y:g}_{span:g}')
-        raw = zlib.decompress(payload[4:], -15)
+        raw = unpack(payload)
         rank, dz, flags = raw[:3]
         stride = (1 << rank) + 1
         last = stride**2 - 1

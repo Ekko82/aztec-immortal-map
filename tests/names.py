@@ -34,6 +34,16 @@ def verify():
         assert all(isinstance(i,int) and 0<=i<len(P) for i in t['anchors'])
         assert len(t['anchors'])==len(set(t['anchors']))
         assert t['name'] and t['note'] and t['region'] and t['type'] and list(numbers(t['chapters'])), t
+        if 'encounters' in t:
+            visits=t['encounters']
+            assert visits[0]['key']=='base' and len({x['key'] for x in visits})==len(visits)
+            r=R[t['route']-1];j=t['stop']-1
+            assert t['anchors']==[r['pts'][j]]
+            assert list(numbers(t['chapters']))==[n for x in visits for n in numbers(x['chapters'])]
+            assert set(numbers(t['chapters']))<=set(numbers(r['episodes'][j][0]))
+            for e in visits:
+                assert 0<=e['other']<len(P) and e['text'] and list(numbers(e['refs']))
+                assert set(e['keys'].split())<=set(t['aliases'].split())
     def lookup(k):
         if k in lex:return lex[k]
         assert str(int(k))==str(k) and 0<=int(k)<len(P)
@@ -119,7 +129,8 @@ def search_all(p):
 
 def read_all(p):
     # Open all articles and verify their anchors without making an external request.
-    rows=[[k,t['name'],t['anchors']]for k,t in lex.items()]
+    rows=[[k,t['name'],t['anchors']+([t['encounters'][0]['other']] if 'encounters' in t else [])]
+          for k,t in lex.items()]
     for at in range(0,len(rows),24):
         wrong=p.evaluate("""rows=>{
           const input=document.querySelector('#search'), drawer=document.querySelector('#drawer'),bad=[];
@@ -174,6 +185,49 @@ def browser():
 
 
 def check_interactions(p,ready,jump,tap,enter,progress,copy_link):
+    for q,attr,name,number in (
+            ('死亡大陆','data-figure="term-563dc9f990"','冰雪半岛','1249'),
+            ('寒沼大部落','data-spot="215"','北余寒沼部','1295'),
+            ('北岛诸部','data-figure="term-789de5c977"','北岛阿伊努','1252')):
+        p.locator('#search').fill(q)
+        label=p.locator(f'#drawer .item[{attr}]').first.inner_text()
+        assert all(w in label for w in (q,name,number)),label
+    # The same river mouth was used on three occasions. Search and share
+    # each separately, without replacing an unrelated active trip.
+    market=by_name['尻别川口的金符交易']
+    for query,part,phrase in [('交易金符和工匠','base','松下铁助'),('金符','base','羊蹄山'),
+                              ('工匠','base','四块金符'),('蛎崎光广','base','义广'),('獨臂鐵匠','smith','铁田宗义'),
+                              ('铁田宗义','smith','二十斤黄金'),('81 名工匠','party','1489')]:
+        s=enter(p,query)
+        assert s['states']['figure']==market and s['states']['compare']==part,(query,s['states'])
+        assert phrase in p.locator('.encounterText').inner_text()
+    here=s['view']
+    for part,number in [('base',1315),('smith',1421),('party',1489)]:
+        s=tap(p,'[data-viewtheme="'+part+'"]')
+        assert s['view']==here and s['states']['compare']==part
+        assert p.locator('.encounterText [data-spot]').evaluate_all(
+            'rows=>rows.map(el=>+el.dataset.spot)')==[228,{'base':665,'smith':227,'party':235}[part]]
+        assert p.locator('.encounterText [data-chapter="%d"]'%number).count()==1
+    tap(p,'.guideHeader [data-do=copyLink]')
+    u=p.locator('#manualLink:visible').input_value()
+    assert 'figure='+market in u and 'compare=party' in u,u
+    s=tap(p,'#drawer [data-visit="4,8"]')
+    assert progress(s)==(4,8,228)
+    if s['width']==390:
+        bar=p.locator('#foot').bounding_box()
+        x,y=bar['x'],bar['y']
+        for _,name,_,_,(l,t,r,b),_ in s['labels']:
+            assert min(x+bar['width'],r)<=max(x,l) or min(y+bar['height'],b)<=max(y,t),name
+    s=jump(p,'#route=29&stop=7&figure='+market+'&compare=smith')
+    assert s['states']['compare']=='smith' and progress(s)[:2]==(28,6)
+    assert progress(tap(p,'#drawer [data-do=resume]'))==(28,6,147)
+    for n,part in [(1315,'base'),(1421,'smith'),(1489,'party')]:
+        jump(p,'#figure=chapter-'+str(n))
+        s=tap(p,'#drawer [data-figure="'+market+'"]')
+        assert s['states']['compare']==part,(n,s['states'])
+    jump(p,'#figure=chapter-1487')
+    assert p.locator('.chapterPoints [data-spot="313"]').count()==1
+    assert not p.locator('#drawer [data-spot="228"]').count()
     for query in ('尤卡坦','奴儿干','埃卡布','里斯本'):
         p.locator('#search').fill(query)
         tabs=p.locator('.findBar button')

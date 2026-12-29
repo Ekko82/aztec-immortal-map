@@ -215,7 +215,7 @@ async function decodeAsset({key,url},signal){
   if(key.startsWith('survey_'))return decodeLake(key,block);
   if(key.startsWith('ocean_'))return unpackMesh(oceanBlocks.get(key),0,false,block);
   if(key.startsWith('basin_'))return unpackMesh(basinBlocks.get(key),0,false,block);
-  if(key.startsWith('mesh_'))return unpackMesh(blocks.get(key.slice(5)),0,false,block);
+  if(key.startsWith('mesh_'))return makeSurface(blocks.get(key.slice(5)),block);
   if(key.startsWith('cut'))return unpackMesh(blocks.get(key.slice(7)),Number(key.slice(3,6)),false,block);
   return decodePaths(expand(key,block),key.split('_')[0],D.modernReaches[key],D.runoff[key]);
  }

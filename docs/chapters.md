@@ -16,11 +16,25 @@
 
 ## 一章里有几处场景？
 
-v1.5.2 给 38 章做了 90 幅分场图。点击章名下面的地点或事件名可以换一幅图。换图时，行程仍停在原来的站次。以[从古巴返航](https://ekko82.github.io/aztec-immortal-map/#route=28&stop=25&figure=chapter-835&compare=scene2)为例，金圈按「古巴北岸」「重返玛雅」「红林河口」分别显示。点「继续行程」即可回到之前的蓝线站点。
+38 章共收录 91 幅分场图。点击章名下面的地点或事件名可以换一幅图。换图时，行程仍停在原来的站次。以[从古巴返航](https://ekko82.github.io/aztec-immortal-map/#route=28&stop=25&figure=chapter-835&compare=scene2)为例，金圈按「古巴北岸」「重返玛雅」「红林河口」分别显示。点「继续行程」即可回到之前的蓝线站点。
+
+[第 1249 章末的冰雪半岛](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1249&compare=scene3)是一次转场。前两幅看大鲸岛和阿留申群岛，第三幅看勘察加。书中这一段用了「死亡大陆」，下一章才点明地点。神雪母港在第 1251 章才提到，图中用它指示西行方向。
 
 有时两处地点只在谈话中发生联系。[第 1222 章](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1222)用越南荣市作纬度比较，先读紫草县的故事，再切到「纬度对照」。[第 1436 章](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1436)的船已经回到神大鲸港，新船消息和南方战报可以另看。
 
 第 551、787、788、1132、1423 章各有前后两篇。每篇的金圈只突出本篇的场景，其他提及保留在下方。例如搜索 787，[前篇](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-787-1)看蛇湖村大营与进攻目标，[后篇](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-787-2)已到土坯寨。隐蛇城是夸蛇的来处。
+
+## 金符和工匠在哪里交接？
+
+从[和国商路第 8 站](https://ekko82.github.io/aztec-immortal-map/#route=5&stop=8)向北，到[第 9 站尻别川口](https://ekko82.github.io/aztec-immortal-map/#route=5&stop=9)。搜「金符」可在同一视野切换三次交接。搜「独臂铁匠」或「81 名工匠」可直接进入对应一场。
+
+| 章节 | 经过 |
+| --- | --- |
+| 1311、1313–1315 | 鹿狡狐先在[羊蹄山下的营地](https://ekko82.github.io/aztec-immortal-map/#figure=term-bdc80b8434)谈价。双方另约在[尻别川口](https://ekko82.github.io/aztec-immortal-map/#figure=term-ba1c067096)见面，祖瓦罗以四块金符换取松下铁助等四人。第 1314 章的蛎崎义广在下一章写作蛎崎光广，两种写法都能搜到。 |
+| 1320–1322、1409–1415 | 蛎崎氏回[胜山馆](https://ekko82.github.io/aztec-immortal-map/#place=228)清点金符。第 1409 章从古巴转到[胜山馆的港口](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1409&compare=scene2)，森野清和蛎崎氏商议货价。 |
+| 1417–1425 | 森野清北上见祖瓦罗。第 1420–1422 章写[铁田宗义](https://ekko82.github.io/aztec-immortal-map/#figure=term-ba1c067096&compare=smith)与松下铁助谈锻刀。两篇第 1423 章可从[同号篇目](https://ekko82.github.io/aztec-immortal-map/#chapter=1423)分开查看。 |
+| 1483–1486、1488–1490 | 天台宗船队抵达，森野清在[同一河口](https://ekko82.github.io/aztec-immortal-map/#figure=term-ba1c067096&compare=party)报出八十一名工匠的总数，第 1489 章结算。中间的[第 1487 章](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1487)转到墨西哥高原的云山城外。 |
+| 1492–1493 | [石河口](https://ekko82.github.io/aztec-immortal-map/#place=236)指寿都湾的朱太川口。和人船队在这里集结，随后驶往先前交易的尻别川口。 |
 
 ## 道路为什么会换等级？
 

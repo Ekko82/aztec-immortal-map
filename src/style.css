@@ -661,7 +661,7 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
  #atlas.detail #tools :is(#plus,.toolSet .icon:not(:last-child)):after{top:8px;bottom:8px;left:auto;right:0;height:auto;width:1px}
  #atlas.detail #layers{height:43px;width:62px;bottom:calc(var(--cardH,260px) + 19px + var(--safe));border:2px solid white}
  #atlas.detail #layers span{font-size:12px;gap:3px;padding:12px 0 6px}
- #atlas.detail:not(.quiet) #foot{bottom:calc(var(--cardH,260px) + 68px + var(--safe));left:var(--pad);transform:none}
+ #atlas.detail:not(.quiet) #foot{bottom:calc(var(--cardH,260px) + 68px + var(--safe));left:var(--pad);transform:translateX(var(--bar-x,0))}
  #atlas.detail #toast{bottom:calc(var(--cardH,260px) + 69px + var(--safe))}
 }
 @media(max-width:359px) and (min-height:441px){#atlas.detail #tools #full{display:none}}
@@ -746,6 +746,8 @@ div.roadNote .chapters{color:#345f98;font-size:13px}
 .readingSteps button[aria-pressed=true] span{background:#1864cf;color:#fff}
 .readingSteps button:hover,.mentionList .chapterRef:hover{background:#e5effc}
 .horseLink{padding:5px 0}
+.encounterText .chapters{display:flex;align-items:baseline;gap:5px;text-wrap:balance}
+.encounterText .chapters svg{flex:none;transform:translateY(2px)}
 @media(max-width:430px){
  .readingSteps button{font-size:13px;min-height:44px}
  .readingSteps button small{font-size:11px}
