@@ -58,7 +58,7 @@ function bankCurve(row,coords,closed,limit){
   a=coords[i-1];b=coords[i];
   const q=coords[i+1]||(ring?coords[1]:null);
   const gap=cut(a,b);
-  if(!q||gap||cut(b,q)){step(b[0],b[1],gap);continue}
+  if(!q||gap||b[4]===true||cut(b,q)){step(b[0],b[1],gap);continue}
   const dx=a[0]-b[0],dy=a[1]-b[1],ux=q[0]-b[0],uy=q[1]-b[1];
   const inD=Math.sqrt(dx*dx+dy*dy),outD=Math.sqrt(ux*ux+uy*uy);
   // Shorten both handles equally at a narrow headland. Straight reaches
@@ -72,7 +72,7 @@ function bankCurve(row,coords,closed,limit){
  if(ring){step(start[0],start[1],cut(coords[0],coords[1]));p.closePath()}
  else if(closed)p.closePath();
 }
-function decodePaths(b,kind,modernOnly,runoff){
+function decodePaths(b,kind,modernOnly,runoff,rules){
  let ptr=0, count=0, record=0;
  const factor=D.scales?.[kind]||1e5;
  const rows={}, coast=kind==='coast', world=kind==='world'||kind==='ice', area=coast||world||kind==='water';
@@ -93,6 +93,7 @@ function decodePaths(b,kind,modernOnly,runoff){
   let row=rows[tag]??={p:new Path2D(),edge:coast||world?new Path2D():null,marks:[]};
   // Group complete closed-basin networks separately from ordinary channels.
   if(runoff?.includes(record))row=(row.runoff??={p:new Path2D()});
+  if(rules?.[record])row=riverPart(row,rules[record],record);
   record++;
   let x=0,y=0,split=false,area2=0,nearLakes=false,signedRegion=false;
   const limit=coast?.00135:kind==='river'?.00040:kind==='water'&&tag!==3?.00021:0;
@@ -107,7 +108,8 @@ function decodePaths(b,kind,modernOnly,runoff){
    if(!i&&kind==='water'&&(tag===0||tag===2))
     signedRegion=a>-98.45&&a<-97.80&&y>22*factor&&y<22.55*factor||
       tag===2&&a>126.65&&a<127.31&&y>43.11*factor&&y<43.82*factor;
-   if(curve&&(nearLakes||signedRegion)){
+   if(curve&&row.basin&&plateauJunction(x,y))curve.push([a,u,0,0,true]);
+   else if(curve&&(nearLakes||signedRegion)){
     area2+=prevX*y-prevY*x;
     curve.push([a,u]);
    }else if(curve)curve.push([a,u,coast&&x%(5*factor)===0,coast&&y%(5*factor)===0]);
@@ -139,6 +141,7 @@ function decodePaths(b,kind,modernOnly,runoff){
   // even-odd fill to distinguish an island from an outer shore.
   const seasonal=kind==='water'&&(tag===1||tag===2)&&x/factor>-101.75&&x/factor<-100.82&&
     y/factor>19.51&&y/factor<20.10&&checkWater.isPointInPath(row.p,x/factor,-merc(y/factor),'evenodd');
+  if(row.basin&&curve)boundWater(row,curve);
   const regional=seasonal||signedRegion&&area2>0;
   if(curve&&(regional||nearLakes&&area2>0)){
    const p=new Path2D();
@@ -221,7 +224,7 @@ async function decodeAsset({key,url},signal){
   if(key.startsWith('basin_'))return unpackMesh(basinBlocks.get(key),0,false,block);
   if(key.startsWith('mesh_'))return makeSurface(blocks.get(key.slice(5)),block);
   if(key.startsWith('cut'))return unpackMesh(blocks.get(key.slice(7)),Number(key.slice(3,6)),false,block);
-  return decodePaths(expand(key,block),key.split('_')[0],D.modernReaches[key],D.runoff[key]);
+  return decodePaths(expand(key,block),key.split('_')[0],D.modernReaches[key],D.runoff[key],D.riverVisibility[key]);
  }
  if(url||key[0]==='t'){
   let source;
@@ -295,7 +298,7 @@ function submit(){
  if(webEdition)atlas.classList.toggle('loading',!!(queue.length||running.size));
  cacheTrim();pump();
 }
-function readyMap(){return !(rid>=0&&tracksPending)&&!incoming.size&&!depthRequests.size&&!frameID&&!refreshID&&!running.size&&!queue.length&&!anim&&!dirty&&!panActive}
+function readyMap(){return (!earth||earth.ready&&!earth.wait)&&!(rid>=0&&tracksPending)&&!incoming.size&&!depthRequests.size&&!frameID&&!refreshID&&!running.size&&!queue.length&&!anim&&!dirty&&!panActive}
 function sourceAt(lon,lat,visible=true){
  if(lat<-60)return '南极陆岸与冰架 · 现代轮廓示意';
  if(D.mesh)return meshSource(lon,lat,visible);
@@ -479,12 +482,18 @@ function drawRivers(c,v,groups){
   worldTransform(c,v,offset);
   for(const key in rows){
    const weight=riverWidth(v.z,key);if(!weight)continue;
-   const flow=Math.floor(key/200)%10,{p,channel,runoff}=rows[key];
+   const flow=Math.floor(key/200)%10,row=rows[key],{runoff}=row;
    if(runoff&&L.runoff){
     c.strokeStyle='#4599a6';c.lineWidth=Math.min(1.8,weight)/v.k;
-    c.setLineDash([4/v.k,4/v.k]);c.stroke(runoff.p);c.setLineDash([]);
+    c.setLineDash([4/v.k,4/v.k]);paintRiverPart(c,runoff);
+    if(runoff.parts)for(const part of Object.values(runoff.parts))if(riverVisible(part,v.z))paintRiverPart(c,part);
+    c.setLineDash([]);
    }
-   const draw=()=>{c.stroke(p);if(channel&&!L.waters)c.stroke(channel.p)};
+   const parts=row.parts&&Object.values(row.parts);
+   const draw=()=>{
+    paintRiverPart(c,row);
+    if(parts)for(const part of parts)if(!part.basin&&riverVisible(part,v.z))paintRiverPart(c,part);
+   };
    const liao=+key===3004;
    if(!liao&&key>=2000&&v.z>=10)c.setLineDash([7/v.k,6/v.k]);
    if(flow&&weight>2.2){
@@ -498,6 +507,7 @@ function drawRivers(c,v,groups){
     c.setLineDash([6.5/v.k,4.5/v.k]);draw();
    }
    if(key>=2000)c.setLineDash([]);
+   if(parts)seasonalChannels(c,v,parts,weight,offset);
   }
  }
  if(islands.length||local.length)c.restore();
@@ -605,7 +615,7 @@ function renderMap(c,v,job){
  }
  resetTransform(c,v);
  if(L.base!=='satellite'){drawContext(c,v);paintDistricts(c,v)}
- drawRivers(c,v,rivers);drawInflows(c,v);drawHuang(c,v);
+ drawRivers(c,v,rivers);paintTributaries(c,v);drawInflows(c,v);drawHuang(c,v);paintSalt(c,v);
  if(L.waters)for(const [,off] of worlds){
   worldTransform(c,v,off);
   for(const key of waterModes()){
@@ -690,32 +700,38 @@ async function shadeDEM(img,key){
  ctx.putImageData(data,0,0);
  return createImageBitmap(c);
 }
-const back=document.createElement('canvas'), canvasBack=back.getContext('2d',{alpha:false});
-let buffer=null, lastData=null, exportLock=false;
+// Keep a padded canvas during a pan. Moving the composited surface avoids
+// copying all of its pixels through a second canvas on each pointer move.
+// Restore a one-to-one viewport and its full quality when the gesture ends.
+let buffer=null,lastData=null,exportLock=false;
 function paintBackground(v){
  if(exportLock)return;
  const active=quick||panActive;
- // A temporary modern lake or delta can change the basemap without changing L.
  const key=JSON.stringify(L)+overlayComparison()+modern()+(L.roads&&gradedView());
  const scale=buffer?2**(v.z-buffer.z):0;
  const dx=buffer?(v.w-buffer.w*scale)/2+(near(buffer.x,v.x)-v.x)*v.k:0;
  const dy=buffer?(v.h-buffer.h*scale)/2+(v.y-buffer.y)*v.k:0;
- const reusable=buffer&&buffer.key===key&&v.r===buffer.r&&scale<1.82&&
-  dx<=0&&dy<=0&&dx+buffer.w*scale>=v.w&&dy+buffer.h*scale>=v.h;
- resetTransform(bg,v);
- if(reusable&&(active||(!buffer.active&&buffer.version===version&&Math.abs(scale-1)<.000001))){
-  bg.drawImage(back,dx,dy,buffer.w*scale,buffer.h*scale);
+ const same=buffer&&buffer.key===key&&v.r===buffer.r&&
+  buffer.width===v.w&&buffer.height===v.h&&map.width===Math.round(buffer.w*v.r)&&map.height===Math.round(buffer.h*v.r);
+ if(same&&active&&scale<1.82&&dx<=0&&dy<=0&&dx+buffer.w*scale>=v.w&&dy+buffer.h*scale>=v.h){
+  map.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')';
   return;
  }
- const pad=active?(compact()?68:114):12;
- const bv=screenCamera(v,v.w+pad*2,v.h+pad*2,v.r);
- sizeCanvas(back,bv.w,bv.h,bv.r);
- const job=wantMap(bv);
- renderMap(canvasBack,bv,job);
- buffer={...bv,key,active,version};lastData=job;
- bg.drawImage(back,-pad,-pad,bv.w,bv.h);
+ if(same&&!active&&!buffer.active&&buffer.version===version&&
+    Math.abs(scale-1)<1e-9&&Math.abs(dx)+Math.abs(dy)<1e-5){
+  map.style.transform='';return;
+ }
+ const pad=active?(compact()?68:114):0;
+ const bv=pad?screenCamera(v,v.w+pad*2,v.h+pad*2,v.r):v;
+ const job=wantMap(active?bv:screenCamera(v,v.w+24,v.h+24,v.r));
+ sizeCanvas(map,bv.w,bv.h,bv.r);
+ map.style.width=pad?bv.w+'px':'';
+ map.style.height=pad?bv.h+'px':'';
+ map.style.transform=pad?'translate3d(-'+pad+'px,-'+pad+'px,0)':'';
+ renderMap(bg,bv,job);
+ buffer={...bv,width:v.w,height:v.h,key,active,version};lastData=job;
  if(L.contours&&!(dirty&2))invalidate(2);
- drawPreviews();
+ if(!active&&!queue.length&&!running.size&&!incoming.size)drawPreviews();
 }
 function reliefMarks(v){
  if(!L.contours||v.z<9.38||!lastData)return [];

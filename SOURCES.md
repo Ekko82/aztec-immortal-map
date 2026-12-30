@@ -10,6 +10,14 @@
 - **黄河、淮河与漕运**　依据[《明史》卷八十三](https://zh.wikisource.org/zh-hans/明史/卷83)、[卷八十五](https://zh.wikisource.org/zh-hans/明史/卷85)、[卷八十六](https://zh.wikisource.org/zh-hans/明史/卷86)、[卷八十七](https://zh.wikisource.org/zh-hans/明史/卷87)以及地方水利资料、海岸变化研究推绘。历史层选画部分支流，未使用现代三角洲外缘反推明代岸线。[逐段史料和画法](docs/huanghuai.md)
 - **北美地形题名**　[科罗拉多高原](https://www.nps.gov/articles/the-colorado-plateau.htm)、[落基山脉东缘](https://ngmdb.usgs.gov/docs/pamphlets/2407_t.pdf#page=4)、[大平原](https://pubs.usgs.gov/pp/1794/b/pp1794b.pdf)和[墨西哥湾沿岸平原](https://store.usgs.gov/assets/MOD/StoreFiles/Ecoregion/207232_la_front.pdf#page=1)用于辨认区域。题字位置不能代表边界。
 
+### v1.9.0 高原水系与投影
+
+[85° 以内的等积世界全图](https://ekko82.github.io/aztec-immortal-map/#area=earth)和常规详图使用相同的地理资料。[河线从哪里来、在哪里停止追踪、如何重建](docs/drainage.md)分别说明了分级显示和真实内流区。
+
+- **水道**　[HydroSHEDS v2.0，北美 RIV](https://a.geoservice.dlr.de/web/datasets/hydrosheds_v2)，WWF、麦吉尔大学、DLR 与 Confluvio，CC BY 4.0。本次在已核查的墨西哥内流区选取 1,419 段，按原接点合并、简化并分级为 444 条额外支沟。欧亚的 8 处接合对照 [Natural Earth](https://www.naturalearthdata.com/) 和 Gearon 等的 [SWOT River Database v17c](https://doi.org/10.5281/zenodo.23870877)，保留共用坐标，改绘局部河床走向。SWORD 适用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+- **积水与地名**　EC JRC / Google，[Global Surface Water v1.5](https://global-surface-water.appspot.com/download)，1984–2024，Pekel 等，[Nature 2016](https://doi.org/10.1038/nature20584)。图中采用观测频率分级提取的积水轮廓。[墨西哥 INEGI 湿地调查](https://www.inegi.org.mx/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/nueva_estruc/702825197568.pdf#page=27)、[闭流盆地调查](https://www.inegi.org.mx/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/nueva_estruc/889463906360.pdf#page=43)和 [CONAGUA 地区水文说明](https://sigagis.conagua.gob.mx/gas1/Edos_Acuiferos_18/zacatecas/DR_3226.pdf#page=10)用于判读。部分水体名称另与 [GeoNames 墨西哥地名](https://download.geonames.org/export/dump/)核对，CC BY 4.0。
+- **等积和比例尺**　按 [Equal Earth](https://equal-earth.com/equal-earth-projection.html)、[PROJ](https://proj.org/en/stable/operations/projections/eqearth.html) 和 [EPSG 方法 1078](https://epsg.io/1078-method)实现 WGS 84 等积投影。对照圈以椭球大地线计算。详图采用网络墨卡托，平移时可按中心纬度调节缩放。参见[美国地质调查局关于投影取舍的说明](https://www.usgs.gov/faqs/how-are-different-map-projections-used)。
+
 ### v1.8.0 地望、纪年与城郭
 
 [史料索引](data/history.json)以条目 ID 连接[地图标记](data/story.json)和[方位词条](data/gazetteer.json)。每张卡列出采用的原书、地方志、考古资料或研究，记事旁的编号可定位所据书目。1,661 条书目记录含 1,586 个不同的链接，同一页面有时分段引用。小说情节、后世地名和历史文献分别说明。查阅方法、地图实例和取舍见[读图说明](docs/history.md)。
@@ -175,19 +183,19 @@ Lehner, B., Roth, A., Huber, M., Anand, M., Thieme, M. (2022). [A sharper look a
 
 环北极地表采用 Martha Raynolds 与 Donald Walker（2019）的 [Raster Circumpolar Arctic Vegetation Map, v1](https://doi.org/10.17632/c4xj5rv6kv.1)。对原始 1 公里网格进行了类别合并、重投影和重新设色，用于表现苔原、裸岩和冰雪。该资料依 [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/) 许可，限非商业使用。
 
-### v1.8.0 的地形采样
+### v1.9.0 的地形采样
 
-[全图地形索引](data/mobile/mesh/index.json)共有 9,636 块，包含同一地区在不同缩放层级的地形。下表只统计[补图清单](data/terrain-detail.json)登记的 3,975 块，按各块内部采用的[Copernicus DEM 源产品](https://registry.opendata.aws/copernicus-dem/)分列。最细南北格距按纬度跨度乘每度约 111.2 公里、再除以每边分格数计算。
+[全图地形索引](data/mobile/mesh/index.json)共有 9,741 块，包含同一地区在不同缩放层级的地形。下表只统计[补图清单](data/terrain-detail.json)登记的 4,080 块，按各块内部采用的[Copernicus DEM 源产品](https://registry.opendata.aws/copernicus-dem/)分列。最细南北格距按纬度跨度乘每度约 111.2 公里、再除以每边分格数计算。
 
 | 最细南北格距 | 纬度跨度 ÷ 分格数 | GLO-30（块） | GLO-90（块） | 合计（块） |
 |---|---|---:|---:|---:|
 | 约 35 米 | 0.08° ÷ 256 | 94 | 0 | 94 |
 | 约 54 米 | 0.125° ÷ 256 | 405 | 0 | 405 |
-| 约 109 米 | 0.25° ÷ 256 | 549 | 1,423 | 1,972 |
-| 约 217 米 | 0.25° ÷ 128 或 0.5° ÷ 256 | 88 | 1,092 | 1,180 |
-| 约 434 米 | 0.5° ÷ 128 或 1° ÷ 256 | 15 | 267 | 282 |
+| 约 109 米 | 0.25° ÷ 256 | 549 | 1,487 | 2,036 |
+| 约 217 米 | 0.25° ÷ 128 或 0.5° ÷ 256 | 88 | 1,122 | 1,210 |
+| 约 434 米 | 0.5° ÷ 128 或 1° ÷ 256 | 15 | 278 | 293 |
 | 约 869 米 | 1° ÷ 128 | 0 | 42 | 42 |
-| 合计 | | 1,151 | 2,824 | 3,975 |
+| 合计 | | 1,151 | 2,929 | 4,080 |
 
 GLO-30 和 GLO-90 沿南北方向分别每 1 角秒、3 角秒取样。高纬度的源图每度经度所含列数较少。[地形生成器](tools/terrain_detail.py)按原图行列数限制内部取样密度，边缘可取相邻图幅的样本，与旧图共用边界点。平地会合并三角形，缩小时会换用更粗的网格。点击陆地得到的数字是现代地表估值，可能含树冠与建筑。详见[精度说明](docs/accuracy.md#地形与水深)。
 

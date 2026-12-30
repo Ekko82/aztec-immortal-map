@@ -49,7 +49,7 @@ const atVisit=()=>!placeOnly&&rid>=0&&leg>=0&&routes[rid].pts[leg]===selected;
 let pane='', selected=-1, rid=-1, leg=-1, minimized=false, playing=false, overview=false, measure=false, taps=[];
 let hits=[], labels=[], stations=[], lastPos=null, pointerXY=null, hoverKey=null;
 const layerDefaults={base:'terrain',modern:false,ancient:true,contours:false,roads:false,county:false,grades:false,
- dikes:true,streams:true,runoff:false,waters:true,bathymetry:true,more:false,names:true,region:true,spur:false,kingdom:false,alliance:false,maya:false,tlax:false,liao:false,
+ dikes:true,steady:false,streams:true,runoff:false,waters:true,bathymetry:true,more:false,names:true,region:true,spur:false,kingdom:false,alliance:false,maya:false,tlax:false,liao:false,
  clans:false,polities:false,peoples:false,landmarks:true,breach:false,canal:true};
 const L={...layerDefaults};
 let landmark=null,probeLandmark=null;
@@ -79,7 +79,7 @@ const areas={
  gulf:['墨西哥湾',-88.6,21.8,6.18,'尤卡坦陆架、深海平原与古巴海峡'],
  caribbean:['加勒比海',-73.97,19.922,5.93,'古巴、海地岛与小安的列斯群岛'],
  atlantic:['大西洋',-35.76,16.1,3.36,'伊比利亚、西非与南美'],
- world:['世界全图',-70,22,1.65,'大洋与各地远航'],
+ world:['世界全图 · 墨卡托',-70,22,1.65,'与局部地图相同的投影，高纬地区放大'],
  hardy:['温哥华岛北部',-127.37,51.19,8.63,'神贝鱼港、奥威基诺湖与峡湾'],
  glaciers:['阿拉斯加冰川',-145.45,60.711,9.19,'铜河三角洲、神血湾港与冰原'],
  tundra:['北极苔原',-151,69.12,6.32,'阿拉斯加北坡与布鲁克斯山脉'],
@@ -96,6 +96,8 @@ const areas={
  stMarys:['圣玛丽斯河',-84.202,46.349,10.44,'苏必利尔湖流向休伦湖的水道 · 可查看河中岛群'],
  detroit:['底特律河',-83.086,42.286,10.54,'从圣克莱尔湖流向伊利湖的水道'],
  lawrence:['圣劳伦斯河',-75.085,44.929,9.23,'安大略湖下游 · 此段河线参考现代工程后的水道'],
+ earth:['等积世界全图',-15,0,1,'按面积比较格陵兰岛与赤道 · 可切换墨卡托'],
+ salinas:['高原内流湖群',-102.34,23.05,9,'瓜基利余部、间歇河沟与季节性水面'],
  huanghuai:['大明黄河与淮河',116.9,35.27,6.72,'张秋决口、会淮入海与南北漕运']
 };
 // Indicative regions follow the story's principal locations, with no surveyed borders implied.
@@ -142,6 +144,23 @@ function limit(c){
  const cap=Math.max(0,180-H/(2*unit(z)));
  return {x:wrap(c.x),y:clamp(c.y,-cap,cap),z};
 }
+// A local option: keep the ground length represented by each centre
+// pixel while panning. Dragging at the minimum zoom or into the outer
+// edge of the available tile square is subject to the normal view limits.
+function panCamera(start,desired){
+ const v=limit(desired);
+ if(!L.steady)return v;
+ const z=v.z+Math.log2(Math.cosh(start.y*rad));
+ let y=v.y;
+ for(let n=0;n<12;n++){
+  const target=z-Math.log2(Math.cosh(y*rad));
+  const next=limit({...v,y,z:target});
+  if(Math.abs(y-next.y)<1e-6||next.z===minimumZoom())return next;
+  // Do not let the viewport run outside the polar coverage as zoom drops.
+  y=(y+next.y)*.5;
+ }
+ return limit({...v,y,z:z-Math.log2(Math.cosh(y*rad))});
+}
 function resize(){
  // On rotation the reading card moves between the side and bottom. Keep
  // a visible pin clear of the card, without undoing a deliberate pan away.
@@ -149,6 +168,7 @@ function resize(){
  W=atlas.clientWidth;H=atlas.clientHeight;
  ratio=clamp(Math.min(window.devicePixelRatio||1,Math.sqrt(8500000/(W*H))),1,D.mesh&&compact()?2:2.5);
  for(const canvas of [map,ink])sizeCanvas(canvas,W,H,ratio);
+ if(earth)sizeCanvas(planet,W,H,ratio);
  cam=limit(cam);
  if(pinned)revealSelection();
  if(figure&&pane==='figure'){
@@ -163,7 +183,7 @@ function revealSelection(co=P[selected].co){
   cam=aimed(co[0],merc(co[1]),cam.z,f);
 }
 function markHeight(){
- const bottomSheet=sheet()&&!drawer.hidden&&['landmark','district','territories','layers','share','huang','figure'].includes(pane);
+ const bottomSheet=sheet()&&!drawer.hidden&&['landmark','district','territories','layers','share','huang','pans','figure'].includes(pane);
  atlas.classList.toggle('detail',!travel.hidden);
  atlas.classList.toggle('bottomSheet',bottomSheet);
  atlas.style.setProperty('--cardH',(bottomSheet?drawer:travel).offsetHeight+'px');
@@ -227,7 +247,14 @@ function zoomTo(delta,x=W/2,y=H/2){
  const ax=v.l+x/v.k, ay=v.n-y/v.k;
  const at=z=>limit({x:ax-(x-W/2)/unit(z),y:ay+(y-H/2)/unit(z),z});
  stopMotion();
- if(reduce.matches){cam=at(goal);invalidate();return}
+ if(reduce.matches){
+  // Update the camera instantly but batch the final full-resolution paint
+  // of a wheel burst. stopMotion cancels the same timer as for a flight.
+  cam=at(goal);quick=true;invalidate();
+  // Start counting after the first padded frame, even on a slow GPU.
+  anim=nextPaint(()=>{anim=-setTimeout(()=>{quick=false;anim=0;invalidate()},105)});
+  return;
+ }
  zoomGoal=goal;quick=true;
  const start=performance.now(), duration=190;
  function step(t){
@@ -240,6 +267,10 @@ function zoomTo(delta,x=W/2,y=H/2){
  anim=nextPaint(step);
 }
 function region(key,instant=false){
+ if(key==='salinas'){
+  L.waters=L.streams=L.landmarks=true;
+  fitLine([[-102.99,23.61],[-101.59,22.5]],instant,sheet()?20:52);return;
+ }
  const [,lon,lat,z]=areas[key];
  const f=safeFrame();
  let offset=clamp(Math.log2(Math.min(f.w/1090,f.h/630)),-1.52,.55);
@@ -327,6 +358,7 @@ function invalidate(bits=3){
 }
 function frame(){
  const flags=dirty,v=screenCamera();frameID=dirty=0;
+ if(earth){paintEarth(flags);return}
  if(flags&1)paintBackground(v);
  if(flags&3)updateSources(v);
  if(flags&2){

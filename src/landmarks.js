@@ -29,7 +29,7 @@ function landmarkHTML(){
    '<p>'+esc(reach.note)+'</p><div class="wrap fieldActions">'+
    (next?action('intoRiver','right','看'+esc(next.name),'soft'):'')+
    action('traceRiver','back','结束追踪','soft')+back+(rid>=0?action('resume','route','继续行程','action'):'')+
-   '</div><aside class="basisNote">从图上标注处起算。箭头表示现代河网的下游方向，距离按河线估算。'+
+   '</div><aside class="basisNote">'+(reach.intermittent?'箭头示意雨季可能的汇流方向。按已核对的河线量距，末点是本次追踪的界限。':'从图上标注处起算。箭头表示现代河网的下游方向，距离按河线估算。')+
    ext(reach.source,'水系依据')+' · '+ext(reach.geometry||'https://a.geoservice.dlr.de/web/datasets/hydrosheds_v2','河网资料')+'</aside></article>';
  }
  // The label is a layout anchor. Along a river the linked town can
@@ -44,8 +44,9 @@ function landmarkHTML(){
   .map(o=>chip(o.name+(o.modern?' · 今':''),'data-landmark="'+o.id+'"')).join('');
  return head(f.name,f.en,bookmarkButton('l-'+f.id))+
   '<article class="fieldDetail"><div class="fieldLine"><b>'+(f.modern?'仅现代对照':'现代地理参照')+'</b><small>'+esc(f.group)+'</small></div>'+
-  '<p>'+esc(f.note)+'</p><div class="wrap fieldActions">'+
+  '<p>'+esc(f.note)+'</p>'+(f.salt&&f.salt!==8?'<small class="saltInfo">浅青色是 1984—2024 年有过积水的区域，深色处更常见水，无法据此推算水深和古湖岸。</small>':'')+'<div class="wrap fieldActions">'+
   (f.story?chip('读原著地名 · '+f.story,'data-figure="'+byName.get(f.story).id+'"'):'')+
+  (f.salt?chip('看高原湖群','data-area="salinas"'):'')+
   (D.downstream[f.id]?action('traceRiver','waves','沿河看下游','action'):'')+
   (rid>=0?action('resume','route','继续行程','action'):'')+
   back+action('focusLandmark','target','定位','soft')+
@@ -54,7 +55,7 @@ function landmarkHTML(){
   (nearby?'<section><h3>'+(linked.length?'相关地点':'附近地点')+'</h3><div class="wrap">'+nearby+'</div></section>':'')+
   (related?'<section><h3>同一区域</h3><div class="wrap">'+related+'</div></section>':'')+
   '<aside class="basisNote">名称和排字位置用于辨认地貌。岸线与河道可能已有变化。'+
-  ext(f.source,'查看参考资料')+(f.history?' · '+ext(f.history,'地理变迁'):'')+'</aside></article>';
+  ext(f.source,'查看参考资料')+(f.salt&&f.salt!==8?' · '+ext('https://global-surface-water.appspot.com/download','卫星水面'):'')+(f.history?' · '+ext(f.history,'地理变迁'):'')+'</aside></article>';
 }
 function focusLandmark(instant=false){
  const f=landmark;
@@ -107,7 +108,8 @@ function drawReach(c,v,layout){
  const off=near(pts[0][0],v.x)-pts[0][0];
  c.save();worldTransform(c,v,off);
  c.strokeStyle='#ffffffed';c.lineWidth=5.8/v.k;c.stroke(p);
- c.strokeStyle=ink;c.lineWidth=3.25/v.k;c.stroke(p);resetTransform(c,v);
+ if(reach.intermittent)c.setLineDash([7/v.k,3.5/v.k]);
+ c.strokeStyle=ink;c.lineWidth=3.25/v.k;c.stroke(p);c.setLineDash([]);resetTransform(c,v);
  // A short bend can double back within the width of a chevron. Follow
  // the visible reach on either side, not a single subpixel segment.
  const length=pts.at(-1)[2]*v.k;
@@ -154,12 +156,20 @@ function landmarkWords(v,place,label){
   if(v.z<min||v.z>f.max)continue;
   const [x,y]=xy(v,[f.lon,f.lat]);if(!f.labelAnchors&&!inView(v,x,y))continue;
   const sea=f.type==='water';
-  const color=sea?'#236c99':f.type==='mountain'?'#765337':f.type==='ice'?'#456887':'#3e6251';
+  const color=f.salt||f.id==='yesqueno'?'#186f75':sea?'#236c99':f.type==='mountain'?'#765337':f.type==='ice'?'#456887':'#3e6251';
   const size=f.waterway==='river'?12.8:v.z<9?13.3:14;
   const t=label(f.name,size,'500',color,{landmark:f.id,water:sea});
   // Long rivers can outgrow a view or compete with a nearby town.
   // Try only other vertices of the same mapped channel.
   const spots=inView(v,x,y)?[[x,y]]:[];
+  // A label can otherwise cover an entire salt pan and its river mouth.
+  if(f.salt){
+   const gap=clamp(9+v.k*(f.salt<=2?.018:.009),16,39);
+   const points=[[x,y-gap],[x,y+gap],[x+gap+size*f.name.length/2,y],[x-gap-size*f.name.length/2,y]];
+   if(f.salt===16)points.unshift(points[2]);
+   spots.unshift(...points);
+   if(v.z<10.5)t.anchor=[x,y];
+  }
   // Leave a visible channel through the junction, even with a short label.
   if(f.captionOffsets)spots.unshift(...f.captionOffsets.map(([dx,dy])=>[x+dx,y+dy]));
   if(f.labelAnchors){

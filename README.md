@@ -1,6 +1,6 @@
 # 《阿兹特克的永生者》互动地图
 
-**[打开地图](https://ekko82.github.io/aztec-immortal-map/)** · [轻量离线 30.00 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) · [完整离线 79.25 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
+**[打开地图](https://ekko82.github.io/aztec-immortal-map/)** · [轻量离线 30.20 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) · [完整离线 80.55 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
 
 从王都**钦聪灿**向东到**湖中都城**，要经过哪些山河？点图查看墨西哥中部全景。
 
@@ -11,7 +11,7 @@
   </picture>
 </a>
 
-书友为挥剑斩云梦的小说整理了 **853 处地点与区域、29 条路线、306 个站次**。另有 1,285 条方位资料和 172 张地理卡，1,255 个条目可查历史地理与出处。含剧透。[试试按读音、章号和原文找地名](https://ekko82.github.io/aztec-immortal-map/docs/reading-170.html)
+书友为挥剑斩云梦的小说整理了 **853 处地点与区域、29 条路线、306 个站次**。另有 1,285 条方位资料和 192 张地理卡，1,255 个条目可查历史地理与出处。含剧透。[试试按读音、章号和原文找地名](https://ekko82.github.io/aztec-immortal-map/docs/reading-170.html)
 
 ## 一座临湖，一座在湖中
 
@@ -129,6 +129,18 @@
 
 [特拉斯卡拉四邦和四蛇城](docs/atlas-151.md) · [海滨十城](https://ekko82.github.io/aztec-immortal-map/#figure=term-8067584e18&compare=names) · [从吴淞江到黄浦江](https://ekko82.github.io/aztec-immortal-map/#landmark=wusong&downstream=1)
 
+## 瓜基利余部旁的河怎么不见了？
+
+[瓜基利余部](https://ekko82.github.io/aztec-immortal-map/#place=467)东边有一条雨沟。点「顺沟往北看」，能跟着[耶斯克尼奥沟](https://ekko82.github.io/aztec-immortal-map/#landmark=yesqueno&downstream=1)走约 42 公里。这里的雨水会在低洼处积聚、下渗和蒸发，有些沟只在雨季有水。[高原湖群](https://ekko82.github.io/aztec-immortal-map/#area=salinas)里的蓝绿虚线标出这类沟谷，浅青色标出近几十年有过积水的地方。
+
+## 格陵兰岛究竟有多大？
+
+在[等积世界全图](https://ekko82.github.io/aztec-immortal-map/#area=earth&radius=500&meridian=-42)上，两个橙色圈的地面半径都是 500 公里。点上方「墨卡托」切换投影，就能看到北方的圈变大。要在各地对比同一段距离，在详图的「图层」中打开「平移时保持中心比例尺」。
+
+[![等积投影下的格陵兰岛和赤道，两圈在地面的半径均为 500 公里](docs/water-190/earth.jpg)](https://ekko82.github.io/aztec-immortal-map/#area=earth&radius=500&meridian=-42)
+
+[看泾渭交汇](https://ekko82.github.io/aztec-immortal-map/#landmark=jing-join) · [看雅砻江口](https://ekko82.github.io/aztec-immortal-map/#landmark=yalong-join) · [河道核查与投影说明](docs/drainage.md)
+
 ## 地图放大后能看清什么？
 
 拖动分界线，看看[帕茨夸罗湖](https://ekko82.github.io/aztec-immortal-map/docs/terrain-160.html#lakes)周围的山脊、[银尖城](https://ekko82.github.io/aztec-immortal-map/docs/terrain-160.html#south)附近的河谷和[鸦鹘关](https://ekko82.github.io/aztec-immortal-map/docs/terrain-160.html#pass)两侧的山口。完整版中，钦聪灿、湖中都城和河口县附近部分区域的地形网格间距约 35 米。沿 29 条路线走到的 240 个不同地点，最细地形网格间距都在约 109 米以内。这个数值描述地形采样，不能用来判断古城或小说地点的定位误差。
@@ -154,7 +166,7 @@
 - **看水獭城的河湾**　[坦彭河下游](https://ekko82.github.io/aztec-immortal-map/#place=134)的主河道在平原上来回转弯。点地点卡中的「马兰湖湿地」，可临时查看 2021 年的明水范围。[湖岸依据](docs/accuracy.md#水獭城与坦彭河口)
 - **看海船靠岸**　放大[东海探索的埃卡布港](https://ekko82.github.io/aztec-immortal-map/#route=28&stop=17)。蓝色实线表示航路，末端短虚线连到岸上地点。接岸位置按底图示意，古港的具体泊位尚难确定。
 - **同一河口，两次经过**　对照苍鹭河口[第 31 站溯河](https://ekko82.github.io/aztec-immortal-map/#route=28&stop=31&small=1&view=-97.73970,23.77495,15.45)与[第 34 站入海](https://ekko82.github.io/aztec-immortal-map/#route=28&stop=34&small=1&view=-97.73970,23.77495,15.45)。河道相同，箭头随行程换向。
-- **沿河看下游**　打开「山川与岛屿」，点有追踪资料的河名，再点「沿河看下游」。也可从[阿蒂特兰湖卡片](https://ekko82.github.io/aztec-immortal-map/#place=196)直达南坡四河。青色箭头显示从标注处至河口或汇口的方向。[19 段水路的核查记录](docs/downstream.md)说明了每条线画到哪里。
+- **沿河看下游**　打开「山川与岛屿」，点有追踪资料的河名，再点「沿河看下游」。也可从[阿蒂特兰湖卡片](https://ekko82.github.io/aztec-immortal-map/#place=196)直达南坡四河。青色箭头显示从标注处至河口或汇口的方向。[20 段水路的核查记录](docs/downstream.md)说明了每条线画到哪里。
 - **查海拔与水深**　从「图层」点「查海拔与水深」，也可以按 D。近景陆地显示现代地表概算。海洋与北美五大湖共用米制色阶，[鄱阳湖和洞庭湖](docs/waterways.md)的颜色表示水面出现频率，其他许多湖泊仅示意相对深浅。河流用线宽区分主支流。
 - **分享和保存**　「保存与导出」可以复制当前视野、地点和站次的链接，下载包含阅读进度的 HTML，或导出高清 PNG。
 - **查看地理依据**　点「地图数据」查看图例、来源及历史复原范围。地名卡区分历史地标、小说对应和推定位置。路线、古湖岸和势力范围仅供阅读，不能用于实地导航。
@@ -169,14 +181,14 @@
   <a href="https://ekko82.github.io/aztec-immortal-map/#chapter=835"><img src="docs/bookmarks-phone.png" alt="书签区分两次到访尾村，另示第 835 章" width="235"></a>
 </p>
 
-iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-immortal-map/)，无需另存文件、登录或安装。入口网页约 2.36 MB，地形与河网按视野加载。390 × 844 的 WebKit 模拟窗口打开默认地图共读取约 3.25 MB。这里按解压后的文件大小计，实际流量受网络压缩和缓存影响。直达远方时，网页会尽量只读当前画面需要的[部分图块](docs/development.md#按视野读取文件片段)。网络慢时，可以先搜「满泾卫」或「福余卫」，地名和说明一到就会显示。输入「835」或「第八百三十五章」可先读返航，输入「尾村」可区分三次到访。选站后地图会自动定位。中途查别处，地图载入后仍可继续原行程。聊天应用或系统文件预览有时无法运行交互地图。
+iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-immortal-map/)，无需另存文件、登录或安装。入口网页约 2.47 MB，地形与河网按视野加载。390 × 844 的 WebKit 模拟窗口打开默认地图共读取约 3.56 MB。这里按解压后的文件大小计，实际流量受网络压缩和缓存影响。直达远方时，网页会尽量只读当前画面需要的[部分图块](docs/development.md#按视野读取文件片段)。网络慢时，可以先搜「满泾卫」或「福余卫」，地名和说明一到就会显示。输入「835」或「第八百三十五章」可先读返航，输入「尾村」可区分三次到访。选站后地图会自动定位。中途查别处，地图载入后仍可继续原行程。聊天应用或系统文件预览有时无法运行交互地图。
 
 电脑上下载任一 HTML 文件，双击后用近期版本的浏览器打开。
 
 | 离线地图 | 适合怎么读 |
 | --- | --- |
-| [轻量版 · 30.00 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) | 跟着墨西哥中部主线阅读。保留当地近景和其他地区的概览，完整保留地名、史料卡、路线、河湖和章节检索。 |
-| [完整版 · 79.25 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) | 跟着远航去北太平洋、古巴、辽东，放大看各地的山脉与河谷。内嵌网页版全部离线地形。 |
+| [轻量版 · 30.20 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) | 跟着墨西哥中部主线阅读。保留当地近景和其他地区的概览，完整保留地名、史料卡、路线、河湖和章节检索。 |
+| [完整版 · 80.55 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) | 跟着远航去北太平洋、古巴、辽东，放大看各地的山脉与河谷。内嵌网页版全部离线地形。 |
 
 在浏览器地址栏给本地文件名末尾加上 `#figure=roads`，可直接打开修路图。删掉从 `#` 开始的内容，就能回到文件保存时的行程。两份 HTML 都内嵌各自的底图、路线、图层和程序，无需服务器、密钥或网络。切换到卫星或在线高程图层时才会向外部影像服务请求图块。仓库中的 `index.html` 供网站使用，单独保存这个文件会缺少图块。
 

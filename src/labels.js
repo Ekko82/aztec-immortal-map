@@ -71,6 +71,7 @@ function layoutLabels(c,v){
   if(!small)grid.add([95,v.h-54,365,v.h-8]);
  }else grid.add([v.w-146,v.h-94,v.w,v.h]);
  grid.add([v.w-(small?285:470),v.h-23,v.w,v.h]);
+ if(!quiet&&!v.footerHeight&&panDistrict(v))grid.add([0,small&&v.h>440?105:60,235,v.h<=440?108:small?154:123]);
  if(!quiet&&!v.footerHeight&&nearHuang(v))grid.add([0,small&&v.h>440?105:60,small?271:320,v.h<=440?112:small?157:125]);
  // A guide labels its own gold rings even with general place names off.
  const featured=figure?new Set(figure.points):null;
@@ -715,6 +716,10 @@ function drawInk(c,v){
  drawMeasure(c,v,layout);
  drawReferenceInk(c,v,layout);
  if(reach)drawReach(c,v,layout);
+ for(const t of layout.labels)if(t.anchor&&!inside(t.rect,...t.anchor,1)){
+  circ(c,...t.anchor,2.9,'#87d1d4','white',2.5);
+  circ(c,...t.anchor,2.9,'#87d1d4','#267782',1.1);
+ }
  drawFieldLeaders(c,layout.labels);
  layout.stations=routeOverlay(c,v,layout);
  chosen(c,v,layout);
@@ -759,7 +764,7 @@ function hitAt(x,y,touch=false){
  }
  const nearby=labels.find(t=>t.term&&inside(t.rect,x,y,fuzz));
  if(nearby)return {term:nearby.term};
- const ref=labels.find(t=>t.landmark&&inside(t.rect,x,y,fuzz));
+ const ref=labels.find(t=>t.landmark&&(inside(t.rect,x,y,fuzz)||t.anchor&&Math.hypot(x-t.anchor[0],y-t.anchor[1])<=6+fuzz));
  if(ref)return {landmark:ref.landmark};
  const road=labels.find(t=>t.road!=null&&inside(t.rect,x,y,fuzz));
  if(road)return {road:road.road};

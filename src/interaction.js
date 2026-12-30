@@ -2,6 +2,7 @@
 function switchLayer(k){
  if(!(k in layerDefaults)||k==='base')return;
  L[k]=!L[k];
+ if(k==='steady'&&L.steady)toast('平移时保持地图中心的比例尺，接近地图边缘或缩放极限时会受限。',4000);
  if(k==='streams'&&!L.streams)L.runoff=false;
  if(k==='runoff'&&L.runoff){
   L.streams=true;
@@ -238,7 +239,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='-'||e.key==='_'){e.preventDefault();zoomTo(-1);return}
  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
  if(dir){
-  e.preventDefault();stopMotion();cam=limit({x:cam.x+dir[0]*W*.17/unit(cam.z),y:cam.y+dir[1]*H*.17/unit(cam.z),z:cam.z});invalidate();
+  e.preventDefault();stopMotion();cam=panCamera(cam,{x:cam.x+dir[0]*W*.17/unit(cam.z),y:cam.y+dir[1]*H*.17/unit(cam.z),z:cam.z});invalidate();
  }
 });
 // Pointer capture allows continuous drags starting on a label, and two-finger scaling.
@@ -250,7 +251,7 @@ function centroid(){
 }
 function startGesture(used=false){
  const [x,y,d]=centroid(),v=screenCamera();
- anchor={x,y,d,moved:used,z:v.z,wx:v.l+x/v.k,wy:v.n-y/v.k,lx:x,ly:y};
+ anchor={x,y,d,moved:used,z:v.z,baseY:v.y,wx:v.l+x/v.k,wy:v.n-y/v.k,lx:x,ly:y};
  velocity=[0,0];lastMove=performance.now();
 }
 function cancelTap(){clearTimeout(tapTimeout);tapTimeout=0;touchXY=null}
@@ -335,7 +336,7 @@ ink.addEventListener('pointermove',e=>{
  if(!panActive&&playing){pause();renderCard()}
  anchor.moved=true;panActive=true;cancelTap();
  const z=limit({...cam,z:anchor.z+Math.log2(d/anchor.d)}).z;
- cam=limit({x:anchor.wx-(x-W/2)/unit(z),y:anchor.wy+(y-H/2)/unit(z),z});
+ cam=panCamera({y:anchor.baseY},{x:anchor.wx-(x-W/2)/unit(z),y:anchor.wy+(y-H/2)/unit(z),z});
  const now=performance.now(),dt=clamp(now-lastMove,6,60);
  velocity[0]=.54*velocity[0]+.46*(x-anchor.lx)/dt;
  velocity[1]=.54*velocity[1]+.46*(y-anchor.ly)/dt;
@@ -349,7 +350,7 @@ function coast(){
  quick=true;
  function step(t){
   const u=clamp((t-start)/310,0,1),move=(1-(1-u)**3)*95/k;
-  cam=limit({x:old.x-dx*move,y:old.y+dy*move,z:old.z});
+  cam=panCamera(old,{x:old.x-dx*move,y:old.y+dy*move,z:old.z});
   if(u<1)anim=nextPaint(step);else {quick=false;anim=0}
   invalidate();
  }
@@ -400,6 +401,7 @@ if(!openReaderLink()&&!restore(JSON.parse($('state').textContent)))region('mexic
 $('reader-start')?.handoff(openReaderLink); // @site
 // A local link can open a scene without changing the progress saved in the file.
 window.addEventListener('hashchange',()=>{
+ if(earth)leaveEarth();
  if(quiet)readingMode(false);
  if(!location.hash&&restore(JSON.parse($('state').textContent)))return;
  openReaderLink(location.hash||'#area=mexico');
@@ -408,11 +410,12 @@ if(webEdition&&location.protocol==='file:'){
  panel('share');toast('下载完整离线版，或用浏览器打开在线地图。',6500);
 }
 markHeight();invalidate();
-$('site-usage')?.observeMap?.(()=>lastData&&readyMap()&&!failures.size,()=>({route:rid,step:leg,spot:selected,chapter:pane==='search'&&chapterNumber(input.value)>0&&chapterNumber(input.value)<=D.version})); // @site
+$('site-usage')?.observeMap?.(()=>(earth?earth.ready:lastData)&&readyMap()&&!failures.size,()=>({route:rid,step:leg,spot:selected,chapter:pane==='search'&&chapterNumber(input.value)>0&&chapterNumber(input.value)<=D.version})); // @site
 // Playwright can register a read-only observer before page load. No viewer API is installed by default.
 if(typeof window.__atlasProbe==='function'){
  window.__atlasProbe((samples=[])=>({
-  readings:samples.map(point=>readingAt(point,screenCamera())),
+  earth:earth&&{mode:earth.mode,lon:earth.lon,mag:earth.mag,point:earth.point,detail:earth.crop?.z,sites:earth.sites,offset:earth.offset,km:earth.circles?earth.km:null,ready:earth.ready,xy:samples.map(pt=>globeXY(earthScene(),pt))},
+  readings:earth?[]:samples.map(point=>readingAt(point,screenCamera())),
   districts:labels.filter(t=>t.territory).map(t=>[t.territory,t.a,t.b]),inspected:inspected?.id,
   view:{...cam},width:W,height:H,frame:safeFrame(),ready:readyMap(),states:cardState(),modern:modern(),playing,measure,pane,soundings,depthPoint,
   labels:labels.map(t=>[t.id??-1,t.str,t.a,t.b,t.rect,!!t.extra]),stations:stations.map(t=>({...t})),

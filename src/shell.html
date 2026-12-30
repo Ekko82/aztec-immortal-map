@@ -29,6 +29,9 @@
       <button data-area="huanghuai" data-icon="waves">大明黄淮</button>
     </div>
   </nav>
+  <button id="panLegend" class="surface" data-open="pans" title="内流区的水从哪里来，又去往何处？" hidden>
+    <i></i>间歇沟谷<b></b>季节性水面<span data-icon="chevron"></span>
+  </button>
   <nav id="waterYears" class="surface" aria-label="黄淮水系年代" hidden>
     <button data-year="1492" title="弘治年间张秋决口">1492–94</button>
     <button data-year="1495" title="弘治八年治河后">1495</button>
@@ -57,7 +60,7 @@
     <button id="coord" title="复制经纬度"></button>
     <button id="attribution" data-open="about"></button>
     <a id="onlineCredit" href="https://mapterhorn.com/attribution/" rel="noopener noreferrer" target="_blank" hidden>© Mapterhorn</a>
-    <span id="bar"><span id="scaleText"></span></span>
+    <span id="bar" title="按地图中心估算"><span id="scaleText"></span></span>
   </div>
   <div class="surface" id="travel" hidden></div>
   <aside class="surface" id="drawer" aria-label="地图详情" hidden></aside>
@@ -77,4 +80,56 @@
   <button id="retryData" class="surface chip" hidden>重新加载底图</button>
   <div id="tip" role="status" hidden></div>
   <div id="toast" role="status" hidden></div>
+  <button id="earthPill" class="surface chip" data-area="earth" data-icon="globe" title="按真实面积比例看世界" hidden>等积全图</button>
+  <dialog id="earth" aria-labelledby="earthTitle">
+    <canvas id="planet" tabindex="0" aria-label="世界全图。拖动或用方向键旋转平移，加减号缩放，点选位置可进入详图。"></canvas>
+    <header class="earthBar">
+      <button data-earth="back" class="surface" data-icon="back" title="返回原地图"><span>返回地图</span></button>
+      <div class="surface earthModes" aria-label="投影方式">
+        <button data-earth="equal" aria-pressed="true">等积全图</button>
+        <button data-earth="mercator" aria-pressed="false">墨卡托</button>
+      </div>
+      <div class="surface earthTools">
+        <button data-earth="share" data-icon="copy" title="复制全图链接"></button>
+        <button data-earth="png" data-icon="download" title="导出全图 PNG"></button>
+      </div>
+    </header>
+    <section id="earthLegend">
+      <h1 id="earthTitle">世界全图</h1>
+      <p id="earthHint"></p>
+    </section>
+    <div id="earthCompare">
+      <span>用同一比例尺看两地</span>
+      <div>
+        <button data-earth="greenland">格陵兰岛 <small>72°N</small></button>
+        <button data-earth="equator">赤道 <small>0°</small></button>
+      </div>
+    </div>
+    <div id="earthControl" class="surface">
+      <button data-earth="plus" data-icon="plus" title="放大"></button>
+      <button data-earth="home" data-icon="target" title="回到全图"></button>
+      <button data-earth="minus" data-icon="minus" title="缩小"></button>
+    </div>
+    <div id="earthBarBelow">
+      <div class="surface" id="earthPoint" hidden>
+        <span></span><button class="action" data-earth="enter" title="按相同的中心比例尺查看地点">查看详图</button>
+        <button data-earth="clear" data-icon="close" title="取消选点"></button>
+      </div>
+      <div id="sameRadius" class="surface" hidden>
+        <div><i></i>格陵兰岛与赤道
+         <label>半径 <select id="earthKm" aria-label="对比圆半径（公里）"><option>100</option><option>200</option><option selected>500</option><option>1000</option></select> 公里</label></div>
+        <p id="radiusNote"></p>
+      </div>
+      <div class="earthOptions">
+        <div class="surface">
+          <button data-earth="america">美洲</button>
+          <button data-earth="pacific">太平洋</button>
+          <button data-earth="asia">欧亚</button>
+        </div>
+        <button class="surface" data-earth="circles" data-icon="ruler" aria-pressed="false">等距圈对比</button>
+      </div>
+    </div>
+    <footer><span id="earthStatus" role="status"></span><button data-earth="about">地图数据</button></footer>
+    <input id="earthUrl" class="surface" readonly aria-label="复制全图链接" hidden>
+  </dialog>
 </div>

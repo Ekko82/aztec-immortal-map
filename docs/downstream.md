@@ -2,7 +2,11 @@
 
 从[马德雷别哈河](https://ekko82.github.io/aztec-immortal-map/#landmark=rio-madre-vieja&downstream=1)到太平洋，或分别从[莫潘河](https://ekko82.github.io/aztec-immortal-map/#landmark=mopan-river&downstream=1)和[马卡尔河](https://ekko82.github.io/aztec-immortal-map/#landmark=macal-river&downstream=1)来到同一汇口。点「全段」看起讫关系，点「终点」看河口。沿途可随时点「继续行程」回到小说正在读的那一站。
 
-v1.5.2 提供 19 段下游追踪。中美洲 20 个现代河名中，13 个有可验证的连续河段。首批 12 条从 [HydroSHEDS v2.0 北美 RIV](https://a.geoservice.dlr.de/web/datasets/hydrosheds_v2) 在公开地图中已筛选、简化的细节河线截取。资料由 WWF、麦吉尔大学、DLR 与 Confluvio 合作开发，适用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。岸线的来源和许可见[资料说明](../SOURCES.md)。字位及端点用于识图，不能据此判断通航条件、水深或小说年代的实际河口。
+目前提供 20 段下游追踪。首批核查的中美洲 20 个现代河名中，13 个有可验证的连续河段。首批 12 条从 [HydroSHEDS v2.0 北美 RIV](https://a.geoservice.dlr.de/web/datasets/hydrosheds_v2) 在公开地图中已筛选、简化的细节河线截取。资料由 WWF、麦吉尔大学、DLR 与 Confluvio 合作开发，适用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。岸线的来源和许可见[资料说明](../SOURCES.md)。字位及端点用于识图，不能据此判断通航条件、水深或小说年代的实际河口。
+
+## 高原雨沟
+
+从[瓜基利余部东侧的耶斯克尼奥沟](https://ekko82.github.io/aztec-immortal-map/#landmark=yesqueno&downstream=1)沿雨沟往北约 42 公里，到埃尔阿格里托洼地西南的汇口为止。共 420 个顶点，原图两段在同一节点相接。标有 `intermittent` 的追踪线是季节性汇流路径。下游的资料有出入，见[湿地调查与现代河网的差异](drainage.md)。
 
 ## 江南两段水路
 
@@ -53,7 +57,7 @@ python tools/downstream.py work/mobile data/downstream.json
 ```
 
 - `data/downstream.json` 用 `data/landmarks.json` 的 id 索引。每条记录提供 `end` 终点说明、`note` 短注、`source` 依据、`coords` 整数经纬度和 `breaks`。坐标除以 10000 即可得到度数。第 0 点与对应标注点一致。
-- `breaks` 为原折线共享端点在结果中的零起算下标。绘制每一段时要包含首尾两点，下一段从同一节点开始。没有中间接点时为空数组。19 条合计 13,119 个顶点、194 个中间接点。每个点列在本批河网中均无自交或重复顶点。
+- `breaks` 为原折线共享端点在结果中的零起算下标。绘制每一段时要包含首尾两点，下一段从同一节点开始。没有中间接点时为空数组。20 条合计 13,539 个顶点、195 个中间接点。每个点列在本批河网中均无自交或重复顶点。
 - `into` 指向下一张河流或河口卡。莫潘河和马卡尔河带 `into: "belize-river"`。两者在布兰奇茅斯交于相同的河网节点。另核伯利兹河干流从该汇口经 `-90_15_3` 的第 47、46、45、43 条折线到达干流字位。两次查看分别定位在各自河名处，汇口与干流标注之间不额外连线。
 - 原细节河网每换折线必须首尾整数坐标完全相同。末端至海的河流从下游逆查最后一个非共线岸线交点，在同一万分度方格内取来向一侧的最近格点。保留的最后一小段只截短，不往海里延长。中美洲首批 12 条的 9 个岸线终点距图中原始岸线至多 9.4 米，均在岸上或陆侧。3 个汇口保留原节点。距离按当地近似米制换算，岸线误差只表示量化及绘图差异。
 

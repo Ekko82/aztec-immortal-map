@@ -130,8 +130,8 @@ function pngCredits(w,h){
   bcCredit+(online?'  ·  在线图层与署名 mapterhorn.com/attribution/':''),
   'Raster Circumpolar Arctic Vegetation Map v1 · Raynolds & Walker (2019) · doi.org/10.17632/c4xj5rv6kv.1 · 改绘，限非商业使用 · CC BY-NC 3.0 · creativecommons.org/licenses/by-nc/3.0/',
   '北美河网改绘 · HydroSHEDS v2.0 RIV · WWF, McGill, DLR, Confluvio · Lehner et al. (2022) · doi.org/10.1029/2022EO220167 · hydrosheds.org · CC BY 4.0',
-  '鄱阳湖、洞庭湖 · 水面出现频率（1984–2024） · Global Surface Water v1.5 · Source: EC JRC/Google · Pekel et al. (2016) · doi.org/10.1038/nature20584',
-  '亚洲与部分河口改绘 · SWOT River Database (SWORD) v17c · Gearon et al. (2026) · doi.org/10.5281/zenodo.23870877 · Altenau et al. (2021) · CC BY 4.0',
+  '鄱阳湖、洞庭湖与墨西哥内陆 · 水面出现频率（1984–2024） · Global Surface Water v1.5 · Source: EC JRC/Google · Pekel et al. (2016) · doi.org/10.1038/nature20584',
+  '亚欧及部分河口改绘 · SWOT River Database (SWORD) v17c · Gearon et al. (2026) · doi.org/10.5281/zenodo.23870877 · Altenau et al. (2021) · CC BY 4.0',
   glcnmoCredit,forestCredit,copCredit(30),copCredit(90)
  ];
  const rows=Math.ceil(lines.length/columns);
@@ -142,12 +142,14 @@ function printCredits(c,v,footer=pngCredits(c.canvas.width,c.canvas.height)){
  const {fs,lines,rows,columns,height}=footer;
  c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.fillStyle='#fffffff0';c.fillRect(0,h-height,w,height);
  c.textBaseline='middle';c.textAlign='left';c.fillStyle='#19324b';c.font='600 '+fs*1.54+'px '+fontFamily;
- const str='阿兹特克的永生者　'+(measureCaption()||figure?.title||routes[rid]?.title||P[selected]?.t||'历史地形图')+'   ·   '+(nearHuang(v)?eraTitles[waterEra()]+' · '+(modern()?'现代河网':'水系示意，今岸线'):(modern()?'现代对照':'阅读地图'))+'   '+D.version;
+ const str=v.proj?'阿兹特克的永生者 · '+(v.proj.equal?'Equal Earth · 等积世界地图':'Web Mercator · 墨卡托世界地图')+(rid<0?'':' · '+routes[rid].title):'阿兹特克的永生者　'+(measureCaption()||figure?.title||routes[rid]?.title||P[selected]?.t||'历史地形图')+'   ·   '+(nearHuang(v)?eraTitles[waterEra()]+' · '+(modern()?'现代河网':'水系示意，今岸线'):(modern()?'现代对照':'阅读地图'))+'   '+D.version;
  c.fillText(str,fs,h-height+fs*1.33,w*.7);
+ if(!v.proj){
  const [size,m]=getScale(v,Math.min(110,v.w*.14));
  const x=w-fs*2,y=h-height+fs*1.9;
  c.strokeStyle='#21415e';c.lineWidth=Math.max(2,fs*.1);c.beginPath();c.moveTo(x-size*v.r,y-fs*.56);c.lineTo(x-size*v.r,y);c.lineTo(x,y);c.lineTo(x,y-fs*.56);c.stroke();
  c.font='500 '+fs*1.14+'px '+fontFamily;c.textAlign='right';c.fillText(m,x-fs*.2,y-fs*.8);
+ }
  c.textAlign='left';c.font='600 '+fs*1.1+'px '+fontFamily;
  c.fillText('原著 · 挥剑斩云梦　非官方互动地图 · '+atlasRepo+'　仅供阅读，请勿用于导航。',fs,h-height+fs*2.99,w-2*fs);
  c.fillStyle='#385366';c.font=fs+'px '+fontFamily;
@@ -252,7 +254,16 @@ function fieldPoint(id,p){
 }
 function openReaderLink(hash=location.hash){
  if(!hash)return false;
+ if(earth)leaveEarth();
  const params=new URLSearchParams(hash.slice(1));
+ if(params.get('area')==='earth'||['equal','mercator'].includes(params.get('earth'))){
+  const inner=new URLSearchParams(params);
+  for(const k of ['earth','meridian','magnify','north','radius','point'])inner.delete(k);
+  if(inner.get('area')==='earth')inner.delete('area');
+  if(inner.has('view')||inner.has('route')||inner.has('place'))openReaderLink('#'+inner);
+  else if(!lastData)region('mexico',true);
+  showEarth(params);return true;
+ }
  const chapter=chapterNumber(params.get('chapter')||'');
  if(chapter>=0){
   // A text-only preview may have been opened on top of a saved station.

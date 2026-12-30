@@ -72,7 +72,7 @@ python tools/build.py --unpack-to work/tiles
 python tools/terrain_detail.py --dem work/dem --cover work/cover --west work/nw.tif --east work/ne.tif --cache work/cover-cache --output work/tiles/mesh
 ```
 
-工具只生成清单中的 3,975 块。它在输出目录写入局部 `index.json`，不要用它覆盖全图索引。更换地形输入后，在工作副本中按西南角经度、纬度和跨度三个字段替换相应记录。下列命令在项目根目录执行。
+工具只生成清单中的 4,080 块。它在输出目录写入局部 `index.json`，不要用它覆盖全图索引。更换地形输入后，在工作副本中按西南角经度、纬度和跨度三个字段替换相应记录。下列命令在项目根目录执行。
 
 ```python
 import json
@@ -162,7 +162,7 @@ python tests/water.py
 
 ## 重制水域和下游追踪线
 
-普通维护可直接从当前图包重新生成追踪线。脚本校验河段编号和整数接点，保留原折线的分段信息。改过河线排序、海岸或地名点时需重新核对 [19 条路径](downstream.md)。
+普通维护可直接从当前图包重新生成追踪线。脚本校验河段编号和整数接点，保留原折线的分段信息。改过河线排序、海岸或地名点时需重新核对 [20 条路径](downstream.md)。
 
 ```sh
 python tools/build.py --unpack-to work/tiles
@@ -341,6 +341,20 @@ python tests/seasonal.py
 ```
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，按上文先解包、再用 `--pack-from` 重新分组，最后运行 `python tests/web.py`。
+
+### v1.9.0 河道与等积世界全图
+
+[资料、重建顺序与复核方法](drainage.md)说明为什么有些沟道只在雨季出现。修改几何之后，先核对河湖的整数接点，再生成相应图层的显示等级。保存旧包以便已打开的网页读完旧版本。
+
+```sh
+python tools/river_visibility.py --check data/river-visibility.json
+python tests/highlands.py --browser
+python tests/projection.py
+```
+
+- `highlands.py` 核查两套时期的河网、概览切换、支沟接点、湖面查询和 8 处接合。浏览器检查同时读取画布上的河线像素和查询结果，覆盖尤卡坦低地的可选汇流层。
+- `projection.py` 独立检查 EPSG 1078 算例、正逆投影、相同地面半径的圆、换日线两侧、平移比例尺、选点与返回、图面导出和分享链接。另在断网时用桌面浏览器打开完整单文件、移动 WebKit 打开轻量单文件。
+- 全图的代码在 [projection.js](../src/projection.js) 和 [world.js](../src/world.js)。先将常规低倍底图重投影，放大后只为视野附近另取更细的地图分块。地名和行程用地理坐标单独投影。导出图片和屏幕共用投影函数。
 
 ### v1.8.0 历史地点、漕运与城市近景
 

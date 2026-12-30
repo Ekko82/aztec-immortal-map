@@ -8,7 +8,7 @@ body,[tabindex],button{outline-offset:1px}
 #atlas{isolation:isolate;overscroll-behavior:none}
 [hidden]{display:none!important}
 #map,#ink{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
-#map{pointer-events:none}#ink{outline:none;cursor:grab}
+#map{pointer-events:none;transform-origin:0 0}#ink{outline:none;cursor:grab}
 #ink:active{cursor:grabbing!important}
 #atlas.measuring #ink{cursor:crosshair!important}
 input,button,select{font:inherit;color:inherit;border:none;outline:none;background:none;padding:0;margin:0;min-width:0}
@@ -541,6 +541,8 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
 .reachDetail .fieldActions .smallAction{min-height:39px;color:#006774;background:#e5f5f5}
 .reachDetail .fieldActions .action{background:#1967d2;color:white}
 .localGeo{border-top:1px solid var(--line);margin-top:13px;padding-top:12px}
+.panGuide p{line-height:1.65;margin:6px 0 10px}
+.saltInfo{display:block;color:#486675;line-height:1.58;border-left:3px solid #8bcdda;padding-left:10px;margin-bottom:12px}
 .localGeo h3{color:#29445d;font-weight:550;margin-bottom:8px}
 .localGeo .token{min-height:35px;background:#e8f5f7;color:#076271;border-color:transparent}
 .basisNote{margin-top:13px;padding:10px 12px;background:#f3f6f9;border-radius:12px;overflow-wrap:anywhere}
@@ -587,6 +589,10 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
 @media(max-width:355px){#drawer .chapterHead .panelTop h1{font-size:16px}.chapterNav{padding-inline:5px}.chapterNav .smallAction{padding-inline:3px;font-size:12px}}
 
 /* Only shown over the Huang–Huai region. Same footprint for all three dates. */
+#panLegend{position:absolute;z-index:1;top:calc(var(--top) + 60px);left:var(--pad);color:#215965;font-weight:550;gap:6px;height:36px;font-size:12.5px;padding:0 10px 0 13px}
+#panLegend i{width:20px;border-top:2px dashed #318d99}
+#panLegend b{width:15px;height:10px;background:#b3e1eb;border:1px dashed #398991;border-radius:60% 35%;margin-left:4px}
+#panLegend svg{width:14px;height:14px}
 #waterYears{position:absolute;z-index:1;left:var(--pad);top:calc(var(--top) + 64px);border-radius:22px;padding:4px;display:flex;gap:1px}
 #waterYears button,.eraChoices button{padding:0 12px;height:35px;border-radius:20px;font-size:13px;color:#28546b;font-weight:600}
 #waterYears [aria-pressed=true],.eraChoices [aria-pressed=true]{background:#116ba9;color:white}
@@ -605,13 +611,14 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
 #drawer[data-pane=huang] .fieldDetail p{margin:10px 0}
 #drawer[data-pane=huang] .fieldDetail{padding-top:11px}
 @media(max-width:759px) and (min-height:441px){
+ #panLegend{left:11px;top:calc(var(--top) + 103px)}
  #waterYears{left:11px;top:calc(var(--top) + 101px)}
  #waterYears button{height:33px;padding:0 10px}
- #drawer[data-pane=huang]{top:auto;bottom:calc(11px + var(--safe));max-height:min(56%,calc(100% - 134px - var(--safe)))}
+ #drawer[data-pane=pans],#drawer[data-pane=huang]{top:auto;bottom:calc(11px + var(--safe));max-height:min(56%,calc(100% - 134px - var(--safe)))}
 }
 @media(max-height:440px){
- #waterYears{top:calc(var(--top) + 53px)}
- #drawer[data-pane=huang]{width:min(325px,53%)}
+ #panLegend,#waterYears{top:calc(var(--top) + 53px)}
+ #drawer[data-pane=pans],#drawer[data-pane=huang]{width:min(325px,53%)}
 }
 
 /* Reader's atlas — separate notes, on-map planning lines, permalink. */
@@ -727,6 +734,101 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
 #worldGuide button:hover{background:#e1ebfa}
 #worldGuide button svg{width:24px;height:24px}
 
+/* Whole-world view. The modal preserves the detailed map and reading card. */
+#earthPill{position:absolute;bottom:calc(30px + var(--safe));left:50%;transform:translateX(-50%);color:var(--deep);gap:6px;padding:0 14px;height:38px}
+#earth{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;margin:0;overflow:hidden;border:0;background:#f3f7fb;color:#233d59}
+#planet{display:block;position:absolute;inset:0;width:100%;height:100%;outline:none;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+#planet:active{cursor:grabbing}
+.earthBar,.earthTools,.earthModes,.earthOptions,.earthOptions>div,#earthPoint,#earth footer{display:flex;align-items:center}
+.earthBar,#earthBarBelow,#earthControl,#earthLegend,#earth footer,#earthUrl{position:absolute}
+.earthBar{top:var(--top);left:var(--pad);right:var(--pad);justify-content:space-between;pointer-events:none}
+#earth .surface{pointer-events:auto;border-radius:25px}
+#earth button{font-weight:550;padding:0 14px;min-height:40px;border-radius:24px}
+#earth button svg{color:#345c86}
+#earth button[aria-pressed=true]{color:white;background:#1767d7}
+#earth button[aria-pressed=true] svg{color:white}
+#earth .earthModes{position:absolute;left:50%;transform:translateX(-50%);padding:4px}
+#earth .earthModes button{min-height:36px;min-width:97px}
+#earth .earthTools button,#earthControl button{padding:0;width:42px}
+#earthControl{bottom:calc(48px + var(--safe));right:var(--pad);display:grid}
+#earth #earthControl button{padding:0;border-radius:40px;height:43px}
+#earthControl button+button{position:relative}
+#earthControl button+button:before{content:"";border-top:1px solid #dce6ee;position:absolute;inset:0 9px auto}
+#earthLegend{top:calc(var(--top) + 59px);left:10%;right:10%;text-align:center;pointer-events:none;text-shadow:0 0 3px white,0 0 6px white}
+#earthLegend h1{font-size:19px;line-height:1.5;letter-spacing:1px;color:#1b405e}
+#earthLegend p,#sameRadius p{color:#4d677d;margin:3px 0;line-height:1.6;font-size:13px}
+#earthBarBelow{bottom:calc(34px + var(--safe));left:50%;transform:translateX(-50%);display:grid;gap:13px;justify-items:center;pointer-events:none}
+.earthOptions{gap:10px}
+#earth #sameRadius{padding:12px 18px;border-radius:16px;width:max-content;max-width:min(470px,92vw);background:#fffffff5}
+#sameRadius>div{display:flex;align-items:center;white-space:nowrap;font-weight:600;gap:6px}
+#sameRadius label{margin-left:auto;font-weight:400}
+#sameRadius select{color:#184f87;background:#e8f2fa;border-radius:7px;padding:4px 6px;cursor:pointer}
+#sameRadius i{width:14px;height:14px;border-radius:100%;border:2px solid #cc572b;background:#f8c59f}
+#earthPoint{gap:9px;padding:4px 5px 4px 17px;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums}
+#earthPoint span{min-width:116px;text-align:center}
+#earth #earthPoint button{min-height:35px;padding:0 12px}
+#earth #earthPoint button:last-child{padding:0;width:30px}
+#earth footer{inset:auto 0 var(--safe);height:25px;justify-content:space-between;font-size:11px;color:#405b72;text-shadow:0 0 4px white,0 0 4px white;pointer-events:none}
+#earthStatus{padding:0 12px}
+#earth footer button{font-weight:400;font-size:11px;pointer-events:auto;min-height:24px;text-shadow:inherit}
+#earthUrl{top:calc(var(--top) + 61px);width:min(480px,88vw);left:50%;transform:translateX(-50%);padding:12px 17px}
+@media(max-width:759px){
+ #earth .earthBar>button span,#earthLegend h1{display:none}
+ #earth button{font-size:13px;padding:0 10px}
+ #earth .earthModes{left:45%;padding:3px}
+ #earth .earthModes button{min-width:75px}
+ #earth .earthTools button{width:37px}
+ #earthPill{bottom:calc(36px + var(--safe));font-size:13px}
+ #earthControl{bottom:calc(94px + var(--safe))}
+ #earth #earthControl button{width:38px;height:40px}
+ #earthLegend{top:calc(var(--top) + 62px);left:12%;right:12%}
+ #earth #sameRadius{width:min(340px,80vw);font-size:13px;padding:10px 12px}
+ #earth #sameRadius p{font-size:12px}
+ #earthBarBelow{gap:9px}
+ #earth #earthPoint{padding-left:10px;gap:3px;font-size:12px}
+ #earth #earthPoint button{font-size:12px;padding:0 8px}
+ .earthOptions{gap:7px}
+}
+@media(max-width:759px) and (min-height:441px){
+ #earth:not(.magnified) #earthLegend{top:clamp(74px,14dvh,150px)}
+ #earth:not(.magnified) #earthLegend h1{display:block}
+ #earth:not(.magnified) #earthControl{display:flex;right:50%;transform:translateX(50%);bottom:calc(91px + var(--safe))}
+ #earth:not(.magnified) #earthControl button+button:before{inset:8px auto 8px 0;border-left:1px solid #dce6ee;border-top:0}
+ #earth:not(.magnified) #earthBarBelow{gap:64px}
+ #earth.magnified #earthControl{bottom:calc(220px + var(--safe))}
+}
+@media(max-width:359px){
+ #earth .earthModes button{min-width:65px;padding:0 7px}
+ #earth #sameRadius{width:90vw}
+ #earth .earthTools button{width:33px}
+}
+@media(max-height:620px) and (min-width:760px),(max-height:560px),(min-width:760px) and (max-aspect-ratio:6/5){
+ #earthLegend h1{display:none}
+}
+@media(max-height:440px){
+ #earthLegend{display:none}
+ #earth #earthControl{bottom:calc(30px + var(--safe));right:10px}
+ #earthBarBelow{bottom:calc(25px + var(--safe));gap:6px}
+ #earth .earthOptions button{min-height:34px}
+ #earth #sameRadius p{display:none}
+}
+
+#earthCompare{display:none}
+#earth.magnified #earthLegend{display:none}
+#bar.steady{color:#0955a1;border-color:#1360bb}
+#bar.steady #scaleText{color:#0955a1;font-weight:650}
+@media(max-width:759px) and (min-height:650px) and (max-aspect-ratio:3/5){
+ #earth:not(.targeting):not(.magnified).showEqual #earthCompare{display:grid;position:absolute;bottom:calc(148px + var(--safe));width:100%;justify-items:center;gap:10px;color:#4c6982;font-size:13px}
+ #earthCompare>div{display:flex;gap:12px}
+ #earth #earthCompare button{background:#e4eff9;padding:0 16px;color:#175387}
+ #earthCompare small{font-size:12px;opacity:.75}
+}
+@media(min-width:760px) and (min-height:621px){
+ #earthLegend h1{display:block}
+}
+@media(min-width:760px) and (max-width:920px){
+ #earthPill{left:53%}
+}
 /* Kingdom roads. Keep surface names visible when colour alone is ambiguous. */
 .pavingKey,.pavingKey span,.surfaceRun,.roadEra{display:flex;align-items:center}
 .pavingKey{flex-wrap:wrap;gap:6px 13px;margin:10px 0;color:#55442f;font-size:12.5px}

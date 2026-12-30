@@ -99,7 +99,7 @@ function routeRow(id){
  const a=P[r.pts[0]].t, b=P[r.pts.at(-1)].t;
  return row('data-route="'+id+'"','route',r.title,(r.plan?'拟议 · ':'')+r.pts.length+' 站 · '+a+' → '+b,'ocean',rid===id?'activeRow':'');
 }
-const areaRow=k=>row('data-area="'+k+'"','map',areas[k][0],areas[k][4],'teal');
+const areaRow=k=>row('data-area="'+k+'"',k==='earth'?'globe':'map',areas[k][0],areas[k][4],'teal');
 const rowGroup=(text,body)=>body?'<div class="group">'+esc(text)+'</div><div class="list">'+body+'</div>':'';
 let family=-1, searchLimit=40;
 function clueBox(q,chosen){
@@ -217,6 +217,8 @@ function results(){
    normalize(routes[i].title).includes(q)?1:routes[i].series?2:3;
   rs=routeWords.flatMap((word,i)=>word.includes(q)||routes[i].pts.some(p=>pSearch[p].keys.has(q))?[i]:[]).sort((a,b)=>rank(a)-rank(b));
   as=Object.keys(areas).filter(k=>k!=='huanghuai'&&normalize(areas[k][0]+(k==='valley'?' 谷地水系 古湖水系 入湖河流 湖群来水 内流盆地 墨西哥谷地水系':k==='dike'?' 防洪堤 湖堤 Albarradón de Nezahualcóyotl':
+   k==='earth'?' 全球 全图 等积投影 等积全图 平等地球 Equal Earth 墨卡托 Mercator 格陵兰 格陵兰岛 北极 面积 等距圈 比例尺':
+   k==='salinas'?' 内流区 萨卡特卡斯 季节性水面 间歇河 断流 盐湖 湖群':
    k==='liao'?' 辽东 辽东地区 辽东半岛':
    k==='tundra'?' 极地苔原 冻原 北极圈 北方冻土 北部苔原 tundra':
    k==='threePeaks'?' 阿拉斯加三峰 北美三峰 三座神峰 三神峰':
@@ -418,10 +420,10 @@ function catalog(){
 }
 function regions(){
  return head('地区','选择地区后自动调整视野')+
-  '<div class="list">'+atlasShelf()+'</div>'+rowGroup('政区与族群',['yucatan','heartlands'].map(areaRow).join(''))+
+  '<div class="list">'+areaRow('earth')+atlasShelf()+'</div>'+rowGroup('政区与族群',['yucatan','heartlands'].map(areaRow).join(''))+
   rowGroup('黄河与漕运',canalEntry()+areaRow('huanghuai'))+
   rowGroup('北美水系',['mississippi','greatlakes','stMarys','mackinac','detroit','lawrence'].map(areaRow).join(''))+
-  rowGroup('中美洲',Object.keys(areas).slice(0,12).map(areaRow).join(''))+
+  rowGroup('中美洲',Object.keys(areas).slice(0,12).concat('salinas').map(areaRow).join(''))+
   rowGroup('太平洋两岸',Object.keys(areas).slice(12,19).map(areaRow).join(''))+
   rowGroup('加勒比、大西洋与世界',Object.keys(areas).slice(19,23).map(areaRow).join(''))+
   rowGroup('北方沿岸与极地',Object.keys(areas).slice(23,31).map(areaRow).join(''));
@@ -447,7 +449,7 @@ function layersHTML(){
  const sat=L.base==='satellite';
  const toggles=rowGroup('地形与水系',
   sw('bathymetry',sat?'水深设色 · 卫星模式不可用':'水深设色','waves',null,sat,depthEnabled())+waterKey()+sw('contours','等高线 · 放大至山区查看','mountain')+
-  sw('streams','河流与支流','waves')+runoffOption(screenCamera())+sw('waters','湖泊水面','island'))+
+  sw('streams','河流与支流','waves')+runoffOption(screenCamera())+(L.streams&&nearSalt(screenCamera())?panKey():'')+sw('waters','湖泊水面','island'))+
   rowGroup('地名与标记',sw('names','小说地名与标记','pin')+sw('more','增加地名密度','text',null,!L.names)+sw('region','区域与山海名称','globe')+
   sw('landmarks','山川与岛屿 · 可点击查资料','waves'))+
   rowGroup('历史与现代', (nearHuang(screenCamera())?row('data-open="huang"','waves','黄淮水系与漕运',eraTitles[waterEra()]+' · 阅读图例','ocean'):'')+sw('modern','现代地理对照','city',null,sat,modern())+sw('ancient','墨西哥谷地古湖 · 1519','history',null,modern()||!L.waters,ancient())+
@@ -456,7 +458,7 @@ function layersHTML(){
  '<div class="bases">'+[['terrain','地形'],['plain','简洁'],['satellite','卫星 · 在线']].map(([k,t])=>'<button class="base" data-base="'+k+'" aria-pressed="'+(k===L.base)+'"><canvas data-preview="'+k+'" width="194" height="112"></canvas>'+t+'</button>').join('')+'</div>'+
  '<div class="inside"><button class="switch" role="switch" data-base="'+(L.base==='online'?'terrain':'online')+'" aria-checked="'+(L.base==='online')+'">'+icon('mountain')+'<span class="grow">在线高程地形 · Mapterhorn</span><i></i></button>'+
  '<p class="muted">'+(webEdition?'基础地图按视野从本站加载。':'基础地图已内嵌。')+'仅在线图层会向 Mapterhorn 请求当前区域的图块。卫星影像采用现代地理，缺图处回退到基础地形。</p></div>'+
- layerThemes()+toggles+'<div class="group divider">其他区域概览</div><div class="list">'+
+ '<div class="list">'+areaRow('earth')+sw('steady','平移时保持中心比例尺','ruler')+'</div>'+layerThemes()+toggles+'<div class="group divider">其他区域概览</div><div class="list">'+
  Object.entries(zones).map(([k,[n,col]])=>sw(k,n,'',col)).join('')+'</div>'+
  '<div class="inside"><p class="muted">色块概括主要活动区，边界仅供阅读定位。现代对照显示今地名、部分行政界线及现代水面。</p></div>';
 }
@@ -487,6 +489,7 @@ function htmlFor(which){
   case 'routes':return routeList();
   case 'records':return historyShelf();
   case 'huang':return basinArticle();
+  case 'pans':return highlandGuide();
   case 'figures':return figureDirectory();
   case 'figure':return figureArticle();
   case 'regions':return regions();
@@ -633,7 +636,7 @@ function spotHTML(id,small=false){
    !modern()&&L.waters&&[820,825,845].includes(id)?action('probePlace','waves',id===845?'看岛屿':'看水系','soft'):
    L.waters&&p.shoreFrame&&(modern()||id<=165)?action('probePlace','waves',p.modernSample?'看水库深浅':'看相对深浅','soft'):
    finestMesh(...p.co)?.size<=1?action('probePlace','target','查地形','soft'):'')+
-  action('fromHere','ruler','从这里测距','soft')+'</div>'+canalPlace(id)+cityPlaces(p)+historyNotes(id)+modernReference(p)+contextPlaces(id)+
+  action('fromHere','ruler','从这里测距','soft')+'</div>'+plateauGuide(id)+canalPlace(id)+cityPlaces(p)+historyNotes(id)+modernReference(p)+contextPlaces(id)+
   horseLink(p.t)+mentionChapters(id)+relatedNames(id)+placeRoads(id)+localGeography(p)+pointFigures(id)+nearbyPlaces(id)+
   (additional?'<details class="details"><summary>地名、参照与章节线索</summary>'+
   (p.aliases?'<b>别名与检索词</b>　'+esc(p.aliases)+'<br>':'')+'<b>类别</b>　'+kind+'<br>'+
@@ -683,7 +686,7 @@ function renderCard(){
     (selected<0?'':!minimized?spotHTML(selected,withStation):rid<0?briefPlace(P[selected]):'');
   travel.scrollTop=0;
  }
- markHeight();
+ markHeight();showPanLegend(screenCamera());
 }
 let timer=0;
 function pause(){
@@ -752,6 +755,7 @@ function endRoute(){
  closePanel();invalidate();
 }
 function jump(key){
+ if(key==='earth'){showEarth();return}
  if(key==='huanghuai'){basinJump('all');return}
  if(!Object.prototype.hasOwnProperty.call(areas,key))return;
  if(key==='yucatan'&&!thematicLayers()){L.clans=true;districtTopic='clans'}
@@ -784,9 +788,10 @@ function updateSources(v){
  }
 }
 function updateFoot(v){
- showWaterYears(v);
+ showWaterYears(v);showPanLegend(v);
  const margin=(v.h-v.k*360)/2;
  const links=$('worldGuide');
+ $('earthPill').hidden=v.z>5||!!pane||quiet||rid>=0||selected>=0||soundings||measure;
  links.hidden=margin<174||quiet||!!pane||rid>=0||selected>=0||soundings||measure||v.z>1.55;
  if(!links.hidden)links.style.setProperty('--margin',Math.round(margin)+'px');
  const q=pointerXY&&inProjection(v,pointerXY[1])?geoAt(v,...pointerXY):[wrap(v.x),latOf(v.y)];
@@ -800,6 +805,7 @@ function updateFoot(v){
  }
  lastPos=q;$('coord').textContent=coords(q);
  const [w,str]=getScale(v,compact()?77:113);
+ $('bar').classList.toggle('steady',L.steady);
  $('bar').style.width=w+'px';$('scaleText').textContent=str;
  $('attribution').textContent=compact()?(D.coreOnly?'轻量离线':'地图数据'):'地图数据 · '+(L.base==='satellite'?'卫星对照':modern()?'现代对照':L.base==='plain'?'简洁地图':'历史地形');
  $('onlineCredit').hidden=!['online','satellite'].includes(L.base);

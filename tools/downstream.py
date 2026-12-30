@@ -21,6 +21,10 @@ from vectors import decode, SCALES
 # of rows (zero based) in each detail tile. Never guess a branch by width.
 JUNCTION = (-890799,171763)
 SPECS = {
+    'yesqueno': (
+        '埃尔阿格里托西南 · 追踪止于此处', '从瓜基利余部东侧沿雨沟往北。墨西哥统计与地理研究所 2020 年的湿地调查记载，雨水流向埃尔阿格里托。河网模型到该洼地附近便与调查记载有出入，所以只追到西南侧的汇合点。这里没有可以一路通海的常流水道。',
+        (-1022965,231657), {'-104_22_8':[126,118]},
+        '', 'https://www.inegi.org.mx/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/nueva_estruc/702825197568.pdf#page=27'),
     'rio-usumacinta': (
         '弗龙特拉以北 · 格里哈尔瓦河口内侧', '沿乌苏马辛塔河北下，过峡谷后接纳圣佩德罗河，再经三汊口一带与格里哈尔瓦河汇合。末段止于现代河口内侧，湿地分汊与沙洲会移动。',
         (-926815,185731), {'-95_15_3':[152,151,193,192,191,248,249,250,142,137,121,124,122,120,118,119,34,31,30,28,17,15]},
@@ -183,7 +187,7 @@ def build(tiles, features):
             # final river vertex, in the lower estuary, precedes the open gulf.
             if (-914262,177590) not in coords or labels['rio-grijalva'] not in coords:
                 raise ValueError('Missing Usumacinta confluence')
-        elif key!='rio-san-pedro':
+        elif key not in ('rio-san-pedro','yesqueno'):
             x,y = terminal
             tile = f'{x//50000*5}_{y//50000*5}'
             coast = [p for tag,p in lines('coast',tile) if tag==0]
@@ -192,6 +196,8 @@ def build(tiles, features):
         if len(coords)<2 or len(set(coords))!=len(coords):
             raise ValueError('Degenerate or repeated node in '+key)
         output[key] = dict(end=end,note=note,coords=coords,breaks=turns,source=source)
+        if key=='yesqueno':
+            output[key]['intermittent'] = True
         if into:
             output[key]['into'] = into
     output.update(shanghai_reaches(features,lines('river','120_30_3')))
