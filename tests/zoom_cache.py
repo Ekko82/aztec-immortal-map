@@ -151,6 +151,7 @@ def idle_policy(browser,connection):
             idle.push(String(url));peak=Math.max(peak,++inflight);
             try{
               if(idle.length===1)throw Error('simulated idle transfer failure');
+              await new Promise(done=>setTimeout(done,50));
               return await normal(url,opts);
             }finally{inflight--}
           };
@@ -166,7 +167,7 @@ def idle_policy(browser,connection):
         if connection.get('saveData') or connection['effectiveType']=='3g':
             assert not idle,idle
         else:
-            assert len(idle)>1 and peak==1,(idle,peak)
+            assert len(idle)>3 and peak==3 and len(idle)==len(set(idle)),(idle,peak)
         assert ready(p)['view']==s['view'] and not p.locator('#retryData').is_visible()
         for sign in (-1,1):
             p.evaluate(WHEEL,[sign,10,48])
@@ -187,6 +188,13 @@ if __name__=='__main__':
                     result=run(b,phone,source)
                     print(json.dumps(result),flush=True)
                     verify(result)
+                if '--quick' not in sys.argv:
+                    # The next river class in Petén used to need a separate
+                    # foreground request even after all the relief was ready.
+                    maya=run(b,phone,WEB,'view=-89.65,17.44,8.5',rounds=2)
+                    verify(maya)
+                    assert not maya['cycles'][0]['steps'][0]['requests'],maya
+                    print('Maya first zoom after idle',maya['cycles'][0],flush=True)
                 if not phone and '--quick' not in sys.argv:
                     touch_rounds(b)
                     for link in [dict(saveData=True,effectiveType='4g'),dict(effectiveType='3g'),dict(effectiveType='4g')]:

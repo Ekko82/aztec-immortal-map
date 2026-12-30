@@ -37,6 +37,11 @@ function sliceBlock(b,off,n){
  const pos=off-(b.span?.start||0);
  return b.subarray(pos,pos+n);
 }
+// An off-centre zoom moves the visible edge as well. Allow a small
+// margin on either side to avoid a late request for a single corner.
+function forecastWindow(next,v){
+ return screenCamera(next,v.w+Math.max(56,v.w/6),v.h+Math.max(56,v.h/6),v.r);
+}
 function prefetchAllowed(){
  const link=navigator.connection;
  return navigator.onLine&&!link?.saveData&&!/2g|3g/.test(link?.effectiveType);
@@ -45,7 +50,7 @@ function prefetchAllowed(){
 // request; crossing an already-loaded slice must not pull the whole pack
 // just in case. Metered or slow connections reuse existing bytes only.
 function idlePacks(goals){
- let budget=compact()?3100000:3800000;
+ let budget=compact()?3500000:3800000;
  const spans=new Map();
  if(prefetchAllowed()){
   for(const key of goals.keys()){
@@ -55,18 +60,29 @@ function idlePacks(goals){
    else spans.set(name,{start:off,end:off+n});
   }
  }
+ // Keep a short queue so a single slow response doesn't stall every
+ // neighbour. The idle loop still decodes one tile at a time and checks
+ // the current camera before asking for the next block.
+ const remaining=spans.entries(),pending=new Map();
  return async key=>{
-  const found=groupBlock(key);
-  if(found)return found;
-  const [name]=locations.get(key),span=spans.get(name);
-  if(!span||groupCache.has(name)||pendingGroups.has(name))return;
-  spans.delete(name);
-  const {start,end}=span,wanted=viewWindow(name,start,end-start);
-  if((wanted?wanted.end-wanted.start:groupSizes.get(name))>budget)return;
-  try{
-   const bytes=await getGroup(name,start,end-start,true);
-   budget-=bytes.byteLength;
-   return groupBlock(key);
-  }catch{} // Normal visible loads still get their retry and error paths.
+  while(pending.size<3){
+   const next=remaining.next();
+   if(next.done)break;
+   const [name,{start,end}]=next.value;
+   if(groupCache.has(name)||pendingGroups.has(name))continue;
+   const wanted=viewWindow(name,start,end-start);
+   const size=wanted?wanted.end-wanted.start:groupSizes.get(name);
+   if(size>budget)continue;
+   budget-=size;
+   // Account for servers that return the whole file. Let foreground
+   // reads retry failures, keeping speculative errors out of the UI.
+   pending.set(name,getGroup(name,start,end-start,true).then(
+    bytes=>{budget+=size-bytes.byteLength},
+    ()=>{}
+   ).finally(()=>pending.delete(name)));
+  }
+  const request=pending.get(locations.get(key)[0]);
+  if(request)await request;
+  return groupBlock(key);
  };
 }

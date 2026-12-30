@@ -373,6 +373,8 @@ function copies(v,w,e,slack=0){
 }
 const riverWindows=Object.entries(D.riverExtents).map(([key,[w,s,e,n]])=>({key,w,e,s:merc(s),n:merc(n),level:Number(key.split('_')[2])||0}));
 function riverGroups(v,forecast){
+ // Include the next stream class when a short wheel turn can cross it. // @site
+ if(webEdition&&forecast)v={...v,z:v.z+.35}; // @site
  // A reach is filed by its head. Its mouth can lie in another cell.
  const result=[],pad=5/v.k;
  for(const b of riverWindows){
@@ -795,7 +797,7 @@ async function warmRelief(v,owner,back){
  }
  if(room<16000)return;
  const next=limit({...v,z:v.z+1.2});
- const area=screenCamera(next,v.w+56,v.h+56,v.r),list=[],goals=new Set();
+ const area=/*@site*/webEdition?forecastWindow(next,v):/*@end*/screenCamera(next,v.w+56,v.h+56,v.r),list=[],goals=new Set();
  if(L.streams&&area.z>=5.98&&points>0)riverGroups(area,key=>{
   if(!cache.has(key))goals.add(key);
  });
