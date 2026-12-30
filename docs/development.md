@@ -345,6 +345,11 @@ python tests/seasonal.py
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，按上文先解包、再用 `--pack-from` 重新分组，最后运行 `python tests/web.py`。
 
+### v1.10.3 从海西乌拉部找到吉林造船厂
+
+- 吉林造船厂与海西乌拉部保持各自的坐标，同级显示。相邻标记靠得太近时可以共用圆点，两段文字分别响应点击。海西乌拉部地点卡上方可直达船厂。原来的 `吉林船厂` 和 `#place=873` 仍可用。
+- 用 `python tests/ming_index.py --browser` 从区域视野和海西乌拉部进入，检查两段文字的点击、按钮和原站次返回。另用 `python tests/early_names.py` 检查加载时的船厂全称与简称。
+
 ### v1.10.2 吉林船厂与造船史料
 
 - 新增 `#place=873` 吉林船厂和 `#place=874` 阿什哈达摩崖。原词条 `#figure=term-b8d4a09321` 保留为两处对照。14 章的地名提及归入船厂，原朝贡路线和站次不变。

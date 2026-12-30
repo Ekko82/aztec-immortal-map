@@ -637,10 +637,11 @@ function spotHTML(id,small=false){
   (episode?'<div class="episode"><b>'+icon('book')+' <span>'+esc(visitCaption(routes[rid],leg))+' · '+(episode[0]?'第 '+chapterLinks(episode[0])+' 章':'行程参照')+'</span></b>'+esc(episode[1])+'</div>':'')+
   placeHeader(p,small)+
   (p.summit?summitNote(p):!modern()&&!p.modern&&!caption?'':'<div class="subtitle">'+(caption&&caption!==p.t&&!subtitle(p).includes(caption)?'图中称「'+esc(caption)+'」 · ':'')+esc(subtitle(p))+'</div>')+
-  '<div class="signal"><span class="tag '+(record?'fact':approx?'estimate':'')+'">'+esc(p.basis)+'</span>'+(p.seat?'<span class="tag capital">'+esc(p.seat)+'</span>':'')+'<span class="tag">'+esc(p.group)+'</span></div>'+
+  '<div class="signal"><span class="tag '+(record?'fact':approx?'estimate':'')+'">'+esc(p.basis)+'</span>'+(p.seat?'<span class="tag capital">'+esc(p.seat)+'</span>':'')+'<span class="tag">'+esc(p.group)+'</span>'+
+  (p.counterpart!=null?'<button class="soft smallAction" data-spot="'+p.counterpart+'">'+icon('target')+'看'+esc(storyTitle(P[p.counterpart]))+'</button>':'')+
+  '</div>'+
   valleyCard(id)+encounterLink(id)+(p.historic?'':'<p>'+esc(p.info)+'</p>')+'<div class="chapters">'+icon('book')+' <span>'+chapter+'</span></div>'+
   '<div class="actions">'+(hasHistory(id)?'<button class="soft smallAction histJump" data-chron="'+id+'">'+icon('book')+'看史料</button>':'')+(rcount?action('related','route','相关路线 · '+rcount):'')+
-  (p.counterpart!=null?'<button class="soft smallAction" data-spot="'+p.counterpart+'">'+icon('target')+'看'+esc(storyTitle(P[p.counterpart]))+'</button>':'')+
   (p.summit||[23,201,202,203,204].includes(id)?mountainLink:'')+
   (id===418?'<button class="soft smallAction" data-area="mississippi">看河口与海湾</button>':'')+
   (L.base==='satellite'?'':L.waters&&id>=188&&id<=192?action('probePlace','waves','查湖深','soft'):

@@ -137,16 +137,18 @@ function layoutLabels(c,v){
    grid.add(box(x,y-(city?10:0),w,city?44:w));
   }
  }
- // A garrison's label can cover its neighbour before either square overlaps.
- // Compare projected anchors, including the width of a north/south label.
+ // Keep room for both labels even when two nearby places share a symbol.
+ // Linked neighbours can be different kinds, such as a port and a village.
  const majorRadius=5.1,padding=crowded?8:4;
  const pinSize=2*majorRadius+padding;
- const districts=ranked.filter(t=>t.k==='d');
- const pendingPins=districts.map(t=>box(t.x,t.y,pinSize,pinSize));
+ const paired=t=>t.k==='d'||t.p.counterpart!=null;
+ const neighbours=(a,b)=>a.k==='d'&&b.k==='d'||a.p.counterpart===b.i||b.p.counterpart===a.i;
+ const compactPins=ranked.filter(paired);
+ const pendingPins=compactPins.map(t=>box(t.x,t.y,pinSize,pinSize));
  function spacing(it,title){
   let gap=Infinity,side;
-  for(const other of districts){
-   if(it===other)continue;
+  for(const other of compactPins){
+   if(it===other||!neighbours(it,other))continue;
    const dx=it.x-other.x,dy=it.y-other.y,d=Math.max(Math.abs(dx),Math.abs(dy));
    if(d>=gap||Math.abs(dy)>40)continue;
    const width=textSize(c,mapPlaceTitle(other.p),title.font);
@@ -172,8 +174,8 @@ function layoutLabels(c,v){
   if(!sea){
    let size=p.summit?(v.z<5.1?10.8:12):2*r+padding;
    // Earlier pins already occupy their exact (sometimes smaller) bounds in grid.
-   if(k==='d')pendingPins.shift();
-   const near=k==='d'&&!focus?spacing(it,title):null;
+   if(paired(it))pendingPins.shift();
+   const near=paired(it)&&!focus?spacing(it,title):null;
    // Tighten the padding first. Below eight CSS pixels one symbol can
    // serve two names, each of which still opens its own record.
    if(near&&near.gap<size){
@@ -184,11 +186,11 @@ function layoutLabels(c,v){
    if(focus||grid.free(space)){
     marker={...it,r,rect:space};
    }
-   const shared=!marker&&near&&badges.some(b=>b.k==='d'&&overlaps(b.rect,space));
+   const shared=!marker&&near&&badges.some(b=>neighbours(it,b)&&overlaps(b.rect,space));
    if(marker||shared){
     const side=near?.side||(p.summit?([402,406,410].includes(i)?'fdsbneac':i===405?'nsefabcd':i===408?'nbeafscd':'eanfscbd'):city?(i===36?'fensabcd':'nfesabcd'):k==='d'?'nsefabcd':'efnsabcd');
     // An edge or the toolbar can force the first name back over a later square.
-    const offset=city||near?.gap<18?17:r+5.5;
+    const offset=p.counterpart!=null&&i===selected?19:city||near?.gap<18?17:r+5.5;
     if(!focus)drawn=place(title,around(x,sy,offset,side),L.more?5:8,L.more?3:5.5,near?pendingPins:null);
     if(marker)grid.add(space);
     if(!drawn&&near){
@@ -359,7 +361,7 @@ function marker(c,it){
  }else if(k==='r'){
   circ(c,0,0,r+1,'#137fb1','#fff',1.8);circ(c,0,0,1.65,'white');
  }else if(k==='p'||k==='i'){
-  circ(c,0,0,r,'#12837f','#fff',1.7);circ(c,0,0,1.75,'white');
+  circ(c,0,0,r,'#12837f','#fff',1.7);circ(c,0,0,Math.min(1.75,r/3),'white');
  }else if(k==='m'){
   c.rotate(Math.PI/4);c.fillStyle='#79528c';c.fillRect(-3.8,-3.8,7.6,7.6);
   c.strokeStyle='white';c.lineWidth=1.7;c.strokeRect(-3.8,-3.8,7.6,7.6);

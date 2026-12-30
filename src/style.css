@@ -163,6 +163,7 @@ small,.muted{color:var(--mute);font-size:12px;line-height:1.6}
 .spot .signal{display:flex;align-items:center;gap:6px;font-size:12px;flex-wrap:wrap;margin-bottom:11px}
 .tag{padding:2px 8px;background:#e7f3ed;color:#227157;border-radius:6px;max-width:100%;overflow-wrap:anywhere}
 .tag.estimate{background:#fff0d9;color:#8e551c}.tag.fact{background:#e7f1ff;color:#215fac}
+.spot .signal [data-spot]{margin-left:auto}
 .spot p{color:#354556;font-size:14px;line-height:1.75}
 .spot .small{font-size:12px;line-height:1.7;color:#5c6d7d;margin:9px 0 0}
 .valleyCard{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#eef6fc;color:#2d5579;border-radius:12px;padding:5px 5px 5px 12px;margin:0 0 11px;font-size:12px;line-height:1.5}

@@ -132,8 +132,9 @@ def check_ui(p,mob,site):
         e=panel.locator('[data-spot],[data-figure],[data-ming]').first
         assert e.get_attribute('data-spot')==str(n),(query,e.inner_text())
     for query,idx,title in [
-        ('吉林造船厂',872,'吉林船厂'),('温德河口',872,'吉林船厂'),
-        ('1697 吉林船厂',872,'吉林船厂'),('刘清题刻',873,'阿什哈达摩崖'),
+        ('吉林船厂',872,'吉林造船厂'),('吉林市造船厂',872,'吉林造船厂'),
+        ('吉林造船厂',872,'吉林造船厂'),('温德河口',872,'吉林造船厂'),
+        ('1697 吉林船厂',872,'吉林造船厂'),('刘清题刻',873,'阿什哈达摩崖'),
         ('吉林乌拉',263,'海西乌拉部'),
         ('抚顺',871,'抚顺城'),('抚顺所',871,'抚顺城'),('撫順千戶所',871,'抚顺城'),
         ('抚顺市',871,'抚顺城'),('1330 抚顺',871,'抚顺城'),('抚顺马市',259,'抚顺关'),
@@ -204,30 +205,57 @@ def check_ui(p,mob,site):
     q.fill('明史 吉林造船厂')
     assert {e.get_attribute('data-ming') for e in panel.locator('[data-ming]').all()}=={'c9-p872','f174-p872','f332-p872'}
     s=tap(p,'[data-ming=f174-p872]')
-    assert {'吉林船厂','阿什哈达摩崖','温德河','松花江吉林段'} <= {t[1] for t in s['labels']}
+    assert {'吉林造船厂','阿什哈达摩崖','温德河','松花江吉林段'} <= {t[1] for t in s['labels']}
     validate_labels(s)
     s=jump(p,'#figure=term-b8d4a09321')
-    assert {'吉林船厂','阿什哈达摩崖'} <= {t[1] for t in s['labels']}
+    assert {'吉林造船厂','阿什哈达摩崖'} <= {t[1] for t in s['labels']}
     s=jump(p,'#place=873')
-    assert s['selection']=='吉林船厂'
-    assert tap(p,'#travel .actions [data-spot="873"]')['selection']=='阿什哈达摩崖'
-    assert tap(p,'#travel .actions [data-spot="872"]')['selection']=='吉林船厂'
+    assert s['selection']=='吉林造船厂'
+    assert tap(p,'#travel .signal [data-spot="873"]')['selection']=='阿什哈达摩崖'
+    assert tap(p,'#travel .signal [data-spot="872"]')['selection']=='吉林造船厂'
     for fragment,expected in [
         ('#place=263',{262:'三万卫（开原卫）'}),
         ('#place=479',{478:'满径卫（满泾卫）'}),
-        ('#place=873',{872:'吉林船厂',873:'阿什哈达摩崖',263:'海西乌拉部'}),
+        ('#place=264',{263:'海西乌拉部',872:'吉林造船厂'}),
+        ('#place=873',{872:'吉林造船厂',873:'阿什哈达摩崖',263:'海西乌拉部'}),
         ('#place=872',{871:'抚顺城',259:'抚顺关'})]:
         s=jump(p,fragment)
         assert expected.items()<=dict(x[:2] for x in s['labels']).items(),fragment
         assert next(iter(expected.values()))==p.locator('#travel .spot h1').first.inner_text()
         validate_labels(s)
-    s=tap(p,'#travel .actions [data-spot="259"]')
+    s=tap(p,'#travel .signal [data-spot="259"]')
     assert s['selection']=='抚顺关'
     s=jump(p,'#route=3&stop=22')
     assert progress(s)==(2,21,259)
-    s=tap(p,'#travel .actions [data-spot="871"]')
+    s=tap(p,'#travel .signal [data-spot="871"]')
     assert progress(s)==(2,21,871),progress(s)
     assert progress(tap(p,'#travel [data-do=previousPlace]'))==(2,21,259)
+    # Start from the crowded regional view, not just the yard's own close-up.
+    pair={263:'海西乌拉部',872:'吉林造船厂'}
+    for z in (5.4,6.5,8.08,8.4,8.8,10):
+        s=jump(p,f'#view=126.55,43.84,{z}')
+        labels={i:(name,x,y) for i,name,x,y in validate_labels(s)}
+        assert all(labels.get(i,(None,))[0]==name for i,name in pair.items()),z
+        if z in (6.5,8.4):
+            for idx in (872,263):
+                p.touchscreen.tap(*labels[idx][1:])
+                # Single taps wait for the double-tap window to close.
+                p.wait_for_function('i=>readAtlas().states.selected===i',arg=idx)
+                assert ready(p)['selection']==pair[idx],(z,idx)
+                jump(p,'#place=854')
+                s=jump(p,f'#view=126.55,43.84,{z}')
+    q.fill('海西乌拉布')
+    s=tap(p,'#drawer [data-spot="263"]')
+    assert s['selection']==pair[263] and pair.items()<=dict(t[:2] for t in s['labels']).items()
+    shortcut='#travel .signal [data-spot="872"]'
+    assert p.locator(shortcut).evaluate('e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}')
+    assert tap(p,shortcut)['selection']==pair[872]
+    assert tap(p,'#travel [data-do=previousPlace]')['selection']==pair[263]
+    step=STORY['routes'][3]['pts'].index(263)
+    s=jump(p,f'#route=4&stop={step+1}')
+    assert progress(s)==(3,step,263)
+    assert progress(tap(p,shortcut))==(3,step,872)
+    assert progress(tap(p,'#travel [data-do=previousPlace]'))==(3,step,263)
     if not mob and not site:search_names(p)
     print('PASS', 'phone' if mob else 'desktop','web' if site else 'offline')
 

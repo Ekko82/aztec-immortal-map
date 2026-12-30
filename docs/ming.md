@@ -19,9 +19,14 @@
 
 ## 吉林船厂究竟在哪里？
 
-先看今吉林省吉林市。温德河从西南流来，汇入松花江。第 1697 章回顾的是顺松花江、黑龙江运粮的旧水路。第 1699 至 1701 章谈到的船户已经迁到辽东，所以朝贡路线没有在这里加一站。
+打开[海西乌拉部](https://ekko82.github.io/aztec-immortal-map/?v=1.10.3#place=264)，点标题下的“看吉林造船厂”，也可直接搜 `吉林船厂`。图上两个名字都能点开，缩得很小时两处共用一个圆点。
 
-[![吉林船厂、温德河与东南上游的阿什哈达摩崖](ming-110/shipyard.jpg)](https://ekko82.github.io/aztec-immortal-map/#place=873)
+[吉林造船厂](https://ekko82.github.io/aztec-immortal-map/?v=1.10.3#place=873)标在今吉林市温德河入松花江处附近。第 1697 章回顾的是顺松花江、黑龙江运粮的旧水路。第 1699 至 1701 章谈到的船户已经迁到辽东，所以朝贡路线没有在这里加一站。
+
+<p>
+  <a href="https://ekko82.github.io/aztec-immortal-map/?v=1.10.3#place=264"><img src="ming-110/ula.jpg" width="22%" alt="海西乌拉部卡片标题下的看吉林造船厂按钮"></a>
+  <a href="https://ekko82.github.io/aztec-immortal-map/?v=1.10.3#place=873"><img src="ming-110/shipyard.jpg" width="76%" alt="吉林造船厂、温德河与东南上游的阿什哈达摩崖"></a>
+</p>
 
 **史书能确认的是松花江造船。** [《明史》卷三百三十二](https://zh.wikisource.org/zh-hans/明史/卷332)追述仁宗即位之初曾停役。[卷九《宣宗本纪》](https://zh.wikisource.org/zh-hans/明史/卷9)又记宣德四年十二月“罢中官松花江造船”。[卷一百七十四《巫凯传》](https://zh.wikisource.org/zh-hans/明史/卷174)提到后来恢复造船，由阮尧民、刘清等督办。[《明宣宗实录》卷九十](https://www.shidianguji.com/zh/book/LS0026/chapter/1k6qp1rkwsmbt)到宣德七年（1432）仍提及这项差事。不能拿某一次下令停役的年月当作船厂最后撤销的时间。
 

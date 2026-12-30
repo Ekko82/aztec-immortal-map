@@ -74,7 +74,7 @@
 
 读到第 1687 章，可以搜 `1687 抚顺` 跟小队到[抚顺关](https://ekko82.github.io/aztec-immortal-map/#route=3&stop=22)，也可以向西找[抚顺城](https://ekko82.github.io/aztec-immortal-map/#place=872)。过铁岭再往北，就是小说里的[开原卫](https://ekko82.github.io/aztec-immortal-map/#place=263)，图上标作“三万卫（开原卫）”。
 
-读到第 1697 章，搜 `吉林造船厂` 就能看到[温德河口的方位](https://ekko82.github.io/aztec-immortal-map/#place=873)。从这里沿松花江往上游看，还能找到[刘清留下题刻的阿什哈达](https://ekko82.github.io/aztec-immortal-map/#place=874)。[《明史》里怎么写？](docs/ming.md#吉林船厂究竟在哪里)
+第 1697 章写到的[吉林造船厂](https://ekko82.github.io/aztec-immortal-map/?v=1.10.3#place=873)在图上靠近温德河口。搜 `吉林船厂` 也能找到。如果已经打开[海西乌拉部](https://ekko82.github.io/aztec-immortal-map/?v=1.10.3#place=264)，点标题下的“看吉林造船厂”即可。[《明史》里怎么写？](docs/ming.md#吉林船厂究竟在哪里)
 
 搜索 **明史** 可查府、州、县和卫所。试试 `明史 三万卫 洪武20年`，就能按纪年找到记载。有些卫所只留下了名字和隶属关系，打开时地图会保留原视野。[收录范围和定位依据](docs/ming.md)
 
