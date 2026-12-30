@@ -12,6 +12,7 @@ function cardState(){
   ...(chapter?{chapter}:{}),
   ...(placeOnly&&selected>=0?{placeOnly:true}:{}),
   ...(selected>=0&&!inView(v,...xy(v,P[selected].co))?{free:true}:{}),
+  ...(mingActive?{ming:mingActive}:{}),
   ...(inspected?{district:inspected.id,at:inspectedAt}:{}),
   ...(figure?{figure:figure.id,compare:figure.compare,road:figure.road}:{}),
   ...(landmark?{landmark:landmark.id,downstream:!!reach}:{}),
@@ -61,6 +62,8 @@ function restore(s){
   if(changedScreen(s.viewport)&&rid<0&&selected<0){
    const f=chapterGuide('chapter-'+s.chapter);if(f)fitChapter(f,true);
   }
+ }else if(hasMing(s.ming)){
+  inspectMing(s.ming,!changedScreen(s.viewport),true);
  }else if(guideFor(s.figure)){
   showFigure(s.figure,true,!changedScreen(s.viewport),s.compare,s.road);
  }else if(landmarks.has(s.landmark)){
@@ -201,6 +204,8 @@ function readerLink(){
  }
  if(selected>=0)q.set('place',selected+1);
  if(placeOnly&&selected>=0)q.set('placeOnly','1');
+ if(L.ming)q.set('mnames','1');
+ if(mingActive)q.set('ming',mingActive);
  if(landmark)q.set('landmark',landmark.id);
  if(figure)q.set('figure',figure.id);
  if(figure?.road!=null)q.set('road',figure.road+1);
@@ -216,7 +221,7 @@ function readerLink(){
  if(reach)q.set('downstream','1');
  // Retain an intentional pan away from a feature. Otherwise the point
  // should remain readable on a differently shaped recipient's screen.
- const anchor=landmark&&!reach?[landmark.lon,landmark.lat]:inspected?(inspectedAt||inspected.at):selected>=0?P[selected].co:null;
+ const anchor=mingActive?mingLocator(mingActive)?.co:landmark&&!reach?[landmark.lon,landmark.lat]:inspected?(inspectedAt||inspected.at):selected>=0?P[selected].co:null;
  if(anchor){
   const v=screenCamera();
   if(!inView(v,...xy(v,anchor)))q.set('free','1');
@@ -278,13 +283,13 @@ function openReaderLink(hash=location.hash){
   else if(fresh)region('mexico',true);
   return true;
  }
- const area=params.get('area'),page=params.get('figure');
+ const area=params.get('area'),page=params.get('figure'),mkey=params.get('ming');
  const grades=params.get('grades')==='1',county=!grades&&params.get('county')==='1';
  const district=params.get('district'),feature=params.get('landmark');
  if(Object.prototype.hasOwnProperty.call(areas,area)){
   pause();finishMeasure(false);endDepth(false);clearSearch();trailViews.length=0;
   rid=leg=selected=-1;minimized=overview=false;
-  L.grades=grades;L.county=county;setThemeFlags(params.get('layers'),area);waterLink(params,area);
+  L.ming=params.get('mnames')==='1';L.grades=grades;L.county=county;setThemeFlags(params.get('layers'),area);waterLink(params,area);
   if(['valley','dike','capital'].includes(area)){
    setValleyWater(params.get('era')==='modern');
    if(area==='valley')L.streams=true;
@@ -301,7 +306,8 @@ function openReaderLink(hash=location.hash){
  const points=keys.length<=64&&keys.every(i=>/^[1-9]\d{0,4}$/.test(i)&&P[+i-1])?keys.map(i=>P[+i-1].co):null;
  const view=(params.get('view')||'').split(',').map(Number);
  const manual=view.length===3&&view.every(Number.isFinite)&&Math.abs(view[0])<=180&&Math.abs(view[1])<=85.052&&view[2]>=0&&view[2]<=15.5;
- if(r<0&&spot<0&&!manual&&!points&&!guideFor(page)&&!districtById.has(district)&&!landmarks.has(feature))return false;
+ if(r<0&&spot<0&&!manual&&!points&&!guideFor(page)&&!districtById.has(district)&&!landmarks.has(feature)&&!hasMing(mkey))return false;
+ L.ming=params.get('mnames')==='1';
  L.grades=grades;L.county=county;setThemeFlags(params.get('layers')||'');waterLink(params);
  pause();stopMotion();finishMeasure(false);endDepth(false);clearSearch();trailViews.length=0;
  if(r>=0)retryTracks();
@@ -318,6 +324,8 @@ function openReaderLink(hash=location.hash){
  if(points){
   startMeasure();taps=points;meterInfo();
   if(!manual||reframe)fitMeasure(true);
+ }else if(hasMing(mkey)){
+  inspectMing(mkey,manual&&(!reframe||params.get('free')==='1'),true);
  }else if(guideFor(page)){
   showFigure(page,true,manual&&!reframe,params.get('compare'),ordinal('road',D.countyRoads));
  }else if(landmarks.has(feature)){

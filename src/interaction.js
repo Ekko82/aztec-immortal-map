@@ -89,9 +89,20 @@ atlas.addEventListener('click',e=>{
  if(!b||b.disabled)return;
  const d=b.dataset;
  if(d.cite!=null){revealSource(b);return}
+ if(d.msQuery!=null){mingOpenSearch(d.msQuery);return}
+ if(d.msPan!=null){
+  L.ming=true;pause();clearSearch();selected=-1;closePanel();
+  fitLine([[99,24],[122,23],[126,42],[107,40]],false,24);
+  toast('已开启明代地望。点棕色名称读史料，可在图层中关闭。',4000);return;
+ }
+ if(d.msList){mingOpenSearch('关联 '+(P[d.msList]?.t||gazetteer.get(d.msList)?.name||''));return}
+ if(d.msFit!=null){inspectMing(mingActive);return}
+ if(d.msBack!=null){mingBack();return}
+ if(d.ming){inspectMing(d.ming);return}
+ if(d.retryHistory!=null){retryHistory(d.retryHistory);return}
  if(d.chron!=null){
   const target=b.closest('article').querySelector('.hist');
-  target.querySelector('button').focus({preventScroll:true});
+  target.querySelector('button,[tabindex]')?.focus({preventScroll:true});
   target.scrollIntoView({block:'start',behavior:reduce.matches?'instant':'smooth'});return;
  }
  if(d.archive){historyZone=d.archive;panel('records');return}
@@ -173,7 +184,7 @@ function searchTarget(){
   return first('.chapterParts button')||first('[data-chapter-map]');
  }
  if(drawer.querySelectorAll('.suggestedNames .item').length>1)return first('.suggestedNames .item');
- return first('#routeYear,[data-spot],[data-route],[data-query],[data-landmark],[data-area],[data-waters],[data-district],[data-figure],[data-open=figures]');
+ return first('#routeYear,[data-spot],[data-route],[data-query],[data-landmark],[data-area],[data-waters],[data-district],[data-figure],[data-ming],[data-ms-pan],[data-open=figures]');
 }
 function submitSearch(){
  if(pane!=='search')search(input.value);
@@ -270,12 +281,13 @@ function hover(x,y){
   $('coord').textContent=coords(lastPos);
   ink.style.cursor=h?'pointer':'grab';
   $('tip').hidden=quiet||!h;
-  if(h&&hoverKey!==(h.road!=null?'road'+h.road:h.territory||h.term||h.landmark||h.hydro||h.id)){
-   hoverKey=h.road!=null?'road'+h.road:h.territory||h.term||h.landmark||h.hydro||h.id;
+  if(h&&hoverKey!==(h.road!=null?'road'+h.road:h.territory||h.term||h.ming||h.landmark||h.hydro||h.id)){
+   hoverKey=h.road!=null?'road'+h.road:h.territory||h.term||h.ming||h.landmark||h.hydro||h.id;
    if(h.range)$('tip').textContent='放大看第 '+(h.range[0]+1)+'–'+(h.range[1]+1)+' 站';
    else if(h.road!=null)$('tip').textContent=D.countyRoads[h.road].name+(D.countyRoads[h.road].surface?' · 查看路面与章节':' · 点击看规划');
    else if(h.hydro)$('tip').textContent=huangTopics[h.hydro][0]+' · 点击读图';
    else if(h.term)$('tip').textContent=gazetteer.get(h.term).name+' · 大致方位，点击看依据';
+   else if(h.ming)$('tip').textContent=ming.lines[h.ming][0]+' · '+mingBook(h.ming);
    else if(h.landmark){
     const f=landmarks.get(h.landmark);
     $('tip').textContent=f.name+'　'+f.en+' · 地理参照';
@@ -302,6 +314,7 @@ function mapClick(x,y,touch=false){
  if(h?.road!=null){if(quiet)readingMode(false);if(figure?.id!=='roads')showFigure('roads',false,false,D.countyRoads[h.road].surface?'network':'base',h.road);else showRoad(h.road);return}
  if(h?.hydro){if(quiet)readingMode(false);huangTopic=h.hydro;panel('huang');return}
  if(h?.term){if(quiet)readingMode(false);showFigure(h.term);return}
+ if(h?.ming){if(quiet)readingMode(false);inspectMing(h.ming);return}
  if(h?.landmark){if(quiet)readingMode(false);inspectLandmark(h.landmark);return}
  if(h?.territory){if(quiet)readingMode(false);inspectField(h.territory,h.at,true);return}
  if(h){if(quiet)readingMode(false);if(h.leg>=0)moveToStation(h.leg);else showSpot(h.id,!!(figure||inspected||landmark));return}
@@ -417,7 +430,7 @@ if(typeof window.__atlasProbe==='function'){
   earth:earth&&{mode:earth.mode,lon:earth.lon,mag:earth.mag,point:earth.point,detail:earth.crop?.z,sites:earth.sites,offset:earth.offset,km:earth.circles?earth.km:null,ready:earth.ready,xy:samples.map(pt=>globeXY(earthScene(),pt))},
   readings:earth?[]:samples.map(point=>readingAt(point,screenCamera())),
   districts:labels.filter(t=>t.territory).map(t=>[t.territory,t.a,t.b]),inspected:inspected?.id,
-  view:{...cam},width:W,height:H,frame:safeFrame(),ready:readyMap(),states:cardState(),modern:modern(),playing,measure,pane,soundings,depthPoint,
+  ming:mingActive,view:{...cam},width:W,height:H,frame:safeFrame(),ready:readyMap(),states:cardState(),modern:modern(),playing,measure,pane,soundings,depthPoint,
   labels:labels.map(t=>[t.id??-1,t.str,t.a,t.b,t.rect,!!t.extra]),stations:stations.map(t=>({...t})),
   pixels:totalPixels,points:totalPoints,decoded:cache.size,failures:[...failures],
   progress:{pending:running.size,queued:queue.length},

@@ -143,6 +143,30 @@ def unpack(dest):
         folder=dest/layer
         folder.mkdir(parents=True,exist_ok=True)
         (folder/(k+'.bin')).write_bytes(b)
+def ground_rims(spec,mesh):
+    # terrain_detail.Sources.patch supplies full ground classes only on
+    # sheets starting at 48 N or above. On other detail sheets the optional
+    # byte stream exists solely for ties to a previously surveyed neighbour.
+    blocks=spec.get('legacyRims',{})
+    cover=spec.get('edgeCover',{})
+    out={}
+    for x,y,s,n,*_ in mesh:
+        if y>=48:continue
+        k=f'{x:g}_{y:g}_{s:g}'
+        if k not in blocks and k not in cover:continue
+        sides=0
+        for edge,(_,land) in cover.get(k,{}).items():
+            if land and any(land):
+                sides|={'north':1,'south':2,'west':4,'east':8}[edge]
+        if sides:out[k]=sides
+        for j,i,_,_,c in blocks.get(k,()):
+            if not c:continue
+            # A single coloured corner is not an observed face.
+            if 0<i<n:sides|=1 if j==0 else 2
+            if 0<j<n:sides|=4 if i==0 else 8
+            out[k]=sides
+    return out
+
 def metadata():
     from huanghuai import river_variants
     data=jread(DATA/'story.json')
@@ -189,7 +213,9 @@ def metadata():
     data['basins']=[r[:-1] for r in jread(MOBILE/'basin/index.json')]
     data['lakes']=[{k:v for k,v in lake.items() if k!='grid'} for lake in jread(DATA/'great-lakes.json')['lakes']]
     data['channels']=jread(DATA/'great-lakes-channels.json')
-    detail={tuple(row[:3]):row[3] for row in jread(DATA/'terrain-detail.json')['patches']}
+    terrain=jread(DATA/'terrain-detail.json')
+    data['groundRims']=ground_rims(terrain,data['mesh'])
+    detail={tuple(row[:3]):row[3] for row in terrain['patches']}
     data['detail']=[detail.pop(tuple(r[:3]),0) for r in data['mesh']]
     if detail:raise ValueError('Terrain source with no mesh')
     # The river keys are already present in riverExtents. Only the coast
@@ -324,7 +350,7 @@ def pack_indexes(data):
 def reader_sections(data):
     """Front-load the searchable fields without adding a second catalogue."""
     groups = {
-        'P': ('t', 'v', 'n', 'aliases', 'basis', 'group', 'seat', 'label', 'periodLabel', 'historic', 'period', 'referenceChapter'),
+        'P': ('t', 'v', 'n', 'aliases', 'basis', 'group', 'seat', 'label', 'periodLabel', 'storySpelling', 'historic', 'period', 'referenceChapter'),
         'gazetteer': ('name', 'region', 'chapters', 'aliases', 'type', 'id', 'unlocated', 'encounters', 'prefer', 'legs', 'site', 'views'),
         'landmarks': ('name', 'en', 'aliases', 'group', 'id', 'type'),
     }
@@ -374,10 +400,32 @@ def in_core(row):
     return span>1 or (x < -97 and x+span > -103 and y < 22 and y+span > 18)
 
 
+def lite_keys(mesh,places):
+    """Keep the Mexico insets and at least a regional surface at every stop."""
+    grid={tuple(r[:3]):r[3] for r in mesh}
+    keep={k for k in grid if in_core(k)}
+    for place in places:
+        u,v=place['co']
+        def cell(s):
+            return floor(u/s+1e-10)*s,floor(v/s+1e-10)*s,s
+        # A few islands have only the global grid. At the Amazon mouth
+        # the small DEM is the only surface. Keep the most economical
+        # local layer and its neighbours so the edges can blend normally.
+        if any(k in keep and k[2]/grid[k]<=2.5/128 for k in map(cell,(10,5,2.5,1.25))):
+            continue
+        for s in (1,.5,.25):
+            x,y,_=cell(s)
+            if (x,y,s) in grid:
+                keep.update((i,j,s) for i in (x-s,x,x+s) for j in (y-s,y,y+s)
+                            if (i,j,s) in grid)
+                break
+    return keep
+
+
 def compact_relief(data):
-    # No mesh resampling. Use a new index so a missing detail level can
-    # neither be requested nor advertised by the elevation inspector.
-    pairs=[(r,m) for r,m in zip(data['mesh'],data['detail'],strict=True) if in_core(r)]
+    # Keep the source metadata and available resolution in sync.
+    keep=lite_keys(data['mesh'],data['P'])
+    pairs=[(r,m) for r,m in zip(data['mesh'],data['detail'],strict=True) if tuple(r[:3]) in keep]
     return {**data,'coreOnly':True,'mesh':[r for r,m in pairs],'detail':[m for r,m in pairs]}
 
 
@@ -389,6 +437,58 @@ def write_portable(path,header,encoded,tail,blocks,extras,order_keys):
             stream.write(portable_tiles.group(pages))
         stream.write(portable_tiles.group(extras.items()))
         stream.write(tail)
+
+
+def ming_index():
+    """Keep the name list and regional anchors searchable before loading notes."""
+    doc=jread(DATA/'ming.json')
+    lines={}
+    pins={}
+    linked={}
+    for k,r in doc['entries'].items():
+        name,kind=r['name'],r['kind']
+        aliases=[r.get('alias',''),r.get('now',''),r.get('early','') if r.get('early')!='尚未复置' else '']
+        dates=' '.join(dict.fromkeys(era+year for era,year,*_ in r.get('events',[])))
+        fields=[name,r['area'],r['unit'],kind,' '.join(a for a in aliases if a),r.get('year',''),dates]
+        while not fields[-1]:fields.pop()
+        lines[k]=fields
+        if r.get('co'):
+            pins[k]=[r['co'],r.get('early',''),int(bool(r.get('late')))]
+        for key in (r.get('p'),r.get('term')):
+            if key is not None:
+                linked.setdefault(str(key),[]).append(k)
+    # Parent names are locators, never a county seat inferred from its
+    # prefecture. Share one anchor between co-located but distinct offices.
+    anchor={}
+    for k,r in doc['entries'].items():
+        parent=r.get('parent')
+        if parent:anchor[k]=parent
+        elif not r.get('co') and 'p' in r:anchor[k]=r['p']
+        if r.get('related') and 'p' in r and not r.get('co'):
+            anchor[k]=-r['p']-1
+    archive=b64decode(payload({'entries':doc['entries'],'sources':doc['sources']}))
+    return {'books':doc['books'],'lines':lines,'pins':pins,'linked':linked,'anchor':anchor},archive
+
+
+# A build without Node remains usable. The hosted release additionally
+# shortens local identifiers and removes dead JS using a fixed compiler.
+def compact_web(js):
+    import os,subprocess
+    binary=os.environ.get('ATLAS_ESBUILD')
+    if not binary:
+        path=ROOT/'tools/node_modules/esbuild/bin/esbuild'
+        if os.name=='nt':
+            path=ROOT/'tools/node_modules/@esbuild/win32-x64/esbuild.exe'
+        if not path.is_file():
+            print('Unminified local build. Install the pinned tools dependency for a release.')
+            return js
+        binary=str(path)
+    version=subprocess.check_output([binary,'--version'],text=True).strip()
+    if version!='0.25.12':raise ValueError('Expected esbuild 0.25.12, got '+version)
+    body=subprocess.run([binary,'--charset=utf8','--minify','--legal-comments=inline','--target=es2020'],
+                        input=js.encode(),stdout=subprocess.PIPE,check=True).stdout.decode()
+    if '</script' in body.lower():raise ValueError('Invalid inline JavaScript')
+    return body
 
 
 def build():
@@ -406,6 +506,14 @@ def build():
     pack_guides(data)
     tracks=b64decode(payload([r.pop('path') for r in data['guides']['routes']]))
     cities=b64decode(payload(data.pop('modern')))
+    history=data.pop('history')
+    data['historyIds']=list(history['cards'])
+    data['ming'],ming_notes=ming_index()
+    # Preserve river junctions even before opening the detailed tributaries.
+    heads=data.pop('plateauHeads')
+    data['plateauJunctions']=sorted({sum(d[::2])*1000000+sum(d[1::2]) for _,_,d in heads})
+    headwaters=b64decode(payload(heads))
+    archive=b64decode(payload(history))
     index=jread(INDEX)
     expected={name+'_'+k for name,k,*_ in records()}
     keys=[key for parts in index.values() for key,_ in parts]
@@ -415,7 +523,7 @@ def build():
     js+='/* '+text(ROOT/'licenses'/'UNICODE-LICENSE.txt')+'*/\n'
     js+='/* tiny-inflate 1.0.3\n'+text(vendor/'tiny-inflate.LICENSE')+'*/\n'
     js+='const atlasInflate=(()=>{\n'+text(vendor/'tiny-inflate.js').replace('module.exports = tinf_uncompress;','return tinf_uncompress;')+'\n})();\n'
-    own='\n'.join(text(SRC/(name+'.js')) for name in ['core','portable','packs','mesh','depth','drainage','geo','labels','icons','credits','reader','names','history','ui','measure','landmarks','territories','huanghuai','roads','chapters','author','share','projection','world','interaction'])
+    own='\n'.join(text(SRC/(name+'.js')) for name in ['core','portable','packs','mesh','depth','drainage','geo','labels','icons','credits','reader','names','history','ming','ui','measure','landmarks','territories','huanghuai','roads','chapters','author','share','projection','world','interaction'])
     chapter_number=text(SRC/'chapter-number.js').rstrip()
     name_keys=text(SRC/'name-key.js').rstrip()
     horse_scenes=text(SRC/'horse-scenes.js').rstrip()
@@ -428,7 +536,8 @@ def build():
                not line.lstrip().startswith('//') for line in lines):
         own='\n'.join(line.lstrip() for line in lines
                       if line.strip() and not line.lstrip().startswith('//'))
-    codec=js+text(SRC/'directory.js')
+    notice,codec=js.split('const atlasInflate=',1)
+    codec=notice+compact_web('const atlasInflate='+codec+text(SRC/'directory.js'))
     book=text(SRC/'local-book.js').strip()
     assert own.count('/*@local-book*/null')==1
     js+=own.replace('/*@local-book*/null',book)
@@ -478,7 +587,7 @@ def build():
         remote={group:parts for group,parts in index.items() if parts[0][0] not in EMBED}
         blocks=dict(assets(index))
         blocks['water_0_0'],today,east,north=split_water(blocks['water_0_0'])
-        extras={'water_1_0':today,'water_2_0':east,'water_3_0':north,'tracks_0_0':tracks,'cities_0_0':cities}
+        extras={'water_1_0':today,'water_2_0':east,'water_3_0':north,'tracks_0_0':tracks,'cities_0_0':cities,'history_0_0':archive,'streams_0_0':headwaters,'ming_0_0':ming_notes}
         for key,block in extras.items():
             overlay='overlays/'+key.split('_')[0]+'-'+sha256(block).hexdigest()[:16]
             file=DATA/(overlay+'.bin')
@@ -528,7 +637,8 @@ def build():
             elif k in initial:
                 stage=1 if k.startswith('ocean_') else 0
                 batches[stage].append('<script type="application/x-atlas-first" id="first_'+k+'">'+b64encode(b).decode()+'</script>\n')
-        wp.write(tail.replace(js,web_js,1).removesuffix('</body></html>'))
+        browser_code=compact_web('(()=>{\n"use strict";\n'+web_js+'\n})();')
+        wp.write('<script id="logic">'+browser_code+'</script>\n')
         print('Viewer available after',wp.tell(),'HTML bytes')
         for batch in batches:
             wp.writelines(batch)

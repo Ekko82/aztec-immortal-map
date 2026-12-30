@@ -235,24 +235,19 @@ def amend_guide(story,guides,rows=None):
     next_part=rows[item(rows,END,10000)][1]
     route=guides['routes'][3]
     path=route['path'][0]
-    # Preserve the exact adjacent station-leg vertices. The projected
-    # waypoint and its short access line move, not the story marker.
+    # Keep both adjacent legs. P264 is the packaged water junction.
     a=path.index([132.39019,47.53558])
     b=path.index([132.63923,47.84602],a)
     arc=south[south.index((1323902,475356))+1:]+east[1:]+next_part[1:3]
     pts=[path[a]]+[[x/10000,y/10000] for x,y in arc]+[path[b]]
-    g=sh.LineString(pts)
-    town=story['P'][264]['co']
-    q=g.interpolate(g.project(sh.Point(town)))
-    bank=[round(q.x,5),round(q.y,5)]
-    if bank not in pts:
-        i=min(range(len(pts)-1),key=lambda i:sh.LineString(pts[i:i+2]).distance(q))
-        pts.insert(i+1,bank)
-    assert sh.LineString(pts).is_simple
+    junction=[x/10000 for x in south[-1]]
+    assert story['P'][264]['co']==junction
+    assert pts.count(junction)==1 and sh.LineString(pts).is_simple
     path[a:b+1]=pts
-    access,=[p for p in route['access']if p[-1]==town]
-    access[0]=bank
-    print('Route 4',a,b,len(pts),'bank',bank)
+    # SWORD projects every station onto its own line before this replacement.
+    # At the mapped junction the route visits the station directly.
+    route['access']=[pair for pair in route['access']if pair[-1]!=junction]
+    print('Route 4',a,b,len(pts),'junction',junction)
 
 
 def upper(blocks,tile,upstream):

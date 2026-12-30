@@ -11,6 +11,10 @@ for (const [i,[x,y,size,n,dz,tol,count]] of D.mesh.entries()) {
  const key=tileOf(x,y,size);
  blocks.set(key,{key,source:D.detail[i],w:x,s:merc(y),e:x+size,n:merc(y+size),south:y,size,div:n,d:n/size,pad:1,dz,tol,count});
 }
+for(const [key,mask] of Object.entries(D.groundRims||{})){
+ const b=blocks.get(key);
+ if(b)b.groundRim=mask;
+}
 function finestMesh(lon,lat){
  let best;
  for(const s of [.08,.125,.25,.5,1,1.25,5,2.5,10]){
@@ -53,142 +57,11 @@ function meshSource(lon,lat,visible){
  const label=block.source?'GLO-'+block.source+' 三角网':block.size===1.25?'ETOPO 2022 三角网':'三角网';
  return here+label+' · 此处最细约 '+distText(111.195/block.d);
 }
-// Both range codecs restore the original TIN byte stream. The second
-// length is the land-class tail for 128, or the full vertex count for 129.
-function expandSurface(data){
- const size=data[0]+(data[1]<<8)+(data[2]<<16);
- const tree=data[3]===129,entries=data[7]+(data[8]<<8)+(data[9]<<16);
- const tail=tree&&!(data[6]&2)?0:entries;
- if(size<7||size>400000||tail>size-4||data.length<14)throw Error('Invalid surface sizes');
- const result=new Uint8Array(size),stop=size-tail;
- result.set(data.subarray(4,7));
- const forest=result[2]&1;
- if(Boolean(result[2]&2)!==Boolean(tail))throw Error('Invalid surface classes');
- const model=new Uint16Array(4096).fill(2048);
- let next=14,code=new DataView(data.buffer,data.byteOffset+10,4).getUint32(0),range=4294967295;
- function bit(index,rate=5){
-  const p=model[index],span=Math.imul(range>>>12,p)>>>0;
-  const yes=code<span;
-  if(yes){model[index]=p+((4096-p)>>rate);range=span}
-  else{model[index]=p-(p>>rate);range-=span;code-=span}
-  while(range<16777216){
-   if(next>=data.length)throw Error('Truncated surface');
-   code=((code<<8)|data[next++])>>>0;range=(range<<8)>>>0;
-  }
-  return yes?1:0;
- }
- // Contexts for split flags, forest cover, and length of the height residual.
- if(tree){
-  const depth=result[0],ground=result[2]&2;
-  if(depth<1||depth>8||!result[1]||result[2]>3)throw Error('Invalid terrain parameters');
-  const n=1<<depth,stride=n+1,last=stride*stride-1;
-  if(entries<4||entries>Math.min(last+1,stop-3))throw Error('Invalid surface count');
-  const state=new Uint8Array(last+1),height=new Int32Array(last+1);
-  let pos=3,verts=0,prev=0,power=8;
-  // Low bits of state: unseen, omitted, retained, or required by a
-  // neighbouring triangle. The other bits hold canopy and land class.
-  function take(m,a,b,c,level){
-   const col=m%stride,edge=m<=n||m>=last-n||col===0||col===n;
-   const d=edge?m:a+b-c,opposite=state[d]&3,known=opposite===2;
-   if(level&&state[m]!==3){
-    const context=edge?72:8*Math.min(level,8)+4*known+Math.min(3,power>>2);
-    if(opposite===1||!bit(context,4)){state[m]=1;pos++;return}
-   }
-   if(!edge&&!opposite)state[d]=3;
-   if(verts>=entries)throw Error('Excess terrain vertices');
-   let v=0,g=0;
-   if(forest){
-    let tip=(state[c]>>2)&3;
-    if(known)tip=(tip+((state[d]>>2)&3)+1)>>1;
-    const pair=((state[a]>>2)&3)+((state[b]>>2)&3);
-    const ctx=128+3*(4*pair+tip),high=bit(ctx,4);
-    v=high*2+bit(ctx+1+high,4);
-   }
-   const group=level?4*Math.min(7,power>>2)+Math.min(4,level)-1:32;
-   const ctx=256+24*group;
-   let k=0;
-   while(bit(ctx+k))if(++k>21)throw Error('Invalid terrain residual');
-   power+=k-((power+1)>>2);
-   const base=height[a]+height[b],pred=known?(base+height[c]+height[d]+1)>>2:base>>1;
-   const low=1088+24*Math.min(k,17);
-   let value=1;
-   for(let h=k-1;h>=0;h--)value=value*2+bit(low+h,6);
-   value--;
-   height[m]=pred+((value>>1)^-(value&1));
-   const delta=height[m]-(base>>1);
-   let q=(delta<<1)^(delta>>31);
-   if(forest)q=q*4+v;
-   q++;
-   if(ground){
-    const left=state[a]>>4,right=state[b]>>4;
-    const base=1536+64*(left===right?left:prev)+16*v;
-    let node=1;
-    for(let h=0;h<4;h++)node=node*2+bit(base+node,4);
-    result[stop+verts]=prev=g=node-16;
-   }
-   state[m]=2|(v<<2)|(g<<4);
-   verts++;
-   if(q>=2097152)throw Error('Invalid terrain vertex');
-   while(q>=128){result[pos++]=128+(q&127);q>>>=7}
-   result[pos++]=q;
-  }
-  function visit(a,b,c,level){
-   const m=(a+b)>>1;
-   if(!state[m]||state[m]===3)take(m,a,b,c,level);
-   if(level>1&&(state[m]&3)===2){
-    visit(c,a,m,level-1);
-    visit(b,c,m,level-1);
-   }
-  }
-  for(const i of [0,n,last,last-n])take(i,i,i,i,0);
-  visit(0,last,n,2*depth);
-  visit(last,0,last-n,2*depth);
-  if(pos!==stop||verts!==entries||next!==data.length)throw Error('Incorrect surface length');
-  return result;
- }
- let flags=0,previous=0,energy=8,i=3;
- while(i<stop){
-  const split=bit(flags);flags=(2*flags+split)&127;
-  if(!split){i++;continue}
-  if(forest){
-   const group=1024+previous*3,high=bit(group);
-   previous=(previous*4+high*2+bit(group+1+high))&15;
-  }
-  const len=1408+24*Math.min(12,energy>>2);
-  let k=0;
-  while(bit(len+k))if(++k>21)throw Error('Invalid surface height');
-  energy+=k-((energy+1)>>2);
-  let value=1;
-  const base=2290+24*Math.min(k,17);
-  for(let j=k-1;j>=0;j--)value=value*2+bit(base+j,6);
-  let q=forest?(value-1)*4+(previous&3)+1:value;
-  while(q>=128){result[i++]=128+(q&127);q>>>=7}
-  result[i++]=q;
- }
- if(i!==stop)throw Error('Misaligned surface fields');
- previous=0;
- for(;i<size;i++){
-  let a=1;
-  for(let j=0;j<4;j++)a=a*2+bit(3072+previous*16+a);
-  result[i]=previous=a-16;
- }
- if(next!==data.length)throw Error('Incorrect surface length');
- return result;
-}
-
 function expand(key,block){
  const b=block||bytes(key),size=new DataView(b.buffer,b.byteOffset,4).getUint32(0,true);
  if((b[3]===128||b[3]===129)&&key.startsWith('mesh_'))return expandSurface(b);
  return atlasInflate(b.subarray(4),new Uint8Array(size));
 }
-// The last run in a northern block contains one observed class per vertex.
-// Mix colours, never numerical class IDs. An ice/rock edge cannot turn into
-// shrubland just because a triangle crosses it.
-const groundColours=[
- [215,214,202,.76], [156,190,156,.59], [190,199,163,.84],
- [210,207,173,.91], [203,199,191,.95], [242,248,253,1],
- [184,201,174,.88], [217,212,199,.96], [209,202,181,.92]
-];
 function unpackMesh(b,interval=0,fieldOnly=false,block=null) {
  const raw=expand(b.asset||'mesh_'+b.key,block);
  if(!fieldOnly&&!interval&&!b.asset)surfaceRim(b);
@@ -196,254 +69,407 @@ function unpackMesh(b,interval=0,fieldOnly=false,block=null) {
  if(b.asset||fieldOnly||interval)return result;
  return installSurface(result);
 }
-function meshFaces(b,raw,interval=0,fieldOnly=false){
- const depth=raw[0]*2,n=1<<raw[0],dz=raw[1],forested=raw[2]&1,withGround=raw[2]&2,stride=n+1,last=stride*stride-1;
- const status=new Uint8Array(last+1),height=new Float32Array(last+1),forest=new Float32Array(last+1);
- const end=raw.length-(withGround?b.count:0);
- const ground=withGround&&!interval&&!fieldOnly?new Float32Array((last+1)*4):null;
- let pos=3,verts=4,faces=0,lines=0,biome=end;
- const take=()=>{let r=raw[pos++];if(r<128)return r;
-  let t=raw[pos++];r=(r&127)+((t&127)<<7);if(t>=128)r+=raw[pos++]<<14;return r};
- function vertex(i,q,predict) {
-  q-=1;
-  if(forested){forest[i]=(q&3)/3;q>>=2}
-  height[i]=predict+((q>>>1)^-(q&1));
-  if(ground){
-   const code=raw[biome++],swatch=groundColours[code],j=i*4;
-   const lat=b.south+b.size*(1-Math.floor(i/stride)/n);
-   const strength=code===5?1:swatch[3]*clamp((lat-42)*.1,0,1);
-   ground[j]=swatch[0]*strength;ground[j+1]=swatch[1]*strength;
-   ground[j+2]=swatch[2]*strength;ground[j+3]=strength;
-  }
-  status[i]=2;
- }
- for(const i of [0,n,last,last-n])vertex(i,take(),0);
- const rows={};
- function intersection(a,d,c) {
-  let ha=height[a]*dz,hd=height[d]*dz,hc=height[c]*dz;
-  if(ha>hd){let u=a;a=d;d=u;u=ha;ha=hd;hd=u}
-  if(hd>hc){let u=d;d=c;c=u;u=hd;hd=hc;hc=u}
-  if(ha>hd){let u=a;a=d;d=u;u=ha;ha=hd;hd=u}
-  const first=Math.max(interval,Math.ceil(ha/interval)*interval);
-  if(first>=hc)return;
-  const step=b.size/n;
-  const ax=a%stride,ay=(a/stride)|0,dx=d%stride,dy=(d/stride)|0,cx=c%stride,cy=(c/stride)|0;
-  for(let h=first;h<hc;h+=interval) {
-   const t=(h-ha)/(hc-ha), from=h<hd,u=from?(h-ha)/(hd-ha):(h-hd)/(hc-hd);
-   const x=b.w+lerp(ax,cx,t)*step,y=-merc(b.south+b.size-lerp(ay,cy,t)*step);
-   const xx=b.w+(from?lerp(ax,dx,u):lerp(dx,cx,u))*step;
-   const yy=-merc(b.south+b.size-(from?lerp(ay,dy,u):lerp(dy,cy,u))*step);
-   const row=rows[h]??={p:new Path2D(),marks:[],i:0};
-   row.p.moveTo(x,y);row.p.lineTo(xx,yy);lines+=2;
-   if(h%500===0&&++row.i%75===9)row.marks.push([x,y,h]);
-  }
- }
- function visit(a,d,c,k) {
-  if(k){
-   const m=(a+d)>>1;
-   if(!status[m]){
-    const tok=take();
-    if(tok){vertex(m,tok,(height[a]+height[d])>>1);verts++}
-    else status[m]=1;
+// Keep the transferable part self-contained. Worker and main thread use
+// the same closure, including when the release compiler renames local variables.
+function terrainKernel({clamp,lerp,rad,merc,latOf}){
+ // Both range codecs restore the original TIN byte stream. The second
+ // length is the land-class tail for 128, or the full vertex count for 129.
+ function expandSurface(data){
+  const size=data[0]+(data[1]<<8)+(data[2]<<16);
+  const tree=data[3]===129,entries=data[7]+(data[8]<<8)+(data[9]<<16);
+  const tail=tree&&!(data[6]&2)?0:entries;
+  if(size<7||size>400000||tail>size-4||data.length<14)throw Error('Invalid surface sizes');
+  const result=new Uint8Array(size),stop=size-tail;
+  result.set(data.subarray(4,7));
+  const forest=result[2]&1;
+  if(Boolean(result[2]&2)!==Boolean(tail))throw Error('Invalid surface classes');
+  const model=new Uint16Array(4096).fill(2048);
+  let next=14,code=new DataView(data.buffer,data.byteOffset+10,4).getUint32(0),range=4294967295;
+  function bit(index,rate=5){
+   const p=model[index],span=Math.imul(range>>>12,p)>>>0;
+   const yes=code<span;
+   if(yes){model[index]=p+((4096-p)>>rate);range=span}
+   else{model[index]=p-(p>>rate);range-=span;code-=span}
+   while(range<16777216){
+    if(next>=data.length)throw Error('Truncated surface');
+    code=((code<<8)|data[next++])>>>0;range=(range<<8)>>>0;
    }
-   if(status[m]===2){
-    visit(c,a,m,k-1);visit(d,c,m,k-1);return;
+   return yes?1:0;
+  }
+  // Contexts for split flags, forest cover, and length of the height residual.
+  if(tree){
+   const depth=result[0],ground=result[2]&2;
+   if(depth<1||depth>8||!result[1]||result[2]>3)throw Error('Invalid terrain parameters');
+   const n=1<<depth,stride=n+1,last=stride*stride-1;
+   if(entries<4||entries>Math.min(last+1,stop-3))throw Error('Invalid surface count');
+   const state=new Uint8Array(last+1),height=new Int32Array(last+1);
+   let pos=3,verts=0,prev=0,power=8;
+   // Low bits of state: unseen, omitted, retained, or required by a
+   // neighbouring triangle. The other bits hold canopy and land class.
+   function take(m,a,b,c,level){
+    const col=m%stride,edge=m<=n||m>=last-n||col===0||col===n;
+    const d=edge?m:a+b-c,opposite=state[d]&3,known=opposite===2;
+    if(level&&state[m]!==3){
+     const context=edge?72:8*Math.min(level,8)+4*known+Math.min(3,power>>2);
+     if(opposite===1||!bit(context,4)){state[m]=1;pos++;return}
+    }
+    if(!edge&&!opposite)state[d]=3;
+    if(verts>=entries)throw Error('Excess terrain vertices');
+    let v=0,g=0;
+    if(forest){
+     let tip=(state[c]>>2)&3;
+     if(known)tip=(tip+((state[d]>>2)&3)+1)>>1;
+     const pair=((state[a]>>2)&3)+((state[b]>>2)&3);
+     const ctx=128+3*(4*pair+tip),high=bit(ctx,4);
+     v=high*2+bit(ctx+1+high,4);
+    }
+    const group=level?4*Math.min(7,power>>2)+Math.min(4,level)-1:32;
+    const ctx=256+24*group;
+    let k=0;
+    while(bit(ctx+k))if(++k>21)throw Error('Invalid terrain residual');
+    power+=k-((power+1)>>2);
+    const base=height[a]+height[b],pred=known?(base+height[c]+height[d]+1)>>2:base>>1;
+    const low=1088+24*Math.min(k,17);
+    let value=1;
+    for(let h=k-1;h>=0;h--)value=value*2+bit(low+h,6);
+    value--;
+    height[m]=pred+((value>>1)^-(value&1));
+    const delta=height[m]-(base>>1);
+    let q=(delta<<1)^(delta>>31);
+    if(forest)q=q*4+v;
+    q++;
+    if(ground){
+     const left=state[a]>>4,right=state[b]>>4;
+     const base=1536+64*(left===right?left:prev)+16*v;
+     let node=1;
+     for(let h=0;h<4;h++)node=node*2+bit(base+node,4);
+     result[stop+verts]=prev=g=node-16;
+    }
+    state[m]=2|(v<<2)|(g<<4);
+    verts++;
+    if(q>=2097152)throw Error('Invalid terrain vertex');
+    while(q>=128){result[pos++]=128+(q&127);q>>>=7}
+    result[pos++]=q;
+   }
+   function visit(a,b,c,level){
+    const m=(a+b)>>1;
+    if(!state[m]||state[m]===3)take(m,a,b,c,level);
+    if(level>1&&(state[m]&3)===2){
+     visit(c,a,m,level-1);
+     visit(b,c,m,level-1);
+    }
+   }
+   for(const i of [0,n,last,last-n])take(i,i,i,i,0);
+   visit(0,last,n,2*depth);
+   visit(last,0,last-n,2*depth);
+   if(pos!==stop||verts!==entries||next!==data.length)throw Error('Incorrect surface length');
+   return result;
+  }
+  let flags=0,previous=0,energy=8,i=3;
+  while(i<stop){
+   const split=bit(flags);flags=(2*flags+split)&127;
+   if(!split){i++;continue}
+   if(forest){
+    const group=1024+previous*3,high=bit(group);
+    previous=(previous*4+high*2+bit(group+1+high))&15;
+   }
+   const len=1408+24*Math.min(12,energy>>2);
+   let k=0;
+   while(bit(len+k))if(++k>21)throw Error('Invalid surface height');
+   energy+=k-((energy+1)>>2);
+   let value=1;
+   const base=2290+24*Math.min(k,17);
+   for(let j=k-1;j>=0;j--)value=value*2+bit(base+j,6);
+   let q=forest?(value-1)*4+(previous&3)+1:value;
+   while(q>=128){result[i++]=128+(q&127);q>>>=7}
+   result[i++]=q;
+  }
+  if(i!==stop)throw Error('Misaligned surface fields');
+  previous=0;
+  for(;i<size;i++){
+   let a=1;
+   for(let j=0;j<4;j++)a=a*2+bit(3072+previous*16+a);
+   result[i]=previous=a-16;
+  }
+  if(next!==data.length)throw Error('Incorrect surface length');
+  return result;
+ }
+ // The last run in a northern block contains one observed class per vertex.
+ // Mix colours, never numerical class IDs. An ice/rock edge cannot turn into
+ // shrubland just because a triangle crosses it.
+ const groundColours=[
+  [215,214,202,.76], [156,190,156,.59], [190,199,163,.84],
+  [210,207,173,.91], [203,199,191,.95], [242,248,253,1],
+  [184,201,174,.88], [217,212,199,.96], [209,202,181,.92]
+ ];
+ function meshFaces(b,raw,interval=0,fieldOnly=false){
+  const depth=raw[0]*2,n=1<<raw[0],dz=raw[1],forested=raw[2]&1,withGround=raw[2]&2,stride=n+1,last=stride*stride-1;
+  const status=new Uint8Array(last+1),height=new Float32Array(last+1),forest=new Float32Array(last+1);
+  const end=raw.length-(withGround?b.count:0);
+  const ground=withGround&&!interval&&!fieldOnly?new Float32Array((last+1)*4):null;
+  let pos=3,verts=4,faces=0,lines=0,biome=end;
+  const take=()=>{let r=raw[pos++];if(r<128)return r;
+   let t=raw[pos++];r=(r&127)+((t&127)<<7);if(t>=128)r+=raw[pos++]<<14;return r};
+  function vertex(i,q,predict) {
+   q-=1;
+   if(forested){forest[i]=(q&3)/3;q>>=2}
+   height[i]=predict+((q>>>1)^-(q&1));
+   if(ground){
+    const code=raw[biome++],swatch=groundColours[code],j=i*4;
+    const lat=b.south+b.size*(1-Math.floor(i/stride)/n);
+    let strength=code===5?1:swatch[3]*clamp((lat-42)*.1,0,1);
+    // A rim-only stream stores padding zeros between observed edges.
+    // Keep measured colours (including ordinary soil on surveyed sheets).
+    if(!code&&b.groundRim!=null){
+     const m=b.groundRim,x=i%stride,y=Math.floor(i/stride);
+     const dist=Math.min(m&1?y:n,m&2?n-y:n,m&4?x:n,m&8?n-x:n);
+     const p=Math.min(1,4*dist/n);
+     strength*=1-p*p*(3-2*p);
+    }
+    ground[j]=swatch[0]*strength;ground[j+1]=swatch[1]*strength;
+    ground[j+2]=swatch[2]*strength;ground[j+3]=strength;
+   }
+   status[i]=2;
+  }
+  for(const i of [0,n,last,last-n])vertex(i,take(),0);
+  const rows={};
+  function intersection(a,d,c) {
+   let ha=height[a]*dz,hd=height[d]*dz,hc=height[c]*dz;
+   if(ha>hd){let u=a;a=d;d=u;u=ha;ha=hd;hd=u}
+   if(hd>hc){let u=d;d=c;c=u;u=hd;hd=hc;hc=u}
+   if(ha>hd){let u=a;a=d;d=u;u=ha;ha=hd;hd=u}
+   const first=Math.max(interval,Math.ceil(ha/interval)*interval);
+   if(first>=hc)return;
+   const step=b.size/n;
+   const ax=a%stride,ay=(a/stride)|0,dx=d%stride,dy=(d/stride)|0,cx=c%stride,cy=(c/stride)|0;
+   for(let h=first;h<hc;h+=interval) {
+    const t=(h-ha)/(hc-ha), from=h<hd,u=from?(h-ha)/(hd-ha):(h-hd)/(hc-hd);
+    const x=b.w+lerp(ax,cx,t)*step,y=-merc(b.south+b.size-lerp(ay,cy,t)*step);
+    const xx=b.w+(from?lerp(ax,dx,u):lerp(dx,cx,u))*step;
+    const yy=-merc(b.south+b.size-(from?lerp(ay,dy,u):lerp(dy,cy,u))*step);
+    const row=rows[h]??={p:new Path2D(),marks:[],i:0};
+    row.p.moveTo(x,y);row.p.lineTo(xx,yy);lines+=2;
+    if(h%500===0&&++row.i%75===9)row.marks.push([x,y,h]);
    }
   }
-  faces++;
-  if(interval)intersection(a,d,c);
- }
- visit(0,last,n,depth);visit(last,0,last-n,depth);
- if(pos!==end||verts!==b.count||ground&&biome!==raw.length)throw Error('Incorrect mesh '+(b.asset||b.key));
- if(interval)return {rows,count:lines};
- // Rasterize the face planes only for a transient lighting buffer. At each
- // unsplit midpoint the two endpoints give the exact height on that edge.
- const mix=(m,delta)=>{
-  if(status[m]===2)return;
-  height[m]=(height[m-delta]+height[m+delta])*.5;
-  if(forested)forest[m]=(forest[m-delta]+forest[m+delta])*.5;
-  if(ground){
-   const j=m*4,k=delta*4;
-   for(let i=j;i<j+4;i++)ground[i]=(ground[i-k]+ground[i+k])*.5;
+  function visit(a,d,c,k) {
+   if(k){
+    const m=(a+d)>>1;
+    if(!status[m]){
+     const tok=take();
+     if(tok){vertex(m,tok,(height[a]+height[d])>>1);verts++}
+     else status[m]=1;
+    }
+    if(status[m]===2){
+     visit(c,a,m,k-1);visit(d,c,m,k-1);return;
+    }
+   }
+   faces++;
+   if(interval)intersection(a,d,c);
   }
- };
- for(let h=n>>1;h>0;h>>=1){
-  const step=h*2;
-  for(let y=h;y<n;y+=step)for(let x=h;x<n;x+=step)
-    mix(y*stride+x,(((x^y)&step)?stride-1:stride+1)*h);
-  for(let y=0;y<=n;y+=step)for(let x=h;x<n;x+=step)mix(y*stride+x,h);
-  for(let y=h;y<n;y+=step)for(let x=0;x<=n;x+=step)mix(y*stride+x,h*stride);
+  visit(0,last,n,depth);visit(last,0,last-n,depth);
+  if(pos!==end||verts!==b.count||ground&&biome!==raw.length)throw Error('Incorrect mesh '+(b.asset||b.key));
+  if(interval)return {rows,count:lines};
+  // Rasterize the face planes only for a transient lighting buffer. At each
+  // unsplit midpoint the two endpoints give the exact height on that edge.
+  const mix=(m,delta)=>{
+   if(status[m]===2)return;
+   height[m]=(height[m-delta]+height[m+delta])*.5;
+   if(forested)forest[m]=(forest[m-delta]+forest[m+delta])*.5;
+   if(ground){
+    const j=m*4,k=delta*4;
+    for(let i=j;i<j+4;i++)ground[i]=(ground[i-k]+ground[i+k])*.5;
+   }
+  };
+  for(let h=n>>1;h>0;h>>=1){
+   const step=h*2;
+   for(let y=h;y<n;y+=step)for(let x=h;x<n;x+=step)
+     mix(y*stride+x,(((x^y)&step)?stride-1:stride+1)*h);
+   for(let y=0;y<=n;y+=step)for(let x=h;x<n;x+=step)mix(y*stride+x,h);
+   for(let y=h;y<n;y+=step)for(let x=0;x<=n;x+=step)mix(y*stride+x,h*stride);
+  }
+  if(fieldOnly)return height;
+  if(b.asset)return {img:waterTexture(b,n,height),vertices:verts,faces};
+  return {img:lightMesh(b,n,dz,height,forest,ground),vertices:verts,faces};
  }
- if(fieldOnly)return height;
- if(b.asset)return {img:waterTexture(b,n,height),vertices:verts,faces};
- return {img:lightMesh(b,n,dz,height,forest,ground),vertices:verts,faces};
-}
-function lightMesh(b,n,dz,height,forest,ground) {
- const stride=n+1;
- const img={};
- const rows=Math.min(n*3,Math.max(n,Math.round((b.n-b.s)/b.size*n)));
- img.width=n+2;img.height=rows+2;
- const rgba=img.rgba=new Uint8ClampedArray(img.width*img.height*4);
- const projected=rows===n?rgba:new Uint8ClampedArray((n+2)*(n+2)*4);
- const step=111195*b.size/n, boost=clamp(1.91*(step/35)**.24,2.2,8.5);
- const gx=clamp(Math.cos((b.south+b.size*.5)*rad),.23,1);
- const light=new Float32Array(n*n);
- const edge=(x,y)=>y*stride+x;
- const tint=[[0,214,236,205],[450,203,230,192],[1100,216,233,193],[1850,231,236,211],
-             [2280,239,236,218],[2770,240,233,210],[3550,227,216,199],[4200,233,229,223],[5000,255,254,253]];
- // Adjacent face colours are averaged in linear map coordinates before
- // lighting. Both mountain shading and the original forest relief survive.
- function colourAt(a,d,channel){
-  const i=a*4+channel,k=d*4+channel;
-  return (ground[i]+ground[i+4]+ground[k]+ground[k+4])*.25;
- }
- // The broad northern land-cover source has 240 cells per degree.
- // Soften the colour of these cells, including the premultiplied class
- // weights. Shrink each pass near its own ends to preserve the shared
- // edge in the other direction. Heights, normals and contours stay intact.
- if(ground&&step<220){
-  const detailed=(b.w>=-147&&b.w<-144&&b.south>=60&&b.south<63)||
-   (b.w>=-129&&b.w<-123&&b.south>=48&&b.south<54);
-  const radius=Math.min(7,Math.round((detailed?90:375)/step));
-  if(radius){
-   const tmp=new Float32Array(forest.length);
-   function smooth(values,channels){
-    for(let c=0;c<channels;c++){
-     for(let y=0;y<=n;y++)for(let x=0;x<=n;x++){
-      const i=edge(x,y),j=i*channels+c,r=Math.min(radius,x,n-x);
-      let a=values[j]*(r+1);
-      for(let k=1;k<=r;k++)a+=(values[j-k*channels]+values[j+k*channels])*(r+1-k);
-      tmp[i]=a/((r+1)*(r+1));
-     }
-     for(let y=0;y<=n;y++){
-      const r=Math.min(radius,y,n-y);
-      for(let x=0;x<=n;x++){
-       const i=edge(x,y);
-       let a=tmp[i]*(r+1);
-       for(let k=1;k<=r;k++)a+=(tmp[i-k*stride]+tmp[i+k*stride])*(r+1-k);
-       values[i*channels+c]=a/((r+1)*(r+1));
+ function lightMesh(b,n,dz,height,forest,ground) {
+  const stride=n+1;
+  const img={};
+  const rows=Math.min(n*3,Math.max(n,Math.round((b.n-b.s)/b.size*n)));
+  img.width=n+2;img.height=rows+2;
+  const rgba=img.rgba=new Uint8ClampedArray(img.width*img.height*4);
+  const projected=rows===n?rgba:new Uint8ClampedArray((n+2)*(n+2)*4);
+  const step=111195*b.size/n, boost=clamp(1.91*(step/35)**.24,2.2,8.5);
+  const gx=clamp(Math.cos((b.south+b.size*.5)*rad),.23,1);
+  const light=new Float32Array(n*n);
+  const edge=(x,y)=>y*stride+x;
+  const tint=[[0,214,236,205],[450,203,230,192],[1100,216,233,193],[1850,231,236,211],
+              [2280,239,236,218],[2770,240,233,210],[3550,227,216,199],[4200,233,229,223],[5000,255,254,253]];
+  // Adjacent face colours are averaged in linear map coordinates before
+  // lighting. Both mountain shading and the original forest relief survive.
+  function colourAt(a,d,channel){
+   const i=a*4+channel,k=d*4+channel;
+   return (ground[i]+ground[i+4]+ground[k]+ground[k+4])*.25;
+  }
+  // The broad northern land-cover source has 240 cells per degree.
+  // Soften the colour of these cells, including the premultiplied class
+  // weights. Shrink each pass near its own ends to preserve the shared
+  // edge in the other direction. Heights, normals and contours stay intact.
+  if(ground&&step<220){
+   const detailed=(b.w>=-147&&b.w<-144&&b.south>=60&&b.south<63)||
+    (b.w>=-129&&b.w<-123&&b.south>=48&&b.south<54);
+   const radius=Math.min(7,Math.round((detailed?90:375)/step));
+   if(radius){
+    const tmp=new Float32Array(forest.length);
+    function smooth(values,channels){
+     for(let c=0;c<channels;c++){
+      for(let y=0;y<=n;y++)for(let x=0;x<=n;x++){
+       const i=edge(x,y),j=i*channels+c,r=Math.min(radius,x,n-x);
+       let a=values[j]*(r+1);
+       for(let k=1;k<=r;k++)a+=(values[j-k*channels]+values[j+k*channels])*(r+1-k);
+       tmp[i]=a/((r+1)*(r+1));
+      }
+      for(let y=0;y<=n;y++){
+       const r=Math.min(radius,y,n-y);
+       for(let x=0;x<=n;x++){
+        const i=edge(x,y);
+        let a=tmp[i]*(r+1);
+        for(let k=1;k<=r;k++)a+=(tmp[i-k*stride]+tmp[i+k*stride])*(r+1-k);
+        values[i*channels+c]=a/((r+1)*(r+1));
+       }
       }
      }
     }
-   }
-   smooth(ground,4);smooth(forest,1);
-  }
- }
- // Forest cover can be much coarser than the DEM. Blend this colour
- // channel only, preserving the common rim and every measured height.
- if(step<220&&!ground){
-  const detailed=(b.w>=-105&&b.w<-96&&b.south>=18&&b.south<21)||
-   (b.w>=-93&&b.w<-90&&b.south>=12&&b.south<15);
-  const radius=Math.min(6,Math.round((detailed?62:240)/step));
-  if(radius){
-   const tmp=new Float32Array(forest.length);
-   const tap=(i,h,values)=>{
-    let a=values[i]*(radius+1);
-    for(let j=1;j<=radius;j++)a+=(values[i-j*h]+values[i+j*h])*(radius+1-j);
-    return a/((radius+1)*(radius+1));
-   };
-   for(let y=0;y<=n;y++)for(let x=radius;x<=n-radius;x++){
-    const i=edge(x,y);
-    tmp[i]=tap(i,1,forest);
-   }
-   for(let y=radius;y<=n-radius;y++)for(let x=radius;x<=n-radius;x++){
-    const i=edge(x,y);
-    const fade=Math.min(1,(Math.min(x,y,n-x,n-y)-radius+1)/radius);
-    forest[i]=lerp(forest[i],tap(i,stride,tmp),fade);
+    smooth(ground,4);smooth(forest,1);
    }
   }
- }
- // Combine normals at two distances so broad ranges remain legible in overview.
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const a=edge(x,y),c=a+stride,scale=dz*boost/step;
-  const tx=(height[a+1]+height[c+1]-height[a]-height[c])*.5;
-  const ty=(height[c]+height[c+1]-height[a]-height[a+1])*.5;
-  const l=Math.max(0,x-2),r=Math.min(n,x+3),u=Math.max(0,y-2),d=Math.min(n,y+3);
-  const dx=(tx*.76+(height[edge(r,y)]-height[edge(l,y)])*.54/(r-l))*scale/gx;
-  const dy=(ty*.76+(height[edge(x,d)]-height[edge(x,u)])*.54/(d-u))*scale;
-  const q=(.75+.505*dx+.43*dy)/Math.sqrt(1+dx*dx+dy*dy);
-  light[y*n+x]=clamp((q-.75)*130,-82,33);
- }
- // A different split depth is still a neighbour. Fading both sides would
- // expose a stripe of the parent mesh. Only feather the boundary of the
- // entire coverage, including its re-entrant corners.
- const missing=(dx,dy)=>b.rim&(1<<((dy+1)*3+dx+1));
- const left=missing(-1,0),right=missing(1,0),top=missing(0,1),bottom=missing(0,-1);
- const nw=!left&&!top&&missing(-1,1),ne=!right&&!top&&missing(1,1);
- const sw=!left&&!bottom&&missing(-1,-1),se=!right&&!bottom&&missing(1,-1);
- const feather=n*featherWidth(b.size);
- for(let row=0;row<n;row++){
-  const y=row;
-  for(let x=0;x<n;x++){
-   const a=edge(x,y),d=a+stride,j=((row+1)*img.width+x+1)*4;
-   const h=(height[a]+height[a+1]+height[d]+height[d+1])*.25*dz;
-   const f=(forest[a]+forest[a+1]+forest[d]+forest[d+1])*.2*clamp((4160-h)/600,0,1);
-   const m=y*n+x;
-   const shade=.68*light[m]+.08*(light[x>0?m-1:m]+light[x<n-1?m+1:m]+light[y>0?m-n:m]+light[y<n-1?m+n:m]);
-   let k=1;while(k<tint.length-1&&h>tint[k][0])k++;
-   const p=tint[k-1],q=tint[k],t=clamp((h-p[0])/(q[0]-p[0]),0,1);
-   let red=lerp(lerp(p[1],q[1],t),139,f),green=lerp(lerp(p[2],q[2],t),198,f);
-   let blue=lerp(lerp(p[3],q[3],t),150,f);
-   if(ground){
-    const original=1-colourAt(a,d,3);
-    red=original*red+colourAt(a,d,0);
-    green=original*green+colourAt(a,d,1);
-    blue=original*blue+colourAt(a,d,2);
-   }
-   const snow=clamp((blue-216)*.029,0,1);
-   const lightness=shade*(shade>0?1-.72*snow:1-.20*snow);
-   projected[j]=red+lightness;
-   projected[j+1]=green+lightness*(.97-.09*snow);
-   projected[j+2]=blue+lightness*(.85-.21*snow);
-   const u=x+.5,v=y+.5;
-   let margin=Math.min(left?u:n,right?n-u:n,top?v:n,bottom?n-v:n);
-   if(nw&&u<feather&&v<feather)margin=Math.min(margin,Math.hypot(u,v));
-   if(ne&&n-u<feather&&v<feather)margin=Math.min(margin,Math.hypot(n-u,v));
-   if(sw&&u<feather&&n-v<feather)margin=Math.min(margin,Math.hypot(u,n-v));
-   if(se&&n-u<feather&&n-v<feather)margin=Math.min(margin,Math.hypot(n-u,n-v));
-   const t0=Math.min(1,margin/feather);
-   projected[j+3]=255*t0*t0*(3-2*t0);
-  }
- }
- // Project row centres continuously. At 80° N a single source row may
- // span many screen pixels. Do not repeat it as horizontal colour strips.
- if(projected!==rgba){
-  const stride4=img.width*4;
-  // The centre of the first projected row can lie between two blocks.
-  // Keep just the two source rows needed for cross-boundary sampling.
-  img.rims=[1,n].map(r=>projected.slice(r*stride4+4,(r+1)*stride4-4));
-  for(let row=0;row<rows;row++){
-   const lat=latOf(b.n-(row+.5)*(b.n-b.s)/rows);
-   const y=clamp((b.south+b.size-lat)*n/b.size-.5,0,n-1);
-   const base=Math.floor(y),t=y-base;
-   let i=(base+1)*stride4+4,j=(row+1)*stride4+4;
-   for(let k=0;k<n*4;k++,i++,j++)rgba[j]=lerp(projected[i],projected[i+stride4],t);
-  }
- }
- // Start with a clamp-to-edge gutter. Adjacent meshes supply their real
- // facing texels as soon as they are ready, also when revisiting a view.
- // Keep original facing samples on close-up meshes. Averaging both
- // sides from immutable colours makes the result independent of load order.
- if(b.size<=.5){
-  const stride4=img.width*4;
-  if(!img.rims)img.rims=[1,n].map(r=>rgba.slice(r*stride4+4,(r+1)*stride4-4));
-  img.cols=[1,n].map(x=>{
-    const col=new Uint8ClampedArray(rows*4);
-    for(let i=0;i<rows;i++){
-     const offset=((i+1)*img.width+x)*4;
-     col.set(rgba.subarray(offset,offset+4),i*4);
+  // Forest cover can be much coarser than the DEM. Blend this colour
+  // channel only, preserving the common rim and every measured height.
+  if(step<220&&!ground){
+   const detailed=(b.w>=-105&&b.w<-96&&b.south>=18&&b.south<21)||
+    (b.w>=-93&&b.w<-90&&b.south>=12&&b.south<15);
+   const radius=Math.min(6,Math.round((detailed?62:240)/step));
+   if(radius){
+    const tmp=new Float32Array(forest.length);
+    const tap=(i,h,values)=>{
+     let a=values[i]*(radius+1);
+     for(let j=1;j<=radius;j++)a+=(values[i-j*h]+values[i+j*h])*(radius+1-j);
+     return a/((radius+1)*(radius+1));
+    };
+    for(let y=0;y<=n;y++)for(let x=radius;x<=n-radius;x++){
+     const i=edge(x,y);
+     tmp[i]=tap(i,1,forest);
     }
-    return col;
-  });
+    for(let y=radius;y<=n-radius;y++)for(let x=radius;x<=n-radius;x++){
+     const i=edge(x,y);
+     const fade=Math.min(1,(Math.min(x,y,n-x,n-y)-radius+1)/radius);
+     forest[i]=lerp(forest[i],tap(i,stride,tmp),fade);
+    }
+   }
+  }
+  // Combine normals at two distances so broad ranges remain legible in overview.
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const a=edge(x,y),c=a+stride,scale=dz*boost/step;
+   const tx=(height[a+1]+height[c+1]-height[a]-height[c])*.5;
+   const ty=(height[c]+height[c+1]-height[a]-height[a+1])*.5;
+   const l=Math.max(0,x-2),r=Math.min(n,x+3),u=Math.max(0,y-2),d=Math.min(n,y+3);
+   const dx=(tx*.76+(height[edge(r,y)]-height[edge(l,y)])*.54/(r-l))*scale/gx;
+   const dy=(ty*.76+(height[edge(x,d)]-height[edge(x,u)])*.54/(d-u))*scale;
+   const q=(.75+.505*dx+.43*dy)/Math.sqrt(1+dx*dx+dy*dy);
+   light[y*n+x]=clamp((q-.75)*130,-82,33);
+  }
+  // A different split depth is still a neighbour. Fading both sides would
+  // expose a stripe of the parent mesh. Only feather the boundary of the
+  // entire coverage, including its re-entrant corners.
+  const missing=(dx,dy)=>b.rim&(1<<((dy+1)*3+dx+1));
+  const left=missing(-1,0),right=missing(1,0),top=missing(0,1),bottom=missing(0,-1);
+  const nw=!left&&!top&&missing(-1,1),ne=!right&&!top&&missing(1,1);
+  const sw=!left&&!bottom&&missing(-1,-1),se=!right&&!bottom&&missing(1,-1);
+  const feather=n*featherWidth(b.size);
+  for(let row=0;row<n;row++){
+   const y=row;
+   for(let x=0;x<n;x++){
+    const a=edge(x,y),d=a+stride,j=((row+1)*img.width+x+1)*4;
+    const h=(height[a]+height[a+1]+height[d]+height[d+1])*.25*dz;
+    const f=(forest[a]+forest[a+1]+forest[d]+forest[d+1])*.2*clamp((4160-h)/600,0,1);
+    const m=y*n+x;
+    const shade=.68*light[m]+.08*(light[x>0?m-1:m]+light[x<n-1?m+1:m]+light[y>0?m-n:m]+light[y<n-1?m+n:m]);
+    let k=1;while(k<tint.length-1&&h>tint[k][0])k++;
+    const p=tint[k-1],q=tint[k],t=clamp((h-p[0])/(q[0]-p[0]),0,1);
+    let red=lerp(lerp(p[1],q[1],t),139,f),green=lerp(lerp(p[2],q[2],t),198,f);
+    let blue=lerp(lerp(p[3],q[3],t),150,f);
+    if(ground){
+     const original=1-colourAt(a,d,3);
+     red=original*red+colourAt(a,d,0);
+     green=original*green+colourAt(a,d,1);
+     blue=original*blue+colourAt(a,d,2);
+    }
+    const snow=clamp((blue-216)*.029,0,1);
+    const lightness=shade*(shade>0?1-.72*snow:1-.20*snow);
+    projected[j]=red+lightness;
+    projected[j+1]=green+lightness*(.97-.09*snow);
+    projected[j+2]=blue+lightness*(.85-.21*snow);
+    const u=x+.5,v=y+.5;
+    let margin=Math.min(left?u:n,right?n-u:n,top?v:n,bottom?n-v:n);
+    if(nw&&u<feather&&v<feather)margin=Math.min(margin,Math.hypot(u,v));
+    if(ne&&n-u<feather&&v<feather)margin=Math.min(margin,Math.hypot(n-u,v));
+    if(sw&&u<feather&&n-v<feather)margin=Math.min(margin,Math.hypot(u,n-v));
+    if(se&&n-u<feather&&n-v<feather)margin=Math.min(margin,Math.hypot(n-u,n-v));
+    const t0=Math.min(1,margin/feather);
+    projected[j+3]=255*t0*t0*(3-2*t0);
+   }
+  }
+  // Project row centres continuously. At 80° N a single source row may
+  // span many screen pixels. Do not repeat it as horizontal colour strips.
+  if(projected!==rgba){
+   const stride4=img.width*4;
+   // The centre of the first projected row can lie between two blocks.
+   // Keep just the two source rows needed for cross-boundary sampling.
+   img.rims=[1,n].map(r=>projected.slice(r*stride4+4,(r+1)*stride4-4));
+   for(let row=0;row<rows;row++){
+    const lat=latOf(b.n-(row+.5)*(b.n-b.s)/rows);
+    const y=clamp((b.south+b.size-lat)*n/b.size-.5,0,n-1);
+    const base=Math.floor(y),t=y-base;
+    let i=(base+1)*stride4+4,j=(row+1)*stride4+4;
+    for(let k=0;k<n*4;k++,i++,j++)rgba[j]=lerp(projected[i],projected[i+stride4],t);
+   }
+  }
+  // Start with a clamp-to-edge gutter. Adjacent meshes supply their real
+  // facing texels as soon as they are ready, also when revisiting a view.
+  // Keep original facing samples on close-up meshes. Averaging both
+  // sides from immutable colours makes the result independent of load order.
+  if(b.size<=.5){
+   const stride4=img.width*4;
+   if(!img.rims)img.rims=[1,n].map(r=>rgba.slice(r*stride4+4,(r+1)*stride4-4));
+   img.cols=[1,n].map(x=>{
+     const col=new Uint8ClampedArray(rows*4);
+     for(let i=0;i<rows;i++){
+      const offset=((i+1)*img.width+x)*4;
+      col.set(rgba.subarray(offset,offset+4),i*4);
+     }
+     return col;
+   });
+  }
+  const texels=new Uint32Array(rgba.buffer),w=img.width;
+  for(let j=w;j<(rows+1)*w;j+=w){
+   texels[j]=texels[j+1];texels[j+w-1]=texels[j+w-2];
+  }
+  texels.copyWithin(0,w,2*w);
+  texels.copyWithin((rows+1)*w,rows*w,(rows+1)*w);
+  return img;
  }
- const texels=new Uint32Array(rgba.buffer),w=img.width;
- for(let j=w;j<(rows+1)*w;j+=w){
-  texels[j]=texels[j+1];texels[j+w-1]=texels[j+w-2];
+ // Build the same face planes and illumination off the UI thread. Keep the
+ // small overview on the synchronous path. No external script or fetch.
+ function featherWidth(s){
+  return s===1.25?.995:s===1?.72:s===.5?.48:s<=.25?.23:s===5?.28:.29;
  }
- texels.copyWithin(0,w,2*w);
- texels.copyWithin((rows+1)*w,rows*w,(rows+1)*w);
- return img;
+ function surfaceJob({data:{b,bytes,packed}}){
+  const item=meshFaces(b,packed?expandSurface(bytes):bytes);
+  postMessage(item,[item.img.rgba.buffer]);
+ }
+ return {meshFaces,expandSurface,featherWidth,surfaceJob};
 }
+const {meshFaces,expandSurface,featherWidth}=terrainKernel(projectionMath());
 // Derive the eight neighbours once, without cloning the global block table.
 function surfaceRim(b){
  if(b.rim!=null)return;
@@ -460,15 +486,6 @@ function installSurface(result){
  img.getContext('2d').putImageData(new ImageData(rgba,width,height),0,0);
  result.img=img;
  return result;
-}
-// Build the same face planes and illumination off the UI thread. Keep the
-// small overview on the synchronous path. No external script or fetch.
-function featherWidth(s){
- return s===1.25?.995:s===1?.72:s===.5?.48:s<=.25?.23:s===5?.28:.29;
-}
-function surfaceJob({data:{b,bytes,packed}}){
- const item=meshFaces(b,packed?expandSurface(bytes):bytes);
- postMessage(item,[item.img.rgba.buffer]);
 }
 const surfacePool=[],surfaceQueue=[];
 let surfaceCode,workersOK=typeof Worker==='function';
@@ -502,9 +519,7 @@ function noSurfaceWorker(){
 }
 function surfaceWorker(){
  surfaceCode??=new Blob([
-  "'use strict';const rad=Math.PI/180,groundColours=",JSON.stringify(groundColours),
-  ",lerp=",String(lerp),",clamp=",String(clamp),",latOf=",String(latOf),";\n",
-  [meshFaces,expandSurface,lightMesh,featherWidth,surfaceJob].join('\n'),"\nonmessage=surfaceJob;"
+  "'use strict';onmessage=(",String(terrainKernel),")((",String(projectionMath),")()).surfaceJob;"
  ],{type:'text/javascript'});
  const url=URL.createObjectURL(surfaceCode);
  let worker;

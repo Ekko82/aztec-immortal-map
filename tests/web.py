@@ -72,6 +72,7 @@ def test(engine,web,compact,quick=False):
         assert s['states']['route']==-1 and not s['stations']
         assert all(u.startswith((web,'data:','blob:')) for u in urls)
         assert s['tiles']>0
+        assert s['workersOK'] and (compact or s['terrainWorkers']>0), 'Terrain worker failed at startup'
         if compact:
             index=json.loads((ROOT/'data/pack-index.json').read_bytes())
             initial=set(json.loads((ROOT/'data/initial-keys.json').read_bytes()))
@@ -83,6 +84,8 @@ def test(engine,web,compact,quick=False):
         page.screenshot(path=QA/(engine_name+'-start.png'),scale='css')
         s=goto('#area=valley')
         assert s['states']['route']==-1 and abs(s['view']['x']+99)<.5
+        # Compact overviews decode tiny tiles locally. Detailed relief must run off-thread.
+        assert s['workersOK'] and s['terrainWorkers']>0, 'Detailed terrain worker failed'
         page.screenshot(path=QA/(engine_name+'-valley.png'),scale='css')
         s=goto('#route=28&stop=3')
         assert s['states']['route']==27 and s['leg']==2

@@ -29,11 +29,12 @@ def check():
         assert r[item(r,START[name],10000)][1][-1] in west
     town=jread(DATA/'story.json')['P'][264]['co']
     route=jread(DATA/'guides.json')['routes'][3]
-    bank,=[a for a,b in route['access']if b==town]
+    assert town==[n/10000 for n in joint]
+    assert not any(b==town for a,b in route['access'])
     path=route['path'][0]
     arc=path[path.index([132.39019,47.53558]):path.index([132.63923,47.84602])+1]
-    assert bank in arc and [132.5314,47.7132]in arc and len(arc)==96
-    assert [q for q in arc[1:-1]if q!=bank]==[[x/10000,y/10000]for x,y in
+    assert arc.count(town)==1 and len(arc)==95
+    assert arc[1:-1]==[[x/10000,y/10000]for x,y in
         south[south.index((1323902,475356))+1:]+east[1:]+pick(END)[1:3]]
     print('Amur, Songhua and tributaries meet at both scales. Route 4 follows the river.')
     if len(sys.argv)==1:return

@@ -68,7 +68,11 @@ def check(p):
             within()
     search.fill('1497年')
     assert not drawer.locator('[aria-label=下一年]').is_enabled()
+    # A year outside the plot can still have historical events.
     search.fill('1500年')
+    ready(p)
+    assert '史料 · 1500 年' in drawer.inner_text() and '明应九年' in drawer.inner_text()
+    search.fill('2100年')
     assert '目前选录' in drawer.inner_text()
     print(len(years),'years,',sum(map(len,years.values())),'events, four gaps and year/chapter searches passed')
 

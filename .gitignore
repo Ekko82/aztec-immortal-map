@@ -8,3 +8,4 @@ qa/
 .DS_Store
 Thumbs.db
 *.epub
+node_modules/

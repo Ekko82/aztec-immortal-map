@@ -72,7 +72,34 @@ function bankCurve(row,coords,closed,limit){
  if(ring){step(start[0],start[1],cut(coords[0],coords[1]));p.closePath()}
  else if(closed)p.closePath();
 }
+// Coarse keys only group nearby records. Use the bounds of all the
+// vertices to keep long rivers, complete lake rings and interior islands.
+function featureCell(index,row,curve,step){
+ let cells=index.get(row);
+ if(!cells)index.set(row,cells=new Map());
+ const [x,y]=curve[0],id=Math.floor(x/step)*2048+Math.floor(y/step);
+ let cell=cells.get(id);
+ if(!cell){
+  cell={p:new Path2D()};cells.set(id,cell);
+  (row.cells??=[]).push(cell);
+ }
+ boundWater(cell,curve);
+ return cell;
+}
+function visiblePath(row,v,off){
+ if(!row.cells)return row.p;
+ let first,path;
+ // Include line caps and the outline of wide trunks at close zoom.
+ for(const cell of row.cells)if(waterInView(cell,v,off,10)){
+  if(!first)first=cell.p;
+  else (path??=new Path2D(first)).addPath(cell.p);
+ }
+ return path||first||new Path2D();
+}
 function decodePaths(b,kind,modernOnly,runoff,rules){
+ const pathIndex=new Map(),river=kind==='river'||kind==='rworld';
+ // On wide 1x displays, whole river groups usually cost less than reassembly.
+ const localLines=(river||kind==='borders')&&(compact()||ratio>1.5);
  let ptr=0, count=0, record=0;
  const factor=D.scales?.[kind]||1e5;
  const rows={}, coast=kind==='coast', world=kind==='world'||kind==='ice', area=coast||world||kind==='water';
@@ -92,16 +119,18 @@ function decodePaths(b,kind,modernOnly,runoff,rules){
   const lakes=kind==='water'&&tag===0;
   let row=rows[tag]??={p:new Path2D(),edge:coast||world?new Path2D():null,marks:[]};
   // Group complete closed-basin networks separately from ordinary channels.
-  if(runoff?.includes(record))row=(row.runoff??={p:new Path2D()});
+  const inferred=runoff?.includes(record);
+  if(inferred)row=(row.runoff??={p:new Path2D()});
   if(rules?.[record])row=riverPart(row,rules[record],record);
   record++;
   let x=0,y=0,split=false,area2=0,nearLakes=false,signedRegion=false;
   const limit=coast?.00135:kind==='river'?.00040:kind==='water'&&tag!==3?.00021:0;
-  const curve=limit>0&&len>2?[]:null;
+  const indexed=localLines&&!row.basin&&!inferred?row:null;
+  const curve=(limit>0&&len>2||indexed)?[]:null;
   for(let i=0;i<len;i++){
    const prevX=x,prevY=y;
    x+=signed();y+=signed();const a=x/factor,u=y===polarEdge?180:-merc(y/factor);
-   if(!i&&(kind==='river'||kind==='rworld')&&submerged(x,y,kind==='rworld')){
+   if(!i&&river&&submerged(x,y,kind==='rworld')){
     row=(row.channel??={p:new Path2D()});
    }
    if(lakes&&!i)nearLakes=a>-93&&a<-75&&y>41*factor&&y<49.1*factor;
@@ -143,12 +172,17 @@ function decodePaths(b,kind,modernOnly,runoff,rules){
     y/factor>19.51&&y/factor<20.10&&checkWater.isPointInPath(row.p,x/factor,-merc(y/factor),'evenodd');
   if(row.basin&&curve)boundWater(row,curve);
   const regional=seasonal||signedRegion&&area2>0;
-  if(curve&&(regional||nearLakes&&area2>0)){
+  if(row===indexed){
+   // Store the arc once. Special submerged and seasonal reaches retain
+   // their separate pens and hit testing.
+   bankCurve(featureCell(pathIndex,row,curve,kind==='river'?.5:3),curve,false,limit);
+  }else if(curve&&kind==='water'){
    const p=new Path2D();
    bankCurve({p},curve,area,limit);
    row.p.addPath(p);
    if(regional)(row.islands??=new Path2D()).addPath(p);
-   else lakeIslands.addPath(p);
+   else if(nearLakes&&area2>0)lakeIslands.addPath(p);
+   featureCell(pathIndex,row,curve,3).p.addPath(p);
   }else if(curve)bankCurve(row,curve,area,limit);
   else if(area)row.p.closePath();
   if(world&&!split)row.edge.closePath();
@@ -189,7 +223,14 @@ function cacheTrim(){
 function wakeMap(){
  version++;
  if(refreshID&&!queue.length&&!running.size){clearTimeout(refreshID);refreshID=0}
- if(!refreshID)refreshID=setTimeout(()=>{refreshID=0;invalidate(1)},queue.length>6?(compact()?96:68):12);
+ // A full water/terrain composite can block the next mobile texture
+ // upload. Once there is relief on screen, combine intermediate batches.
+ // The first pass and the final, fully loaded pass keep their normal timing.
+ if(!refreshID){
+  const pending=compact()&&queue.length&&lastData?.terrain?.length;
+  const wait=pending?235:queue.length>6?(compact()?96:68):12;
+  refreshID=setTimeout(()=>{refreshID=0;invalidate(1)},wait);
+ }
 }
 function asset(key,priority=10,url=null){
  if(failures.has(key))return null;
@@ -210,9 +251,16 @@ async function decodeAsset({key,url},signal){
    for(const [mode,row] of Object.entries(extra.rows)){
     if(!rows[mode]){rows[mode]=row;continue}
     rows[mode].p.addPath(row.p);
+    if(row.cells)(rows[mode].cells??=[]).push(...row.cells);
     if(row.islands)(rows[mode].islands??=new Path2D()).addPath(row.islands);
    }
    return {count:extra.count};
+  }
+  if(key==='streams_0_0'){
+   const rows=JSON.parse(new TextDecoder().decode(expand(key,block)));
+   if(!Array.isArray(rows)||!rows.length)throw Error('Incomplete tributaries');
+   D.plateauHeads=rows;
+   return {count:0};
   }
   if(key==='cities_0_0'){
    const names=JSON.parse(new TextDecoder().decode(expand(key,block)));
@@ -298,7 +346,7 @@ function submit(){
  if(webEdition)atlas.classList.toggle('loading',!!(queue.length||running.size));
  cacheTrim();pump();
 }
-function readyMap(){return (!earth||earth.ready&&!earth.wait)&&!(rid>=0&&tracksPending)&&!incoming.size&&!depthRequests.size&&!frameID&&!refreshID&&!running.size&&!queue.length&&!anim&&!dirty&&!panActive}
+function readyMap(){return (!earth||earth.ready&&!earth.wait)&&!(rid>=0&&tracksPending)&&!(editions.history.pending&&atlas.querySelector('[data-wait-card],[data-wait-shelf]'))&&!(editions.ming.pending&&atlas.querySelector('[data-wait-ming]'))&&!incoming.size&&!depthRequests.size&&!frameID&&!refreshID&&!running.size&&!queue.length&&!anim&&!dirty&&!panActive}
 function sourceAt(lon,lat,visible=true){
  if(lat<-60)return '南极陆岸与冰架 · 现代轮廓示意';
  if(D.mesh)return meshSource(lon,lat,visible);
@@ -385,12 +433,14 @@ function netList(v){
  }
  return list;
 }
-function wantMap(v){
+function wantMap(v,cachedOnly=false,visible=v){
+ const previous=needed;
  needed=new Map();
  // Modern reservoirs and present-day shores also travel inside the offline file.
  D.modern=modern()?asset('cities_0_0',-48)?.names||[]:[];
  if(L.waters&&copies(v,0,180).length)asset('water_2_0',-63);
  if(L.waters&&v.n>merc(33)&&copies(v,-180,0).length)asset('water_3_0',-63);
+ if(L.streams&&nearPlateau(v)&&!D.plateauHeads)asset('streams_0_0',-52);
  const now=modern()&&L.waters?asset('water_1_0',-62)?.rows:null;
  for(const mode of [2,4])globalPaths.water.rows[mode]=now?.[mode];
  const shores=v.z>=5.27?groups(v,'coast'):null;
@@ -409,14 +459,15 @@ function wantMap(v){
  const borders=modern()?asset('borders_0_0',0)?.rows:null;
  const terrain=L.base!=='plain'||D.mesh&&L.contours?(D.mesh?meshList(v,lines):rasterList(v)):[];
  const online=L.base==='satellite'||L.base==='online'?netList(v):[];
- const ocean=depthEnabled()?oceanList(v):null,basins=depthEnabled()?basinList(v):null;
- submit();
+ const ocean=depthEnabled()?oceanList(v,visible):null,basins=depthEnabled()?basinList(v):null;
+ if(cachedOnly)needed=previous;
+ else submit();
  return {worlds,land,rivers,lines,borders,terrain,online,ocean,basins,shelves,
   coastPending:coastPending||polar&&(!shelves||!south)};
 }
 // Bleed-free drawing uses identical rounded boundaries at every shared tile edge.
 function imageTiles(c,v,tiles){
- const px=d=>Math.round(d*v.k*v.r)/v.r;
+ const r=v.drawR||v.r,px=d=>Math.round(d*v.k*r)/r;
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='low';
  for(const [b,off,img,alpha] of tiles){
   const left=px(b.w+off-v.l),right=px(b.e+off-v.l),top=px(v.n-b.n),bottom=px(v.n-b.s),p=b.pad;
@@ -433,9 +484,9 @@ function imageTiles(c,v,tiles){
  c.globalAlpha=1;
 }
 function worldTransform(c,v,off=0){
- const k=v.r*v.k;c.setTransform(k,0,0,k,(off-v.l)*k,v.n*k);
+ const k=(v.drawR||v.r)*v.k;c.setTransform(k,0,0,k,(off-v.l)*k,v.n*k);
 }
-function resetTransform(c,v){c.setTransform(v.r,0,0,v.r,0,0)}
+function resetTransform(c,v){const r=v.drawR||v.r;c.setTransform(r,0,0,r,0,0)}
 function polyPath(v,pts,close=false){
  const p=new Path2D();let ref=v.x;
  for(let i=0;i<pts.length;i++){
@@ -485,14 +536,14 @@ function drawRivers(c,v,groups){
    const flow=Math.floor(key/200)%10,row=rows[key],{runoff}=row;
    if(runoff&&L.runoff){
     c.strokeStyle='#4599a6';c.lineWidth=Math.min(1.8,weight)/v.k;
-    c.setLineDash([4/v.k,4/v.k]);paintRiverPart(c,runoff);
-    if(runoff.parts)for(const part of Object.values(runoff.parts))if(riverVisible(part,v.z))paintRiverPart(c,part);
+    c.setLineDash([4/v.k,4/v.k]);paintRiverPart(c,runoff,v,offset);
+    if(runoff.parts)for(const part of Object.values(runoff.parts))if(riverVisible(part,v.z))paintRiverPart(c,part,v,offset);
     c.setLineDash([]);
    }
    const parts=row.parts&&Object.values(row.parts);
    const draw=()=>{
-    paintRiverPart(c,row);
-    if(parts)for(const part of parts)if(!part.basin&&riverVisible(part,v.z))paintRiverPart(c,part);
+    paintRiverPart(c,row,v,offset);
+    if(parts)for(const part of parts)if(!part.basin&&riverVisible(part,v.z))paintRiverPart(c,part,v,offset);
    };
    const liao=+key===3004;
    if(!liao&&key>=2000&&v.z>=10)c.setLineDash([7/v.k,6/v.k]);
@@ -620,18 +671,19 @@ function renderMap(c,v,job){
   worldTransform(c,v,off);
   for(const key of waterModes()){
    const r=globalPaths.water.rows[key];if(!r)continue;
-   c.fillStyle=job.basins?'#c8edf7':key===3?'#9cd4f5':'#9ed3f7';c.fill(r.p,'evenodd');
+   const path=visiblePath(r,v,off);
+   c.fillStyle=job.basins?'#c8edf7':key===3?'#9cd4f5':'#9ed3f7';c.fill(path,'evenodd');
    const lakes=job.basins?.[key];
    if(lakes?.length){
-    c.save();c.clip(r.p,'evenodd');resetTransform(c,v);
+    c.save();c.clip(path,'evenodd');resetTransform(c,v);
     imageTiles(c,v,lakes.filter(t=>t[1]===off));c.restore();
    }
    // Connecting rivers and the Amur must not inherit lake depth tints.
    if(key===0)for(const b of channels){
     if(b.w+off>v.e||b.e+off<v.l||b.s>v.n||b.n<v.s)continue;
-    c.save();c.clip(r.p,'evenodd');c.fillStyle=riverTint;c.fill(b.p,'evenodd');c.restore();
+    c.save();c.clip(path,'evenodd');c.fillStyle=riverTint;c.fill(b.p,'evenodd');c.restore();
    }
-   c.lineWidth=.84/v.k;c.strokeStyle=key===3?'#68afcd':'#78bcd5';c.stroke(r.p);
+   c.lineWidth=.84/v.k;c.strokeStyle=key===3?'#68afcd':'#78bcd5';c.stroke(path);
   }
  }
  c.restore();resetTransform(c,v);
@@ -656,7 +708,7 @@ function renderMap(c,v,job){
   for(const tag in borders){
    if(tag==2&&v.z<5.35)continue;
    c.setLineDash([5.5/v.k,3/v.k]);c.lineWidth=(tag==1?1.65:1.1)/v.k;
-   c.strokeStyle=L.base==='satellite'?'#fff9':tag==1?'#82618ccc':'#837d96a3';c.stroke(borders[tag].p);
+   c.strokeStyle=L.base==='satellite'?'#fff9':tag==1?'#82618ccc':'#837d96a3';c.stroke(visiblePath(borders[tag],v,off));
   }
   c.setLineDash([]);
  }
@@ -704,6 +756,25 @@ async function shadeDEM(img,key){
 // copying all of its pixels through a second canvas on each pointer move.
 // Restore a one-to-one viewport and its full quality when the gesture ends.
 let buffer=null,lastData=null,exportLock=false;
+// Draw the last loading pass once, including a small border for the first
+// pan. Keep the visible canvas at viewport size for export and water queries.
+// Do not prepare during a gesture, fetch a wider view, or trade a detailed
+// shoreline for the overview just because an outer tile is still absent.
+function panSurface(v){
+ if(!compact()||!D.mesh||buffer?.active||queue.length||running.size||incoming.size||
+    L.base==='online'||L.base==='satellite'||L.contours||failures.size)return;
+ const pad=60;
+ const outer=screenCamera(v,v.w+2*pad,v.h+2*pad,v.r);
+ if(!Number.isInteger(pad*v.r)||outer.w*outer.h*v.r*v.r>2400000)return;
+ const job=wantMap(outer,true);
+ if(job.coastPending)return;
+ const canvas=document.createElement('canvas');
+ sizeCanvas(canvas,outer.w,outer.h,outer.r);
+ const context=canvas.getContext('2d',{alpha:false});
+ if(!context)return;
+ renderMap(context,outer,job);
+ return {canvas,pad};
+}
 function paintBackground(v){
  if(exportLock)return;
  const active=quick||panActive;
@@ -712,8 +783,10 @@ function paintBackground(v){
  const dx=buffer?(v.w-buffer.w*scale)/2+(near(buffer.x,v.x)-v.x)*v.k:0;
  const dy=buffer?(v.h-buffer.h*scale)/2+(v.y-buffer.y)*v.k:0;
  const same=buffer&&buffer.key===key&&v.r===buffer.r&&
-  buffer.width===v.w&&buffer.height===v.h&&map.width===Math.round(buffer.w*v.r)&&map.height===Math.round(buffer.h*v.r);
- if(same&&active&&scale<1.82&&dx<=0&&dy<=0&&dx+buffer.w*scale>=v.w&&dy+buffer.h*scale>=v.h){
+  buffer.width===v.w&&buffer.height===v.h&&map.width===Math.round(buffer.w*buffer.drawR)&&map.height===Math.round(buffer.h*buffer.drawR);
+ // Avoid a second render for a translation exactly at the padded edge.
+ const slack=1e-7;
+ if(same&&active&&scale<1.82&&dx<=slack&&dy<=slack&&dx+buffer.w*scale>=v.w-slack&&dy+buffer.h*scale>=v.h-slack){
   map.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')';
   return;
  }
@@ -721,15 +794,44 @@ function paintBackground(v){
     Math.abs(scale-1)<1e-9&&Math.abs(dx)+Math.abs(dy)<1e-5){
   map.style.transform='';return;
  }
- const pad=active?(compact()?68:114):0;
- const bv=pad?screenCamera(v,v.w+pad*2,v.h+pad*2,v.r):v;
- const job=wantMap(active?bv:screenCamera(v,v.w+24,v.h+24,v.r));
- sizeCanvas(map,bv.w,bv.h,bv.r);
+ const held=same&&active&&scale===1&&buffer.version===version&&buffer.pan;
+ const reuse=held&&Math.max(Math.abs(dx),Math.abs(dy))<=held.pad;
+ // Keep the usual request area centred on the live camera, including
+ // the small halo that will be needed once the gesture ends.
+ const margin=active?(compact()?68:114):12;
+ const request=screenCamera(v,v.w+2*margin,v.h+2*margin,v.r);
+ const job=wantMap(request,false,active?request:v);
+ if(!active&&!compact()&&D.mesh&&same&&buffer.active&&scale===1&&!L.contours&&
+    L.base!=='online'&&L.base!=='satellite'&&!failures.size&&dx<=0&&dy<=0&&
+    dx+buffer.w>=v.w&&dy+buffer.h>=v.h&&
+    (queue.length||Array.from(running.keys()).some(k=>needed.has(k)))){
+  // The active surface already covers the final camera. Give visible tiles
+  // a single normal refresh window before rebuilding the whole backdrop.
+  const now=performance.now(),remaining=(buffer.until??=now+68)-now;
+  if(remaining>0){
+   if(!refreshID)refreshID=setTimeout(()=>{refreshID=0;invalidate(1)},remaining);
+   map.style.transform='translate3d('+dx+'px,'+dy+'px,0)';
+   return;
+  }
+ }
+ const pad=reuse?held.pad:active?margin:0;
+ const bv=reuse?screenCamera(buffer,v.w+pad*2,v.h+pad*2,v.r):active?request:v;
+ // All requested tiles and terrain levels still use the true device ratio.
+ // Only a freshly rasterized touch or wheel frame may draw fewer pixels.
+ const moving=active&&!reuse&&compact()&&D.mesh&&(panActive||zoomGoal!=null)&&
+  !soundings&&!measure&&!L.contours&&L.base!=='online'&&L.base!=='satellite';
+ const drawR=moving?Math.min(bv.r,1):bv.r;
+ sizeCanvas(map,bv.w,bv.h,drawR);
  map.style.width=pad?bv.w+'px':'';
  map.style.height=pad?bv.h+'px':'';
- map.style.transform=pad?'translate3d(-'+pad+'px,-'+pad+'px,0)':'';
- renderMap(bg,bv,job);
- buffer={...bv,width:v.w,height:v.h,key,active,version};lastData=job;
+ map.style.transform=pad?'translate3d('+((reuse?dx:0)-pad)+'px,'+((reuse?dy:0)-pad)+'px,0)':'';
+ const pan=!active&&panSurface(v);
+ if(reuse||pan){
+  bg.resetTransform();
+  if(reuse)bg.drawImage(held.canvas,0,0);
+  else bg.drawImage(pan.canvas,-pan.pad*v.r,-pan.pad*v.r);
+ }else renderMap(bg,drawR===bv.r?bv:{...bv,drawR},job);
+ buffer={...bv,drawR,width:v.w,height:v.h,key,active,version,pan};lastData=job;
  if(L.contours&&!(dirty&2))invalidate(2);
  if(!active&&!queue.length&&!running.size&&!incoming.size)drawPreviews();
 }

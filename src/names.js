@@ -128,7 +128,7 @@ function termArticle(f){
    (t.compareChapter?'<div class="wrap figPlaces">'+chip('第 '+t.compareChapter+' 章 · 分场看','data-figure="chapter-'+t.compareChapter+'"')+'</div>':'')+
    (t.related?'<section class="guideRelated"><h3>对照阅读</h3><div class="wrap figPlaces">'+t.related.map(id=>termChip(gazetteer.get(id))).join('')+'</div></section>':'')+
    (t.id===tonghuiID?'<div class="waterAccess">'+chip('看京杭全程',figureLink(gazetteer.get(canalID)))+'</div>':'')+
-   '<aside class="basisNote">'+(t.site!=null?'金圈标出“'+esc(t.name)+'”所在位置，点下方地名可查看地点资料。':t.id===tonghuiID?'灰蓝虚线表示弘治年间通惠河旧道，紫色虚线表示进京陆路。':t.mapLabel?'虚线框只标大致方位，金圈指向参照地“'+esc(P[t.mapLabel.anchor].t)+'”。':f.points.length?(t.labels?'金圈标出用来辨认方位的地点。切换名称不移动标记，也不划定边界。':'金圈只标附近或相关的地点。“'+esc(t.name)+'”的具体位置或范围未单独落点。'):t.unlocated?'没有足够依据确定位置。保留当前地图视角，图上不另画标记。':'当前图层未显示可用的参照地。')+'</aside>'+
+   '<aside class="basisNote">'+(t.basisNote?esc(t.basisNote):t.site!=null?'金圈标出“'+esc(t.name)+'”所在位置，点下方地名可查看地点资料。':t.id===tonghuiID?'灰蓝虚线表示弘治年间通惠河旧道，紫色虚线表示进京陆路。':t.mapLabel?'虚线框只标大致方位，金圈指向参照地“'+esc(P[t.mapLabel.anchor].t)+'”。':f.points.length?(t.labels?'金圈标出用来辨认方位的地点。切换名称不移动标记，也不划定边界。':'金圈只标附近或相关的地点。“'+esc(t.name)+'”的具体位置或范围未单独落点。'):t.unlocated?'没有足够依据确定位置。保留当前地图视角，图上不另画标记。':'当前图层未显示可用的参照地。')+'</aside>'+
    termPlaces(t)+historyNotes(t.id)+
    (t.aliases?'<p class="small">也可搜　'+esc(t.aliases)+'</p>':'')+
    horseLink(t.name)+mentionChapters(t.id)+restoreTrip()+'</article>';

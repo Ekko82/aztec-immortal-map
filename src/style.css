@@ -998,3 +998,43 @@ div.roadNote .chapters{color:#345f98;font-size:13px}
 .canalNext button{color:#185db4;background:#edf4ff}
 .figureCompare:has(button:nth-child(7)) button{min-width:0;white-space:nowrap}
 @media(max-width:370px){.figureCompare:has(button:nth-child(7)) button{padding:4px 0;font-size:12px}.canalKey{column-gap:9px}}
+
+/* Ming gazetteer and survey references */
+#drawer[data-pane=ming] .panelTop>div:first-child,#drawer .panelTop:has([data-ms-query])>div:first-child{min-width:0;margin-right:auto}
+.msAlias{font-size:13px;color:#546880;margin:10px 0 6px}
+.msAlias summary{cursor:pointer;color:#1758a3;line-height:2.3}
+.msIndex,.msPaper{padding:12px 17px 16px}
+.msPan{width:100%;display:flex;align-items:center;gap:10px;border-radius:12px;padding:12px 14px;background:#f6eee0;color:#784819;font-weight:650;margin:0 0 12px}
+.msPan svg:last-child{margin-left:auto}
+.msIndex p,.msLead small,.msHint{font-size:12px;line-height:1.75;color:#546880}
+.msIndex p{margin:12px 0 0}
+.msLead{padding:12px 17px 0;line-height:1.65;font-size:14px}
+.msLead p{margin:8px 0 3px;color:#37526b}
+.msBadge{background:#fbf2e4;color:#784216;display:inline-flex;gap:6px;align-items:center;font-size:12px;line-height:1.6;padding:5px 10px;border-radius:14px;font-weight:600}
+.msBadge svg{flex:none;width:15px;height:15px}
+.msPaper{font-size:14px;line-height:1.78;overflow-wrap:anywhere}
+.msPaper p,.msPaper dl{margin:12px 0 6px}
+.msPaper dl:empty{display:none}
+.msPaper dl div{display:grid;grid-template-columns:5.4em 1fr;align-items:baseline;border-bottom:1px solid #edf1f4;padding:5px 0}
+.msPaper dd{margin:0;color:#193957}
+.msPaper dt{color:#586f80;font-size:12px}
+.msPaper h3{font-size:14px;margin:14px 0 6px;font-weight:650}
+.msPaper .wrap{gap:6px}
+.msPaper .token,.msIndex .token,.mingCross .token{white-space:normal;max-width:100%;height:auto;min-height:32px;line-height:1.5}
+.msPaper .token:first-child{color:#145cc0;background:#e9f2ff}
+.msRow.item small{white-space:normal;line-height:1.55}
+.msHint{display:block;background:#f3f7fa;padding:8px 11px;border-radius:9px;margin:12px 0 0}
+.msSource{border-top:1px solid #dee7ed;margin-top:13px}
+.msSource a{display:block;font-size:12.5px;color:#185cb1;line-height:1.65;padding:5px 0}
+.mingCross{margin:9px 0;display:flex;align-items:center;flex-wrap:wrap;gap:5px;color:#77512c;font-size:12px}
+.mingCross .token{background:#f9f3eb;color:#7e471e;font-size:12px;padding-inline:9px}
+.hist[data-wait-card]{font-size:13px;color:#5b7181}
+@media(max-width:759px) and (min-height:441px){
+ #drawer[data-pane=ming]{top:auto;bottom:calc(11px + var(--safe));height:min(46%,420px);border-radius:20px}
+ #atlas.bottomSheet:has(#drawer[data-pane=ming]) :is(#tools,#layers){visibility:hidden}
+ #drawer[data-pane=ming] .panelTop{padding:12px 15px 8px}
+ #drawer[data-pane=ming] .msLead{padding-top:10px}
+ #drawer[data-pane=ming] .msPaper{padding-top:8px}
+ .msPaper .token,.msIndex .token,.mingCross .token{min-height:36px}
+}
+@media(max-height:440px){#drawer[data-pane=ming]{width:min(325px,48%)}}

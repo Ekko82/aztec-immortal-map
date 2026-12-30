@@ -84,7 +84,8 @@ def previews(br,url,mobile):
         names.set()
         p.wait_for_function("document.querySelector('[data-record]')?.dataset.record==='place=479'",polling=60)
         query.press('Enter')
-        assert '满泾卫'==root.locator('[data-name]').inner_text()
+        assert '满径卫'==root.locator('[data-name]').inner_text()
+        assert '书中作“满泾卫”' in root.locator('[data-ref]').inner_text()
         assert '正在读取' in root.locator('[data-story]').inner_text()
         notes.set()
         p.wait_for_function("document.getElementById('briefs')?.decoded && !document.querySelector('[data-story]').textContent.includes('正在读取')",polling=60)
@@ -173,7 +174,8 @@ def previews(br,url,mobile):
         assert root.locator('[data-visit]').count()==2
         assert root.locator('[data-record="figure=term-b256533fa4"]').count()==1
         change('#place=479')
-        assert root.locator('[data-name]').inner_text()=='满泾卫'
+        assert root.locator('[data-name]').inner_text()=='满径卫'
+        assert '书中作“满泾卫”' in root.locator('[data-ref]').inner_text()
         assert root.locator('[data-return]').is_hidden()
         query.fill('福余卫')
         assert root.locator('[data-preview]').is_hidden()

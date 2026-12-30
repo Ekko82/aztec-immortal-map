@@ -29,10 +29,14 @@ const openingGuide=$('start-page')?.outerHTML||'';
 document.body.append($('shell').content.cloneNode(true));
 const atlas=$('atlas'), map=$('map'), ink=$('ink'), drawer=$('drawer'), travel=$('travel'), input=$('search');
 const bg=map.getContext('2d',{alpha:false}), fg=ink.getContext('2d');
-const clamp=(t,lo,hi)=>Math.max(lo,Math.min(hi,t)), lerp=(a,b,t)=>a+(b-a)*t;
-const mod=(n,d)=>((n%d)+d)%d, rad=Math.PI/180;
-const merc=lat=>Math.asinh(Math.tan(clamp(lat,-85.05112878,85.05112878)*rad))/rad;
-const latOf=y=>Math.atan(Math.sinh(y*rad))/rad;
+function projectionMath(){
+ const clamp=(t,lo,hi)=>Math.max(lo,Math.min(hi,t)), lerp=(a,b,t)=>a+(b-a)*t;
+ const mod=(n,d)=>((n%d)+d)%d, rad=Math.PI/180;
+ const merc=lat=>Math.asinh(Math.tan(clamp(lat,-85.05112878,85.05112878)*rad))/rad;
+ const latOf=y=>Math.atan(Math.sinh(y*rad))/rad;
+ return {clamp,lerp,mod,rad,merc,latOf};
+}
+const {clamp,lerp,mod,rad,merc,latOf}=projectionMath();
 const wrap=x=>mod(x+180,360)-180, near=(x,ref)=>x+360*Math.round((ref-x)/360);
 const unit=z=>256*2**z/360;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -50,7 +54,7 @@ let pane='', selected=-1, rid=-1, leg=-1, minimized=false, playing=false, overvi
 let hits=[], labels=[], stations=[], lastPos=null, pointerXY=null, hoverKey=null;
 const layerDefaults={base:'terrain',modern:false,ancient:true,contours:false,roads:false,county:false,grades:false,
  dikes:true,steady:false,streams:true,runoff:false,waters:true,bathymetry:true,more:false,names:true,region:true,spur:false,kingdom:false,alliance:false,maya:false,tlax:false,liao:false,
- clans:false,polities:false,peoples:false,landmarks:true,breach:false,canal:true};
+ clans:false,polities:false,peoples:false,landmarks:true,breach:false,canal:true,ming:false};
 const L={...layerDefaults};
 let landmark=null,probeLandmark=null;
 const modern=()=>L.modern||L.base==='satellite'||!!landmark?.modern||!!probeLandmark?.modern;
@@ -183,7 +187,7 @@ function revealSelection(co=P[selected].co){
   cam=aimed(co[0],merc(co[1]),cam.z,f);
 }
 function markHeight(){
- const bottomSheet=sheet()&&!drawer.hidden&&['landmark','district','territories','layers','share','huang','pans','figure'].includes(pane);
+ const bottomSheet=sheet()&&!drawer.hidden&&['landmark','district','territories','layers','share','huang','pans','figure','ming'].includes(pane);
  atlas.classList.toggle('detail',!travel.hidden);
  atlas.classList.toggle('bottomSheet',bottomSheet);
  atlas.style.setProperty('--cardH',(bottomSheet?drawer:travel).offsetHeight+'px');
@@ -256,13 +260,17 @@ function zoomTo(delta,x=W/2,y=H/2){
   return;
  }
  zoomGoal=goal;quick=true;
- const start=performance.now(), duration=190;
+ // Small trackpad steps should not leave a whole-step tail. Keep buttons,
+ // double taps and large wheel moves at 190 ms.
+ const start=performance.now(), duration=Math.min(190,110+80*Math.abs(delta));
  function step(t){
   const u=clamp((t-start)/duration,0,1);
   cam=at(lerp(old.z,goal,1-(1-u)**3));
   if(u===1){anim=0;zoomGoal=null;quick=false}
   else anim=nextPaint(step);
-  invalidate();
+  // We are already in an animation frame. Keep any other queued work,
+  // but don't add a second display interval just to show this zoom.
+  if(frameID)invalidate();else{dirty|=3;frame()}
  }
  anim=nextPaint(step);
 }

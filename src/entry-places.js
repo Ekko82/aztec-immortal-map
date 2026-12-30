@@ -8,7 +8,7 @@ function indexLocation(row,key,i){
  const site=key==='P',term=key==='gazetteer';
  const fragment=site?'place='+(i+1):term?'figure='+row.id+(row.prefer?'&compare='+row.prefer:''):'landmark='+row.id;
  const kind={water:'水系',land:'陆地',mountain:'山脉',ice:'冰川'}[row.type];
- const record={key,i,fragment,name,title:row.periodLabel||row.seat&&row.label||name,ref:site?[row.seat,row.group].filter(Boolean).join(' · ')||ref:ref,chapter:row.n||row.chapters,
+ const record={key,i,fragment,name,title:row.periodLabel||row.seat&&row.label||name,ref:site?[row.storySpelling?'书中作“'+name+'”':'',row.seat,row.group].filter(Boolean).join(' · ')||ref:ref,chapter:row.n||row.chapters,
   type:row.historic?'史料参照':row.basis||kind||row.type,area:row.group,term,unlocated:row.unlocated,
   primary:normalize(name),secondary:normalize(ref),
   aliases:row.aliases.split(/\s+/).filter(Boolean).map(normalize)};

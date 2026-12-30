@@ -305,6 +305,7 @@ function layoutLabels(c,v){
    if(added){cities.add(str);if(grid.free(box(x,y,5,5)))points.push([x,y])}
   }
  }
+ if(L.ming||mingActive)mingWords(v,grid,place,label,around,words);
  districtWords(v,place,label);
  landmarkWords(v,place,label);
  for(const [x,y,m] of reliefMarks(v)){
@@ -699,7 +700,7 @@ function chosen(c,v,layout){
  circ(c,x,y,15.5,null,'#196bee',2.15);
  if(!ln?.icon)circ(c,x,y,5.5,'#176be7','white',2);
  if(!ln?.rect){
-  const t=layout.label(p.label||p.t,15,'650','#163e82',{id:selected,extra:true});
+  const t=layout.label(mapPlaceTitle(p),15,'650','#163e82',{id:selected,extra:true});
   const w=layout.place(t,layout.around(x,y,18,'nsefabcdo'));
   if(w)layout.hits.push({id:selected,x,y,rect:w.rect,icon:box(x,y,12,12)});
  }
@@ -731,6 +732,7 @@ function drawInk(c,v){
   if(t)highlightName(c,t.rect);
   else circ(c,x,y,5,'#1767be','white',2);
  }
+ if(L.ming||mingActive)paintMing(c,v,layout.labels);
  drawMeasurePins(c,v);
  for(const t of layout.labels)lettering(c,t);
  return layout;
@@ -761,6 +763,10 @@ function hitAt(x,y,touch=false){
   // Numbered badges navigate the route. A guide's own pins open its place cards.
   const n=figure||inspected||landmark?-1:visitIndex(routes[rid],spot.id);
   return {id:spot.id,leg:n};
+ }
+ if(mingActive||L.ming){
+  const item=labels.find(t=>t.ming&&(inside(t.rect,x,y,fuzz)||Math.hypot(x-t.mingAt[0],y-t.mingAt[1])<=6+fuzz));
+  if(item)return {ming:item.ming};
  }
  const nearby=labels.find(t=>t.term&&inside(t.rect,x,y,fuzz));
  if(nearby)return {term:nearby.term};

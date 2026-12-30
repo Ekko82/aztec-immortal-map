@@ -11,15 +11,17 @@
 | 应仁之乱的战场 | `应仁元年 百百桥` 或 `応仁元年 百々橋` |
 | 墨西哥和玛雅的历史地标 | [钦聪灿](https://ekko82.github.io/aztec-immortal-map/#place=36)、[湖中都城](https://ekko82.github.io/aztec-immortal-map/#place=37)、[蒂卡尔](https://ekko82.github.io/aztec-immortal-map/#place=386) |
 
-史料卡分布在 12 个地区，覆盖全部 853 个地图标记和 1,285 条方位词条中的 402 条。1,255 张卡合计有 1,953 条带时间的记事，184 张只有地望、出处或辨误。年代可能精确到一年，也可能只有世纪或大致时段。按公元年份查询会匹配记事中写明的年份，不能把两端之间的每一年都找出来。年号与公元年并列，古书的月日仍用原历。小说中的行动另列在章号和行程里。
+史料卡分布在 12 个地区，覆盖全部 871 个地图标记和 1,296 条方位词条中的 413 条。1,284 张卡合计有 2,013 条带时间的记事，187 张只有地望、出处或辨误。年代可能精确到一年，也可能只有世纪或大致时段。按公元年份查询会匹配记事中写明的年份，不能把两端之间的每一年都找出来。年号与公元年并列，古书的月日仍用原历。小说中的行动另列在章号和行程里。
+
+明代另有[按卷检索的地名表](ming.md)。输入 `明史` 查地理志、兵志及其他篇目的相关条文，输入 `明史 弗提卫` 可[对照改卫与置卫的纪年](https://ekko82.github.io/aztec-immortal-map/#ming=nw160)。和上面的地点卡有交叉，数字分开统计。
 
 ## 满泾卫和满泾站是什么关系？
 
-[打开满泾卫](https://ekko82.github.io/aztec-immortal-map/#place=479)。地图采用《明太宗实录》的「满泾」，[《明史》卷九十](https://zh.wikisource.org/zh-hans/明史/卷90)写「满径」，按读音输入「满境卫」也能查到。
+[打开满泾卫](https://ekko82.github.io/aztec-immortal-map/#place=479)。历史图面依[《明史》卷九十](https://zh.wikisource.org/zh-hans/明史/卷90)写「满径卫」。小说和《明太宗实录》写「满泾卫」，按读音输入「满境卫」也能查到。
 
 [永乐十年八月丙寅](https://www.shidianguji.com/book/7518781645617365030/chapter/1l4o7pq820ox0)（1412 年），明廷设十一卫，满泾与哈儿蛮同列。[十月丁卯](https://zh.wikisource.org/wiki/明實錄/成祖文皇帝實錄/卷0121)又记满泾等站。前者关系到部众的管领，后者承担往来接递。地图按[历史地理研究](https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web2476/site/attach/0/中国海洋战略研究文集.pdf#page=49)把满泾卫放在黑龙江下游章滚河口一带。卫名、驿站名和小说中持印者的山寨要分开看。
 
-[![满泾卫、奴儿干都司与黑龙江下游。左侧分列小说线索和两条永乐十年记事](history-180/manjing.jpg)](https://ekko82.github.io/aztec-immortal-map/#place=479)
+[![满径卫与奴儿干都司，左侧可查小说异名和永乐十年的记事](ming-110/manjing.jpg)](https://ekko82.github.io/aztec-immortal-map/#place=479)
 
 ## 漕粮从杭州运到北京，哪一段要逆水？
 

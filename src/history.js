@@ -1,17 +1,69 @@
 // Offline editorial notes are keyed by stable story / gazetteer IDs. An
 // entry can have a place and sources but no securely dated event.
-const archives=D.history, canalID='term-87c20cbbfe', tonghuiID='term-02d9299748';
+const canalID='term-87c20cbbfe', tonghuiID='term-02d9299748';
 const historyZones=['大明内地','京杭漕运','东北与草原','日本与琉球','朝鲜','墨西哥与玛雅','北太平洋与北美','加勒比与南美','亚洲与南太平洋','伊比利亚与外岛','欧洲其他地区','非洲与西亚'];
-const historyEntries=Object.entries(archives.cards);
-const factFor=key=>archives.cards[key];
+// Story notes and the Ming gazetteer travel independently. Searching
+// either index and travelling do not require both sets of articles.
+const archiveKeys=new Set(D.historyIds);
+const editions={history:{},ming:{}};
+let archives,historyEntries;
+const hasHistory=key=>archiveKeys.has(String(key));
+function ensureHistory(kind='history'){
+ const state=editions[kind],key=kind+'_0_0';
+ if(state.data)return true;
+ if(state.pending||state.failed)return false;
+ function unpack(block){
+  const data=JSON.parse(new TextDecoder().decode(expand(key,block)));
+  if(!data.sources)throw Error('Missing sources');
+  if(kind==='history'){
+   if(!data.cards||!D.historyIds.every(k=>data.cards[k]))throw Error('Incomplete archive');
+   historyEntries=Object.entries(data.cards);archives=data;
+  }else if(!data.entries||!Object.keys(ming.lines).every(k=>data.entries[k]))throw Error('Incomplete gazetteer');
+  state.data=data;
+ }
+ if(!webEdition){unpack();return true}
+ state.pending=true;
+ loadBlock(key).then(unpack).catch(()=>{
+  rejectGroup(locations.get(key)?.[0]);state.failed=true;
+ }).finally(()=>{
+  state.pending=false;
+  // Update only the cards that are still visible. A slow response must not
+  // bring back an old page or rebuild the controls of an active trip.
+  if(kind==='history')for(const el of atlas.querySelectorAll('[data-wait-card]')){
+   const focus=el.contains(document.activeElement),parent=el.parentElement;
+   el.outerHTML=historyNotes(el.dataset.waitCard,el.hasAttribute('data-short'));
+   if(focus)parent.querySelector('.hist button')?.focus({preventScroll:true});
+  }
+  if(drawer.querySelector(kind==='ming'?'[data-wait-ming]':'[data-wait-shelf]')){
+   const top=drawer.scrollTop;drawer.innerHTML=htmlFor(pane);drawer.scrollTop=top;
+  }
+ });
+ return false;
+}
+function waitingHistory(kind='history'){
+ return editions[kind].failed?'<button class="soft smallAction" data-retry-history="'+kind+'">史料载入失败 · 点此重试</button>':'<span tabindex="-1" role="status">正在加载史料…</span>';
+}
+function retryHistory(kind){
+ editions[kind].failed=false;
+ const buttons=atlas.querySelectorAll('[data-retry-history="'+kind+'"]');
+ if(!buttons.length)return;
+ for(const b of buttons)b.outerHTML=waitingHistory(kind);
+ ensureHistory(kind);
+}
+if(webEdition)window.addEventListener('online',()=>{
+ for(const kind in editions)if(editions[kind].failed)retryHistory(kind);
+});
+const pendingShelf=()=>head('历史地理与出处','')+'<div class="inset" data-wait-shelf>'+waitingHistory()+'</div>';
 const isCanalGuide=f=>f?.id===canalID||f?.id===tonghuiID;
 const sourceLine=(card,s)=>card.refs.indexOf(s)+1;
-const mapPlaceTitle=p=>modern()?(p.periodLabel?p.t:p.modernName||p.label||p.t):p.periodLabel||p.label||p.t;
+const mapPlaceTitle=p=>modern()?(p.modernName||(p.periodLabel?p.t:p.label||p.t)):p.periodLabel||p.label||p.t;
 const storyTitle=p=>p.seat||p.periodLabel?mapPlaceTitle(p):p.t;
 const presentTitle=p=>p.ref&&!normalize(p.v).includes(normalize(p.ref))?p.v+' · '+p.ref:p.v;
 const outlineTitle=p=>[p.seat,p.group].filter(Boolean).join(' · ');
 function historyNotes(key,skipIntro=false){
- const card=factFor(key);if(!card)return '';
+ if(!hasHistory(key))return '';
+ if(!ensureHistory())return '<section class="hist" data-wait-card="'+esc(key)+'"'+(skipIntro?' data-short':'')+'>'+waitingHistory()+'</section>';
+ const card=archives.cards[key];
  const refs=card.refs.map((id,j)=>{
   const [title,url]=archives.sources[id];
   return '<li><span>'+(j+1)+'</span>'+ext(url,title)+'</li>';
@@ -26,6 +78,7 @@ function historyNotes(key,skipIntro=false){
    '<div class="histTop"><h3>'+icon('book')+'历史地理</h3>'+
      '<button data-cite="0" title="在卡片下方列出资料名称与链接">出处 '+card.refs.length+icon('down')+'</button></div>'+
    (skipIntro?'':'<p class="histWhere">'+esc(card.where)+'</p>')+
+   mingCrossLink(key)+
    (events?'<ol class="chronicle">'+events+'</ol>':'')+
    (card.note?'<div class="histNote">'+esc(card.note)+'</div>':'')+
    '<details class="sources"><summary>史料与参考资料<span>'+card.refs.length+' 项</span></summary>'+
@@ -40,12 +93,12 @@ function revealSource(button){
  target?.scrollIntoView({block:'center',behavior:reduce.matches?'instant':'smooth'});
 }
 function modernReference(p){
- if(!factFor(p.index))return '<p class="small">'+esc(p.geo)+'</p>';
+ if(!hasHistory(p.index))return '<p class="small">'+esc(p.geo)+'</p>';
  return '<details class="placeCompare"'+(modern()?' open':'')+'><summary>'+icon('globe')+'今地与定位说明</summary>'+
    '<b>'+esc(presentTitle(p))+'</b><p>'+esc(p.geo)+'</p></details>';
 }
 function sourceEntry(){
- return row('data-open="records"','book','历史地理与出处',historyEntries.length+' 条 · 查年号、建置与地名沿革','gold');
+ return row('data-open="records"','book','历史地理与出处',archiveKeys.size+' 条 · 查年号、建置与地名沿革','gold');
 }
 let historyZone='大明内地';
 function historyRow(key,card,caption=''){
@@ -55,14 +108,15 @@ function historyRow(key,card,caption=''){
    title,caption||card.where,term?'gold':placeKind(p)[2]);
 }
 function historyShelf(){
+ if(!ensureHistory())return pendingShelf();
  const hits=historyEntries.filter(([,c])=>c.region===historyZone);
   const rank=k=>P[k]?.seat==='留都'?1:P[k]?.seat?0:2;
   hits.sort(([a],[b])=>rank(a)-rank(b));
   const regions=historyZones.map(t=>'<option'+(t===historyZone?' selected':'')+'>'+t+'</option>').join('');
-  return head('历史地理与出处',historyEntries.length+' 条资料 · 当前地区 '+hits.length+' 条')+
+  return head('历史地理与出处',archiveKeys.size+' 条资料 · 当前地区 '+hits.length+' 条')+
     '<div class="chronFilters"><div class="selectWrap"><select id="archiveZone" aria-label="选择史料地区">'+regions+'</select>'+icon('down')+'</div>'+
     (historyZone==='京杭漕运'?chip('全程图',figureLink(gazetteer.get(canalID))):chip('京杭漕运','data-archive="京杭漕运"'))+'</div>'+
-    '<div class="recordsIntro">可搜“永乐十年”或“史料 1412 满泾卫”。单输数字查小说章节。</div>'+
+    mingEntry()+'<div class="recordsIntro">可搜“永乐十年”或“史料 1412 满泾卫”。单输数字查小说章节。</div>'+
     '<div class="list chronList">'+(historyZone==='京杭漕运'?canalEntry():'')+
     hits.filter(([k])=>historyZone!=='京杭漕运'||k!==canalID).map(([k,c])=>historyRow(k,c)).join('')+'</div>';
 }
@@ -85,6 +139,7 @@ function eventWord(s){
 }
 let historyIndex;
 function historySearch(str){
+ if(!ensureHistory())return pendingShelf();
  const q=str.replace(/^(?:史料|史实|历史地理)(?:索引)?\s*/,'').replace(/^公元\s*/,'').trim();
  if(!q)return historyShelf();
  const words=q.split(/\s+/).map(eventWord);

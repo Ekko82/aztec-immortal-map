@@ -10,6 +10,12 @@
 - **黄河、淮河与漕运**　依据[《明史》卷八十三](https://zh.wikisource.org/zh-hans/明史/卷83)、[卷八十五](https://zh.wikisource.org/zh-hans/明史/卷85)、[卷八十六](https://zh.wikisource.org/zh-hans/明史/卷86)、[卷八十七](https://zh.wikisource.org/zh-hans/明史/卷87)以及地方水利资料、海岸变化研究推绘。历史层选画部分支流，未使用现代三角洲外缘反推明代岸线。[逐段史料和画法](docs/huanghuai.md)
 - **北美地形题名**　[科罗拉多高原](https://www.nps.gov/articles/the-colorado-plateau.htm)、[落基山脉东缘](https://ngmdb.usgs.gov/docs/pamphlets/2407_t.pdf#page=4)、[大平原](https://pubs.usgs.gov/pp/1794/b/pp1794b.pdf)和[墨西哥湾沿岸平原](https://store.usgs.gov/assets/MOD/StoreFiles/Ecoregion/207232_la_front.pdf#page=1)用于辨认区域。题字位置不能代表边界。
 
+### v1.10.0 明代地名与松花江贡道
+
+- **府州与卫所**　[地名表](data/ming.json)逐条列出出处。[《明史》卷四十至四十六](https://zh.wikisource.org/zh-hans/明史/卷40)用于府州县、军民府、都司等地名。[卷四十一](https://zh.wikisource.org/zh-hans/明史/卷41)再核辽东所城和关口。[卷九十](https://zh.wikisource.org/zh-hans/明史/卷90)分列各期卫所。对读《明实录》《大明会典》《全辽志》等时保留异名与异年。[各卷范围与定位说明](docs/ming.md)
+- **弗提卫**　卷九十列于永乐十年。[《明太宗实录》卷九十二](https://zh.wikisource.org/zh-hans/明實錄/成祖文皇帝實錄/卷079)在永乐七年五月已记改卫。[富锦市政府《历史沿革》](https://www.fujin.gov.cn/fjs/c101691/202510/c04_166576.shtml)指向大屯古城。参照 GeoNames 的[大屯](https://www.geonames.org/11567234/)和[额图](https://www.geonames.org/2037437/)等现代地名，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用，坐标作选取与取整。古城位置仍有不确定性。小说的行程、对话地点与地望分开记录。
+- **章节**　用第 1671–1676 章核对贡道。第 1672 章的三个场景可[同图对读](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1672&compare=scene2)。地图只提供地名索引、章号和自行整理的导读。
+
 ### v1.9.0 高原水系与投影
 
 [85° 以内的等积世界全图](https://ekko82.github.io/aztec-immortal-map/#area=earth)和常规详图使用相同的地理资料。[河线从哪里来、在哪里停止追踪、如何重建](docs/drainage.md)分别说明了分级显示和真实内流区。
@@ -183,19 +189,19 @@ Lehner, B., Roth, A., Huber, M., Anand, M., Thieme, M. (2022). [A sharper look a
 
 环北极地表采用 Martha Raynolds 与 Donald Walker（2019）的 [Raster Circumpolar Arctic Vegetation Map, v1](https://doi.org/10.17632/c4xj5rv6kv.1)。对原始 1 公里网格进行了类别合并、重投影和重新设色，用于表现苔原、裸岩和冰雪。该资料依 [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/) 许可，限非商业使用。
 
-### v1.9.0 的地形采样
+### v1.10.0 的地形采样
 
-[全图地形索引](data/mobile/mesh/index.json)共有 9,741 块，包含同一地区在不同缩放层级的地形。下表只统计[补图清单](data/terrain-detail.json)登记的 4,080 块，按各块内部采用的[Copernicus DEM 源产品](https://registry.opendata.aws/copernicus-dem/)分列。最细南北格距按纬度跨度乘每度约 111.2 公里、再除以每边分格数计算。
+[全图地形索引](data/mobile/mesh/index.json)共有 9,813 块，包含同一地区在不同缩放层级的地形。下表只统计[补图清单](data/terrain-detail.json)登记的 4,152 块，按各块内部采用的[Copernicus DEM 源产品](https://registry.opendata.aws/copernicus-dem/)分列。最细南北格距按纬度跨度乘每度约 111.2 公里、再除以每边分格数计算。
 
 | 最细南北格距 | 纬度跨度 ÷ 分格数 | GLO-30（块） | GLO-90（块） | 合计（块） |
 |---|---|---:|---:|---:|
 | 约 35 米 | 0.08° ÷ 256 | 94 | 0 | 94 |
 | 约 54 米 | 0.125° ÷ 256 | 405 | 0 | 405 |
-| 约 109 米 | 0.25° ÷ 256 | 549 | 1,487 | 2,036 |
-| 约 217 米 | 0.25° ÷ 128 或 0.5° ÷ 256 | 88 | 1,122 | 1,210 |
+| 约 109 米 | 0.25° ÷ 256 | 549 | 1,539 | 2,088 |
+| 约 217 米 | 0.25° ÷ 128 或 0.5° ÷ 256 | 88 | 1,141 | 1,229 |
 | 约 434 米 | 0.5° ÷ 128 或 1° ÷ 256 | 15 | 278 | 293 |
-| 约 869 米 | 1° ÷ 128 | 0 | 42 | 42 |
-| 合计 | | 1,151 | 2,929 | 4,080 |
+| 约 869 米 | 1° ÷ 128 | 0 | 43 | 43 |
+| 合计 | | 1,151 | 3,001 | 4,152 |
 
 GLO-30 和 GLO-90 沿南北方向分别每 1 角秒、3 角秒取样。高纬度的源图每度经度所含列数较少。[地形生成器](tools/terrain_detail.py)按原图行列数限制内部取样密度，边缘可取相邻图幅的样本，与旧图共用边界点。平地会合并三角形，缩小时会换用更粗的网格。点击陆地得到的数字是现代地表估值，可能含树冠与建筑。详见[精度说明](docs/accuracy.md#地形与水深)。
 

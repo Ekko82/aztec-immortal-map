@@ -160,7 +160,8 @@ def check(browser, online):
             assert sum('/water-' in u and u!=east for u in overlays)==1,overlays
             assert sum('/tracks-' in u for u in overlays)==2,overlays
             assert sum('/cities-' in u for u in overlays)==1,overlays
-            assert len(overlays)==6 and len(set(overlays))==4,overlays
+            assert sum('/history-' in u for u in overlays)==2,overlays
+            assert len(overlays)==8 and len(set(overlays))==5,overlays
         assert not errors and not outbound,(errors,outbound)
         print('Local web' if online else 'Offline','chapter maps, visits, save/share/resume, water checks passed')
     finally:

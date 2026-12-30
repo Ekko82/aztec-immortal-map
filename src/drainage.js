@@ -9,10 +9,13 @@ function riverVisible(part,z){
  return z>=(modern()?part.present:part.past);
 }
 function riverHit(c,row,x,y){
- return c.isPointInStroke(row.p,x,-y)||row.channel&&!L.waters&&c.isPointInStroke(row.channel.p,x,-y);
+ const pad=c.lineWidth;
+ const hit=row.cells?row.cells.some(b=>x>=b.w-pad&&x<=b.e+pad&&y>=b.s-pad&&y<=b.n+pad&&
+  c.isPointInStroke(b.p,x,-y)):c.isPointInStroke(row.p,x,-y);
+ return hit||row.channel&&!L.waters&&c.isPointInStroke(row.channel.p,x,-y);
 }
-function paintRiverPart(c,part){
- c.stroke(part.p);
+function paintRiverPart(c,part,v,off){
+ c.stroke(visiblePath(part,v,off));
  if(part.channel&&!L.waters)c.stroke(part.channel.p);
 }
 function boundWater(row,curve){
@@ -21,8 +24,8 @@ function boundWater(row,curve){
   row.n=Math.max(row.n??-y,-y);row.s=Math.min(row.s??-y,-y);
  }
 }
-function waterInView(b,v,off){
- const pad=3/v.k;
+function waterInView(b,v,off,margin=3){
+ const pad=margin/v.k;
  return !(b.w+off>v.e+pad||b.e+off<v.l-pad||b.s>v.n+pad||b.n<v.s-pad);
 }
 function seasonalChannels(c,v,parts,weight,off,head=false){
@@ -46,20 +49,16 @@ function seasonalChannels(c,v,parts,weight,off,head=false){
 
 // Extra upstream tributaries of the reviewed plateau basins. They attach
 // only at existing integer vertices, some in the middle of a longer arc.
-let tributaries,joinVertices;
+let tributaries;
+const joinVertices=new Set(D.plateauJunctions);
 function plateauJunction(x,y){
- if(!joinVertices){
-  joinVertices=new Set();
-  for(const [,,d] of D.plateauHeads){
-   let a=0,b=0;
-   for(let j=0;j<d.length;j+=2){a+=d[j];b+=d[j+1]}
-   joinVertices.add(a*1e6+b);
-  }
- }
  return joinVertices.has(x*1e6+y);
 }
+function nearPlateau(v){
+ return v.z>=9.84&&v.s<=merc(24.8)&&v.n>=merc(22.15)&&copies(v,-102.94,-101.3).length;
+}
 function highlandStreams(v){
- if(v.z<9.84||v.s>merc(24.8)||v.n<merc(22.15)||!copies(v,-102.94,-101.3).length)return;
+ if(!nearPlateau(v)||!D.plateauHeads)return;
  if(tributaries)return tributaries;
  const groups={};
  for(const [i,[id,z,d]] of D.plateauHeads.entries()){

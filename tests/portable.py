@@ -14,7 +14,7 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'tools'))
-from build import DATA, INDEX, jread, assets, split_water, in_core
+from build import DATA, INDEX, jread, assets, split_water, lite_keys
 
 
 def decode(text):
@@ -70,7 +70,7 @@ def verify(path):
     web=(ROOT/'index.html').read_bytes()
     encoded=re.search(rb'id="packs">([^<]+)',web)[1]
     current=json.loads(zlib.decompress(b64decode(encoded)[4:],-15))
-    for kind in ('tracks','cities'):
+    for kind in ('tracks','cities','history','streams','ming'):
         key=kind+'_0_0'
         name,=(s for s in current if s.startswith('overlays/'+kind+'-'))
         raw=(DATA/(name+'.bin')).read_bytes()
@@ -81,8 +81,15 @@ def verify(path):
         assert raw==(DATA/'overlays'/('water-'+sha256(raw).hexdigest()[:16]+'.bin')).read_bytes()
 
     if path.name.endswith('-lite.html'):
+        mesh=jread(DATA/'mobile/mesh/index.json')
+        places=jread(DATA/'story.json')['P']
+        keep=lite_keys(mesh,places)
+        cells=[(x,y,s) for x,y,s,n,*_ in mesh if (x,y,s) in keep and 111195*s/n<=2200]
+        for pt in places:
+            lon,lat=pt['co']
+            assert any(x<=lon<x+s and y<=lat<y+s for x,y,s in cells),pt['t']
         blocks={k:b for k,b in blocks.items() if not k.startswith('mesh_')
-                or in_core(list(map(float,k.split('_')[1:])))}
+                or tuple(map(float,k.split('_')[1:])) in keep}
     count=n=chars=0
     for key,raw in encoded_blocks(path):
         payload=blocks.pop(key)

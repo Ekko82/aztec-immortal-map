@@ -138,14 +138,14 @@ function placeView(){
  const source=figure||inspected||landmark;
  const chapter=pane==='search'?chapterNumber(input.value):-1;
  return {cam:{...cam},selected,rid,leg,placeOnly,minimized,overview,pinned,w:W,h:H,
-  ...(source?{figure,inspected,inspectedAt,landmark,landmarkOrigin,trace:!!reach,
+  ...(mingActive?{ming:mingActive,title:ming.lines[mingActive][0],scroll:drawer.scrollTop}:source?{figure,inspected,inspectedAt,landmark,landmarkOrigin,trace:!!reach,
     title:source.title||source.name,scroll:drawer.scrollTop}:
     chapter>0&&chapter<=D.version?{chapter,title:'第 '+chapter+' 章',scroll:drawer.scrollTop}:
     pane==='search'?{list:pane,query:input.value,limit:searchLimit,title:'搜索结果',scroll:drawer.scrollTop}:
     pane==='records'||pane==='catalog'||(pane==='bookmarks'&&!atVisit())?{list:pane,kind:kindFilter,title:pane==='catalog'?'地点索引':pane==='records'?'历史地理':'我的书签',scroll:drawer.scrollTop}:{})};
 }
 function rememberPlace(id){
- if(selected!==id||atVisit()||figure||inspected||landmark||['search','catalog','bookmarks','records'].includes(pane)){
+ if(selected!==id||atVisit()||mingActive||figure||inspected||landmark||['search','catalog','bookmarks','records'].includes(pane)){
   trailViews.push(placeView());
   if(trailViews.length>32)trailViews.shift();
  }
@@ -157,9 +157,10 @@ function previousPlace(v=trailViews.pop()){
  pause();clearSearch();finishMeasure(false);
  selected=v.selected;placeOnly=v.placeOnly;minimized=v.minimized;overview=v.overview;
  const resized=W!==v.w||H!==v.h;
- if(v.figure||v.inspected||v.landmark||v.chapter||v.list){
+ if(v.ming||v.figure||v.inspected||v.landmark||v.chapter||v.list){
   stopMotion();cam=limit(v.cam);
-  if(v.list){
+  if(v.ming)inspectMing(v.ming,!resized,true);
+  else if(v.list){
    if(v.list==='search'){
     input.value=v.query;$('erase').hidden=!v.query;searchLimit=v.limit;
    }else if(v.list==='catalog')kindFilter=v.kind;

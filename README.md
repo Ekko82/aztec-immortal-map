@@ -1,6 +1,6 @@
 # 《阿兹特克的永生者》互动地图
 
-**[打开地图](https://ekko82.github.io/aztec-immortal-map/)** · [轻量离线 30.20 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) · [完整离线 80.55 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
+**[打开地图](https://ekko82.github.io/aztec-immortal-map/)** · [轻量离线 30.88 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) · [完整离线 81.24 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
 
 从王都**钦聪灿**向东到**湖中都城**，要经过哪些山河？点图查看墨西哥中部全景。
 
@@ -11,7 +11,7 @@
   </picture>
 </a>
 
-书友为挥剑斩云梦的小说整理了 **853 处地点与区域、29 条路线、306 个站次**。另有 1,285 条方位资料和 192 张地理卡，1,255 个条目可查历史地理与出处。含剧透。[试试按读音、章号和原文找地名](https://ekko82.github.io/aztec-immortal-map/docs/reading-170.html)
+书友为挥剑斩云梦的小说整理了 **871 处地点与区域、29 条路线、306 个站次**。另有 1,296 条方位资料和 192 张地理卡，1,284 个条目可查历史地理与出处。明代地名另有[《明史》索引](docs/ming.md)。含剧透。[试试按读音、章号和原文找地名](https://ekko82.github.io/aztec-immortal-map/docs/reading-170.html)
 
 ## 一座临湖，一座在湖中
 
@@ -38,7 +38,7 @@
 
 ## 船队是在福余卫买的马吗？
 
-在[黑龙江下游这张图](https://ekko82.github.io/aztec-immortal-map/#view=139.85,52.38,7.35)上，满泾卫在奴儿干都司左边，沿江往南是哈儿蛮卫。船队先听说满泾卫的铜印，后来才遇到哈儿蛮卫的阿力。阿力提议沿松花江去找福余卫牧群，祖瓦罗却选了西线。点开下面三张图，看看他们在哪里谈马。
+在[黑龙江下游这张图](https://ekko82.github.io/aztec-immortal-map/#view=139.85,52.38,7.35)上，满径卫（书中作满泾卫）在奴儿干都司左边，沿江往南是哈儿蛮卫。船队先听说满泾卫的铜印，后来才遇到哈儿蛮卫的阿力。阿力提议沿松花江去找福余卫牧群，祖瓦罗却选了西线。点开下面三张图，看看他们在哪里谈马。
 
 <p align="center">
   <a href="https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1461"><img src="docs/seal.jpg" width="254" alt="第 1461 章，奴儿干附近听说满泾卫铜印"></a>
@@ -59,6 +59,20 @@
 </p>
 
 [回望两卫](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1551&compare=scene2) · [加上满泾卫](https://ekko82.github.io/aztec-immortal-map/#figure=term-1e619b5fb0&compare=names) · [南下的四卫怎样变成五卫](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1665&compare=scene2) · [谁在开原用哪颗卫印](docs/atlas-152.md)
+
+## 第 1672 章，弗提卫在松花江口吗？
+
+阿力一行在**考郎兀卫**听到警告。顺江往上走，先要担心**弗提卫**的马队，再往上游还有乌拉部。把[三个地点放在同一张图里](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1672&compare=scene2)，就能看出江口和弗提卫之间还隔着一段水路。书中一行人决定绕开这里，改往建州。
+
+<p>
+  <a href="https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1672&amp;compare=scene2"><img src="docs/ming-110/tribute.jpg" width="235" alt="第 1672 章的三处地点，从考郎兀卫看松花江口和弗提卫"></a>
+  <a href="https://ekko82.github.io/aztec-immortal-map/#place=854"><img src="docs/ming-110/futi.jpg" width="235" alt="沿松花江找到弗提卫，查看富锦大屯一带的地望"></a>
+  <a href="https://ekko82.github.io/aztec-immortal-map/#ming=nw160"><img src="docs/ming-110/dates.jpg" width="235" alt="弗提卫的改名、置卫和治城，按年对读明史和实录"></a>
+</p>
+
+[打开弗提卫](https://ekko82.github.io/aztec-immortal-map/#place=854) · [对读两种置卫记载](https://ekko82.github.io/aztec-immortal-map/#ming=nw160) · [看明代府州](https://ekko82.github.io/aztec-immortal-map/#view=118,34,6&mnames=1)
+
+搜索 **明史** 可查府、州、县和卫所。试试 `明史 三万卫 洪武20年`，就能按纪年找到记载。有些卫所只留下了名字和隶属关系，打开时地图会保留原视野。[收录范围和定位依据](docs/ming.md)
 
 ## 对照作者的 17 幅地图
 
@@ -181,14 +195,14 @@
   <a href="https://ekko82.github.io/aztec-immortal-map/#chapter=835"><img src="docs/bookmarks-phone.png" alt="书签区分两次到访尾村，另示第 835 章" width="235"></a>
 </p>
 
-iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-immortal-map/)，无需另存文件、登录或安装。入口网页约 2.47 MB，地形与河网按视野加载。390 × 844 的 WebKit 模拟窗口打开默认地图共读取约 3.56 MB。这里按解压后的文件大小计，实际流量受网络压缩和缓存影响。直达远方时，网页会尽量只读当前画面需要的[部分图块](docs/development.md#按视野读取文件片段)。网络慢时，可以先搜「满泾卫」或「福余卫」，地名和说明一到就会显示。输入「835」或「第八百三十五章」可先读返航，输入「尾村」可区分三次到访。选站后地图会自动定位。中途查别处，地图载入后仍可继续原行程。聊天应用或系统文件预览有时无法运行交互地图。
+iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-immortal-map/)，无需另存文件、登录或安装。入口网页约 2.02 MB，地形与河网按视野加载。390 × 844 的 WebKit 模拟窗口打开默认地图共读取约 3.00 MB。这里按解压后的文件大小计，实际流量受网络压缩和缓存影响。直达远方时，网页会尽量只读当前画面需要的[部分图块](docs/development.md#按视野读取文件片段)。网络慢时，可以先搜「满泾卫」或「福余卫」，地名和说明一到就会显示。输入「835」或「第八百三十五章」可先读返航，输入「尾村」可区分三次到访。选站后地图会自动定位。中途查别处，地图载入后仍可继续原行程。聊天应用或系统文件预览有时无法运行交互地图。
 
 电脑上下载任一 HTML 文件，双击后用近期版本的浏览器打开。
 
 | 离线地图 | 适合怎么读 |
 | --- | --- |
-| [轻量版 · 30.20 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) | 跟着墨西哥中部主线阅读。保留当地近景和其他地区的概览，完整保留地名、史料卡、路线、河湖和章节检索。 |
-| [完整版 · 80.55 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) | 跟着远航去北太平洋、古巴、辽东，放大看各地的山脉与河谷。内嵌网页版全部离线地形。 |
+| [轻量版 · 30.88 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) | 跟着墨西哥中部主线阅读。保留当地近景和其他地区的概览，完整保留地名、史料卡、路线、河湖和章节检索。 |
+| [完整版 · 81.24 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) | 跟着远航去北太平洋、古巴、辽东，放大看各地的山脉与河谷。内嵌网页版全部离线地形。 |
 
 在浏览器地址栏给本地文件名末尾加上 `#figure=roads`，可直接打开修路图。删掉从 `#` 开始的内容，就能回到文件保存时的行程。两份 HTML 都内嵌各自的底图、路线、图层和程序，无需服务器、密钥或网络。切换到卫星或在线高程图层时才会向外部影像服务请求图块。仓库中的 `index.html` 供网站使用，单独保存这个文件会缺少图块。
 

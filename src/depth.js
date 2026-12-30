@@ -118,12 +118,17 @@ function waterTexture(b,n,h){
  ctx.putImageData(data,0,0);
  return img;
 }
-function oceanList(v){
+function oceanList(v,visible=v){
  const list=[],levels=[[512,5.61],[256,4.44],[128,2.98],[32,0]];
  for(let y=Math.max(0,Math.floor((180-v.n)/oSpan));y<=Math.min(31,Math.floor((180-v.s)/oSpan));y++)
   for(let x=Math.floor((v.l+180)/oSpan);x<=Math.floor((v.e+180)/oSpan);x++){
+   // The entire northern part of this plateau view lies inside the land
+   // mask, including three samples beyond the seam (see tests/opening.py).
+   // Ignore the prefetch margin here. The inline overview covers the
+   // margin until the visible rectangle starts including coastal water.
+   const inland=y===13&&(x===6||x===7)&&visible.z>=6.45&&visible.l>=-104&&visible.e<=-97.96&&visible.n<=25.5;
    for(const [div,minZoom] of levels){
-    if(div>32&&v.z<=minZoom)continue;
+    if(div>32&&(inland||v.z<=minZoom))continue;
     const b=oceanBlocks.get(oKey(x,y,div));
     if(!b||failures.has(b.asset))continue;
     const f=div===32?1:clamp((v.z-minZoom)/.84,0,1),off=(x-b.tx)*oSpan;
