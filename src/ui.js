@@ -349,8 +349,8 @@ function results(){
  if(items.length>0)out+=rowGroup(n>=0?'有章节记录的地点':'地点',items.slice(0,searchLimit).map(p=>{
    if(n>0)return readingRow(p,n);
    const match=matchedForm(q,p.t,p.aliases,D.reading.aliases[p.index]);
-   const form=p.periodLabel&&pSearch[p.index].name===q&&!modern()?p.t:match;
-   return spotRow(p,form&&normalize(form)!==normalize(p.v)?form+' · '+subtitle(p)+' · '+p.basis:'');
+   const form=p.periodLabel&&!p.storySpelling&&pSearch[p.index].name===q&&!modern()?p.t:match;
+   return spotRow(p,form&&normalize(form)!==normalize(p.v)&&!(p.storySpelling&&normalize(storyTitle(p)).includes(normalize(form)))?form+' · '+subtitle(p)+' · '+p.basis:'');
   }).join(''));
  if(items.length>searchLimit)out+='<div class="inside">'+action('moreResults','chevron','显示更多地点','soft wide')+'</div>';
  out+=renderTerms(leadWithTerm?terms.slice(topTerms.length):terms);
@@ -640,6 +640,7 @@ function spotHTML(id,small=false){
   '<div class="signal"><span class="tag '+(record?'fact':approx?'estimate':'')+'">'+esc(p.basis)+'</span>'+(p.seat?'<span class="tag capital">'+esc(p.seat)+'</span>':'')+'<span class="tag">'+esc(p.group)+'</span></div>'+
   valleyCard(id)+encounterLink(id)+(p.historic?'':'<p>'+esc(p.info)+'</p>')+'<div class="chapters">'+icon('book')+' <span>'+chapter+'</span></div>'+
   '<div class="actions">'+(hasHistory(id)?'<button class="soft smallAction histJump" data-chron="'+id+'">'+icon('book')+'看史料</button>':'')+(rcount?action('related','route','相关路线 · '+rcount):'')+
+  (p.counterpart!=null?'<button class="soft smallAction" data-spot="'+p.counterpart+'">'+icon('target')+'看'+esc(storyTitle(P[p.counterpart]))+'</button>':'')+
   (p.summit||[23,201,202,203,204].includes(id)?mountainLink:'')+
   (id===418?'<button class="soft smallAction" data-area="mississippi">看河口与海湾</button>':'')+
   (L.base==='satellite'?'':L.waters&&id>=188&&id<=192?action('probePlace','waves','查湖深','soft'):

@@ -8,12 +8,27 @@
 |---|---|---|
 | 看阿力在哪里听说弗提卫 | `1672 弗提卫` | [第 1672 章](https://ekko82.github.io/aztec-immortal-map/#figure=chapter-1672&compare=scene2)把谈话地点、江口和所议的卫分开 |
 | 对照史书和小说里的异名 | `满境卫`、`满泾卫`、`满径卫` | [满径卫](https://ekko82.github.io/aztec-immortal-map/#ming=nw154)依《明史》题名，《实录》与书中写满泾 |
+| 区分城与关 | `抚顺`、`抚顺千户所`、`1687 抚顺` | 千户所设在[抚顺城](https://ekko82.github.io/aztec-immortal-map/#place=872)。马队歇在城东的[抚顺关](https://ekko82.github.io/aztec-immortal-map/#route=3&stop=22) |
 | 找开原城附近的建置 | `明史 三万卫 洪武20年`、`明史 三万卫 1387` | [三万卫](https://ekko82.github.io/aztec-immortal-map/#ming=d41-165)洪武二十年（1387）置，次年迁开元城。可对读[辽海卫](https://ekko82.github.io/aztec-immortal-map/#ming=d41-166)和[安乐州](https://ekko82.github.io/aztec-immortal-map/#ming=d41-167) |
 | 辨认早期记住的两处卫名 | `图鲁庭山卫`、`多尔必和卫` | 对照[土鲁亭山卫](https://ekko82.github.io/aztec-immortal-map/#ming=nw45)与[朵儿必河卫](https://ekko82.github.io/aztec-immortal-map/#ming=nw87)的名称和地望分歧 |
 | 北京何时称京师 | `明史 京师 永乐十九年` | [京师](https://ekko82.github.io/aztec-immortal-map/#ming=d40-9)可读永乐十九年（1421）和正统六年（1441）的两次变化 |
 | 找南京的学府 | `明史 南京国子监` | [南京国子监](https://ekko82.github.io/aztec-immortal-map/#ming=o73-p846)看两京国子监的先后沿革 |
 | 辨认澳门和壕镜 | `明史 澳门` | [卷三百二十五中的壕镜](https://ekko82.github.io/aztec-immortal-map/#ming=f325-p569)可与后来的澳门对读 |
 | 查河工与漕运 | `明史 河渠志 清江浦` | [清江浦](https://ekko82.github.io/aztec-immortal-map/#ming=r85-p748)可查永乐年间的疏浚和开河 |
+
+## 从抚顺到开原，马队进了哪座城？
+
+第 1330 章借抚顺指明建州女真的方位。到了第 1687 章，祖瓦罗一行从东州堡赶到**抚顺关**，在关口休息。书里没有说小队进了抚顺城。次日他们经过铁岭城外，第 1688 章到了**开原**。
+
+[《明史》卷四十一](https://zh.wikisource.org/zh-hans/明史/卷41)将抚顺千户所列在沈阳中卫东北，关在所东。[抚顺市《历史沿革》](https://www.fushun.gov.cn/005/005002/moreinfo_zjfs.html)记洪武十七年（1384）筑城，二十一年（1388）设所，天顺八年（1464）在关岭设关和马市。图上取高尔山南麓和关岭村一带辨向，城墙、关门和过河处的准确位置仍待考。
+
+小说中的“开原卫”标在开原老城。《明史》记洪武二十一年（1388）三万卫迁到开元城，二十六年（1393）辽海卫迁进三万卫城，永乐七年（1409）安乐州也设在这里。查这段地理可输入 `开原卫`，要看各自沿革，可分别查 `明史 三万卫`、`明史 辽海卫` 和 `明史 安乐州`。
+
+<p>
+  <a href="https://ekko82.github.io/aztec-immortal-map/#place=872"><img src="ming-110/fushun.jpg" width="235" alt="抚顺城在浑河北岸，卡片上可切换到城东的抚顺关"></a>
+  <a href="https://ekko82.github.io/aztec-immortal-map/#route=3&amp;stop=22"><img src="ming-110/pass.jpg" width="235" alt="马队经抚顺关转向铁岭，抚顺城在路线西侧"></a>
+  <a href="https://ekko82.github.io/aztec-immortal-map/#place=263"><img src="ming-110/kaiyuan.jpg" width="235" alt="三万卫和开原卫并列显示，东南侧是小说的镇南关外"></a>
+</p>
 
 ## 弗提卫和松花江口相隔多远？
 
@@ -42,7 +57,7 @@
 
 ## 索引覆盖哪些篇目？
 
-[明代地名数据](../data/ming.json)收录 **4,018 条**，有 **3,339 个不同主名**。其中 329 条有区域或地点参照，1,844 条借相关地点辨向，1,845 条只列文献。明代各志按时代和隶属重列同名机构。同一地名可能对应多条文献，不能把这些数字相加当作当年的城市或驻军总数。
+[明代地名数据](../data/ming.json)收录 **4,018 条**，有 **3,339 个不同主名**。其中 331 条有区域或地点参照，1,842 条借相关地点辨向，1,845 条只列文献。明代各志按时代和隶属重列同名机构。同一地名可能对应多条文献，不能把这些数字相加当作当年的城市或驻军总数。
 
 | 范围 | 取舍 |
 |---|---|

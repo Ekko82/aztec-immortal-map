@@ -3,6 +3,10 @@ const readingForms=new Map(('衛卫 衞卫 顆颗 滿满 涇泾 餘余 馬马 �
 const normalize=t=>String(t||'').normalize('NFKD').toLowerCase().replace(/[\u3400-\u9fff]/g,c=>readingForms.get(c)||c).replace(/[\u0300-\u036f\s·()（）\-_、，.,/'"“”‘’「」『』《》【】\[\]<>]/g,'');
 const spans=txt=>(txt?.match(/\d+(?:[-–]\d+)?/g)||[]).map(s=>s.split(/[-–]/).map(Number));
 
+// Some places have both a Ming name and an attested name in the story.
+// Preserve the official spelling for the gazetteer and the story ID for links.
+const periodTitle=p=>p.storySpelling&&p.periodLabel?p.periodLabel+'（'+p.t+'）':p.periodLabel;
+
 function cityView(t,key){
  const view=t?.views?.find(v=>v[0]===key);
  if(view)return {key,title:view[1],text:view[2],refs:t.chapters};
@@ -113,6 +117,15 @@ function nameSuggestions(text,rows,table,allowed){
  }
  const candidates=allowed?rows.filter(permitted):rows;
  const words=wordsInside(text,candidates);
+ // A short place name can refer to the city generally but only its pass in
+ // the requested chapter. Accept a unique prefix within that chapter.
+ if(allowed&&!words.length){
+  const q=normalize(text);
+  if(/^[\u3400-\u9fff]{2,}$/.test(q)){
+   const partial=candidates.filter(r=>r.primary.startsWith(q));
+   if(partial.length===1)return {hits:partial,sound:false};
+  }
+ }
  if(!table||text.length<4||text.length>120)return {hits:words,sound:false};
  const result=new Set();
  let sound=false;

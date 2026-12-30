@@ -201,9 +201,11 @@ function placeHeader(p,withRoute){
  const back=!withRoute&&prev&&prev.rid===rid&&prev.leg===leg?
    ico('back',prev.title?'返回'+esc(prev.title):prev.selected<0?'返回上个视野':'返回'+esc(P[prev.selected].t),'data-do="previousPlace"'):'';
  const [kind,glyph,tone]=placeKind(p);
+ const title=p.storySpelling&&p.periodLabel&&!modern()
+  ?esc(p.periodLabel)+'<span class="storyName">（'+esc(p.t)+'）</span>':esc(storyTitle(p));
  const controls=withRoute?'':(rid<0?ico('up','收起地点','data-do="min"'):'')+ico('close','关闭地点卡片','data-do="unselect"');
  return '<div class="spotHead">'+back+'<span class="dotIcon '+tone+'" title="'+kind+'">'+icon(glyph)+'</span>'+
-    '<h1>'+esc(storyTitle(p))+'</h1>'+bookmarkButton(withRoute?'r-'+rid+'-'+leg+'-'+p.index:'p-'+p.index)+controls+'</div>';
+    '<h1>'+title+'</h1>'+bookmarkButton(withRoute?'r-'+rid+'-'+leg+'-'+p.index:'p-'+p.index)+controls+'</div>';
 }
 function briefPlace(p){
  return '<div class="routeMin">'+action('expand',placeKind(p)[1],esc(storyTitle(p)),'grow blue')+

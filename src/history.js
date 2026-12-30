@@ -56,7 +56,7 @@ if(webEdition)window.addEventListener('online',()=>{
 const pendingShelf=()=>head('历史地理与出处','')+'<div class="inset" data-wait-shelf>'+waitingHistory()+'</div>';
 const isCanalGuide=f=>f?.id===canalID||f?.id===tonghuiID;
 const sourceLine=(card,s)=>card.refs.indexOf(s)+1;
-const mapPlaceTitle=p=>modern()?(p.modernName||(p.periodLabel?p.t:p.label||p.t)):p.periodLabel||p.label||p.t;
+const mapPlaceTitle=p=>modern()?(p.modernName||(p.periodLabel?p.t:p.label||p.t)):periodTitle(p)||p.label||p.t;
 const storyTitle=p=>p.seat||p.periodLabel?mapPlaceTitle(p):p.t;
 const presentTitle=p=>p.ref&&!normalize(p.v).includes(normalize(p.ref))?p.v+' · '+p.ref:p.v;
 const outlineTitle=p=>[p.seat,p.group].filter(Boolean).join(' · ');

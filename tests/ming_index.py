@@ -36,6 +36,13 @@ def count_table():
     assert [(k,ENTRIES[k]['name']) for k in ['d41-165','d41-166','d41-167']] == [
         ('d41-165','三万卫'),('d41-166','辽海卫'),('d41-167','安乐州')]
     assert all(ENTRIES[k]['p']==262 and ENTRIES[k]['area']=='辽东' for k in ('d41-165','d41-166','d41-167'))
+    # The Fushun guard office was in the town. The gate east of it is
+    # the story stop, which keeps the original position in the itinerary.
+    for key in ('d41-161-a6','b521'):
+        assert ENTRIES[key]['p']==871 and not ENTRIES[key].get('related')
+    assert ENTRIES['d41-161-a17']['p']==259
+    assert PLACES[871]['co'][0] < PLACES[259]['co'][0]
+    assert STORY['routes'][2]['pts'][21]==259 and 871 not in STORY['routes'][2]['pts']
     assert ENTRIES['d46-116'].get('p') is None and ENTRIES['d46-116']['parent']=='d46-113'
     assert ENTRIES['d42-285']['p']==687 and '兴城' not in ENTRIES['b962'].get('alias','')
     assert ENTRIES['d40-23']['unit']=='顺天府 · 通州'
@@ -116,6 +123,15 @@ def check_ui(p,mob,site):
         q.fill(query)
         e=panel.locator('[data-spot],[data-figure],[data-ming]').first
         assert e.get_attribute('data-spot')==str(n),(query,e.inner_text())
+    for query,idx,title in [
+        ('抚顺',871,'抚顺城'),('抚顺所',871,'抚顺城'),('撫順千戶所',871,'抚顺城'),
+        ('抚顺市',871,'抚顺城'),('1330 抚顺',871,'抚顺城'),('抚顺马市',259,'抚顺关'),
+        ('1687 抚顺',259,'抚顺关'),('开原卫',262,'三万卫（开原卫）'),
+        ('三万卫',262,'三万卫（开原卫）'),('開原',262,'三万卫（开原卫）'),
+        ('满泾卫',478,'满径卫（满泾卫）')]:
+        q.fill(query)
+        e=panel.locator('[data-spot],[data-figure],[data-ming],[data-route]').first
+        assert e.get_attribute('data-spot')==str(idx) and title in e.inner_text(), (query,e.inner_text())
     for query in ('1672 弗提卫','第1672章 弗提卫','弗提卫 第1672章','1672'):
         q.fill(query)
         assert panel.locator('[data-spot="853"]').count(),query
@@ -174,6 +190,21 @@ def check_ui(p,mob,site):
     s=jump(p,'#place=854')
     assert s['selection']=='弗提卫'
     validate_labels(s)
+    for fragment,expected in [
+        ('#place=263',{262:'三万卫（开原卫）'}),
+        ('#place=479',{478:'满径卫（满泾卫）'}),
+        ('#place=872',{871:'抚顺城',259:'抚顺关'})]:
+        s=jump(p,fragment)
+        assert expected.items()<=dict(x[:2] for x in s['labels']).items(),fragment
+        assert next(iter(expected.values()))==p.locator('#travel .spot h1').first.inner_text()
+        validate_labels(s)
+    s=tap(p,'#travel .actions [data-spot="259"]')
+    assert s['selection']=='抚顺关'
+    s=jump(p,'#route=3&stop=22')
+    assert progress(s)==(2,21,259)
+    s=tap(p,'#travel .actions [data-spot="871"]')
+    assert progress(s)==(2,21,871),progress(s)
+    assert progress(tap(p,'#travel [data-do=previousPlace]'))==(2,21,259)
     if not mob and not site:search_names(p)
     print('PASS', 'phone' if mob else 'desktop','web' if site else 'offline')
 

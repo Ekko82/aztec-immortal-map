@@ -10,6 +10,11 @@
 - **黄河、淮河与漕运**　依据[《明史》卷八十三](https://zh.wikisource.org/zh-hans/明史/卷83)、[卷八十五](https://zh.wikisource.org/zh-hans/明史/卷85)、[卷八十六](https://zh.wikisource.org/zh-hans/明史/卷86)、[卷八十七](https://zh.wikisource.org/zh-hans/明史/卷87)以及地方水利资料、海岸变化研究推绘。历史层选画部分支流，未使用现代三角洲外缘反推明代岸线。[逐段史料和画法](docs/huanghuai.md)
 - **北美地形题名**　[科罗拉多高原](https://www.nps.gov/articles/the-colorado-plateau.htm)、[落基山脉东缘](https://ngmdb.usgs.gov/docs/pamphlets/2407_t.pdf#page=4)、[大平原](https://pubs.usgs.gov/pp/1794/b/pp1794b.pdf)和[墨西哥湾沿岸平原](https://store.usgs.gov/assets/MOD/StoreFiles/Ecoregion/207232_la_front.pdf#page=1)用于辨认区域。题字位置不能代表边界。
 
+### v1.10.1 抚顺与开原
+
+- [《明史》卷四十一](https://zh.wikisource.org/zh-hans/明史/卷41)沈阳中卫、三万卫、辽海卫、安乐州条与[卷九十](https://zh.wikisource.org/zh-hans/明史/卷90)用于核对两处的隶属和沿革。开原卫为小说称呼。
+- [抚顺市人民政府《历史沿革》](https://www.fushun.gov.cn/005/005002/moreinfo_zjfs.html)用于区分高尔山南麓的城与关岭的关。[抚顺城资料](https://zh.wikipedia.org/wiki/抚顺城)仅辅助辨认明城与原抚顺北站的方向。现代参照点取自 GeoNames 的[车站](https://www.geonames.org/11778455/)和[关岭](https://www.geonames.org/7915499/)（CC BY 4.0），取到 0.01 度。东州堡经关口北上的连线依据已有高程数据推绘，城址、道路及渡口没有测绘到遗迹尺度。
+
 ### v1.10.0 明代地名与松花江贡道
 
 - **府州与卫所**　[地名表](data/ming.json)逐条列出出处。[《明史》卷四十至四十六](https://zh.wikisource.org/zh-hans/明史/卷40)用于府州县、军民府、都司等地名。[卷四十一](https://zh.wikisource.org/zh-hans/明史/卷41)再核辽东所城和关口。[卷九十](https://zh.wikisource.org/zh-hans/明史/卷90)分列各期卫所。对读《明实录》《大明会典》《全辽志》等时保留异名与异年。[各卷范围与定位说明](docs/ming.md)

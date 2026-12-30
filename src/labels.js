@@ -149,7 +149,7 @@ function layoutLabels(c,v){
    if(it===other)continue;
    const dx=it.x-other.x,dy=it.y-other.y,d=Math.max(Math.abs(dx),Math.abs(dy));
    if(d>=gap||Math.abs(dy)>40)continue;
-   const width=textSize(c,other.p.label||other.p.t,title.font);
+   const width=textSize(c,mapPlaceTitle(other.p),title.font);
    if(Math.abs(dx)>Math.max(width,textSize(c,title.str,title.font))/2+14)continue;
    gap=d;
    side=Math.abs(dx)>=Math.abs(dy)?(dx<0?'fbdnseac':'eacnsfbd'):(dy<0?'nabefscd':'scdefnab');

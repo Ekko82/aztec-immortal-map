@@ -158,6 +158,7 @@ small,.muted{color:var(--mute);font-size:12px;line-height:1.6}
 .routeMin button.grow{justify-content:flex-start;overflow:hidden;text-overflow:ellipsis}
 .spot{padding:16px 18px 17px}.spot+.spot,.routeBody+.spot{border-top:1px solid var(--line)}
 .spot h1{font-size:22px;line-height:1.4}
+.spotHead .storyName{display:inline-block;white-space:nowrap;color:#39577b;font-size:.84em}
 .spot .subtitle{color:#50606f;margin:6px 0 11px;font-size:13px;overflow-wrap:anywhere}
 .spot .signal{display:flex;align-items:center;gap:6px;font-size:12px;flex-wrap:wrap;margin-bottom:11px}
 .tag{padding:2px 8px;background:#e7f3ed;color:#227157;border-radius:6px;max-width:100%;overflow-wrap:anywhere}

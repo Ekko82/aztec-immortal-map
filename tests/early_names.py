@@ -84,14 +84,19 @@ def previews(br,url,mobile):
         names.set()
         p.wait_for_function("document.querySelector('[data-record]')?.dataset.record==='place=479'",polling=60)
         query.press('Enter')
-        assert '满径卫'==root.locator('[data-name]').inner_text()
-        assert '书中作“满泾卫”' in root.locator('[data-ref]').inner_text()
+        assert '满径卫（满泾卫）'==root.locator('[data-name]').inner_text()
+        assert '括号内为小说名' in root.locator('[data-ref]').inner_text()
         assert '正在读取' in root.locator('[data-story]').inner_text()
         notes.set()
         p.wait_for_function("document.getElementById('briefs')?.decoded && !document.querySelector('[data-story]').textContent.includes('正在读取')",polling=60)
         assert '1461' in root.locator('[data-when]').inner_text()
         shot('name')
         pick('[data-return]');check_link(link)
+        for text,idx,title in [('抚顺',872,'抚顺城'),('开原卫',263,'三万卫（开原卫）'),
+                               ('1687 抚顺',260,'抚顺关'),('1330 抚顺',872,'抚顺城')]:
+            query.fill(text)
+            result=root.locator('[data-record]').first
+            assert result.get_attribute('data-record')=='place='+str(idx) and title in result.inner_text(),text
         for text,target in [('1551 图鲁庭山卫','term-2d5b27a152'),('多尔必和卫 第一千五百五十一章','term-935837756d'),('河内 第1524章','term-6315612c4f')]:
             query.fill(text)
             assert root.locator('[data-record]').first.get_attribute('data-record').startswith('figure='+target),text
@@ -174,8 +179,8 @@ def previews(br,url,mobile):
         assert root.locator('[data-visit]').count()==2
         assert root.locator('[data-record="figure=term-b256533fa4"]').count()==1
         change('#place=479')
-        assert root.locator('[data-name]').inner_text()=='满径卫'
-        assert '书中作“满泾卫”' in root.locator('[data-ref]').inner_text()
+        assert root.locator('[data-name]').inner_text()=='满径卫（满泾卫）'
+        assert '括号内为小说名' in root.locator('[data-ref]').inner_text()
         assert root.locator('[data-return]').is_hidden()
         query.fill('福余卫')
         assert root.locator('[data-preview]').is_hidden()
