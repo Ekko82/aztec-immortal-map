@@ -33,7 +33,7 @@ function mingCrossLink(id){
  const direct=links.filter((k,i)=>i===links.findIndex(x=>ming.lines[x][0]===ming.lines[k][0]));
  return '<div class="mingCross"><span>《明史》</span>'+
   direct.slice(0,4).map((k,i)=>mingKey(k,names[i])).join('')+
-  (links.length>4?chip('全部 '+links.length+' 条','data-ms-list="'+esc(id)+'"'):'')+'</div>';
+  (links.length>4||links.length>direct.length?chip('全部 '+links.length+' 条','data-ms-list="'+esc(id)+'"'):'')+'</div>';
 }
 function indexMing(){
  if(mingIndex)return;
@@ -115,7 +115,10 @@ function inspectMing(key,keep=false,instant=false){
  selected=-1;placeOnly=false;
  panel('ming');
  if(loc&&!keep){
-  const z=loc.near?7.45:key[0]==='n'?8.25:8.6;
+  // A paired reference can be just a few km from a higher-priority label.
+  // Use its comparison view, keeping the dashed ring for an indirect match.
+  const pair=loc.near&&typeof ming.anchor[key]==='number'&&P[loc.p].counterpart!=null;
+  const z=pair?(P[loc.p].target||8.6):loc.near?7.45:key[0]==='n'?8.25:8.6;
   fly(aimed(loc.co[0],merc(loc.co[1]),z-(compact()?.28:0)),instant);
  }
  invalidate(2);

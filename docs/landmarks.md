@@ -1,13 +1,14 @@
 # 山川与岛屿
 
-在地图菜单打开「山川与岛屿」，也可以搜索中文、当地拼法或别名。每张卡都列出依据。图层开关可以同时隐去这些参照名，674 处地点与区域仍由各自的图层控制。
+在地图菜单打开「山川与岛屿」，也可以搜索中文、当地拼法或别名。每张卡都列出依据。图层开关可以同时隐去这些参照名，874 处地点与区域仍由各自的图层控制。
 
-**192 条地理参照**分布在沿途山川、岛屿和水道。前 118 条包括中美洲、北美西岸、五大湖及加勒比等地。1.5 又加了 42 条东亚水系与湖泊、5 条欧洲、非洲和南美水系。1.5.1 增加[吴淞江](https://ekko82.github.io/aztec-immortal-map/#landmark=wusong&downstream=1)和[黄浦江](https://ekko82.github.io/aztec-immortal-map/#landmark=huangpu-lower&downstream=1)，可以在交汇处接着往下游看。1.5.2 增加[布列亚河、谢列姆贾河、结雅河](downstream.md)和[大小兴凯湖](atlas-152.md)，另把阿姆贡河的主标移到适合看下游的位置。1.9 增加 15 处高原湖盆、水库与洼地、[耶斯克尼奥沟](https://ekko82.github.io/aztec-immortal-map/#landmark=yesqueno)和泾河、雅砻江、马莲河、马恩河 4 处汇流口。可按中英文名或别名搜索，点卡片查看资料和附近的小说地点。船队不一定到过这些地方。[逐条记录和出处](../data/landmarks.json) · [怎样分辨地点与方位](atlas-150.md)
+**194 条地理参照**分布在沿途山川、岛屿和水道。前 118 条包括中美洲、北美西岸、五大湖及加勒比等地。1.5 又加了 42 条东亚水系与湖泊、5 条欧洲、非洲和南美水系。1.5.1 增加[吴淞江](https://ekko82.github.io/aztec-immortal-map/#landmark=wusong&downstream=1)和[黄浦江](https://ekko82.github.io/aztec-immortal-map/#landmark=huangpu-lower&downstream=1)，可以在交汇处接着往下游看。1.5.2 增加[布列亚河、谢列姆贾河、结雅河](downstream.md)和[大小兴凯湖](atlas-152.md)，另把阿姆贡河的主标移到适合看下游的位置。1.9 增加 15 处高原湖盆、水库与洼地、[耶斯克尼奥沟](https://ekko82.github.io/aztec-immortal-map/#landmark=yesqueno)和泾河、雅砻江、马莲河、马恩河 4 处汇流口。可按中英文名或别名搜索，点卡片查看资料和附近的小说地点。船队不一定到过这些地方。[逐条记录和出处](../data/landmarks.json) · [怎样分辨地点与方位](atlas-150.md)
 
 ## 从河口和湖岸辨路
 
 | 区域 | 从哪里看 | 应留意的差别 |
 |---|---|---|
+| 吉林船厂附近 | [温德河](https://ekko82.github.io/aztec-immortal-map/#landmark=wende-he) · [松花江吉林段](https://ekko82.github.io/aztec-immortal-map/#landmark=songhua-jilin) | 对照[造船地与刘清题刻](ming.md#吉林船厂究竟在哪里) |
 | 黑龙江 | [阿姆贡河](https://ekko82.github.io/aztec-immortal-map/#landmark=amgun) · [古尔河](https://ekko82.github.io/aztec-immortal-map/#landmark=gur-river) · [松花江](https://ekko82.github.io/aztec-immortal-map/#landmark=song-hua) | 满泾卫与哈儿蛮卫各借一段江岸辨位。黑龙江以江面和江岛示意宽阔汊道，松花湖水库仅在现代模式显示。 |
 | 辽东和长白山 | [大辽河](https://ekko82.github.io/aztec-immortal-map/#landmark=liao-estuary) · [鸭绿江](https://ekko82.github.io/aztec-immortal-map/#landmark=yalu-river) · [图们江](https://ekko82.github.io/aztec-immortal-map/#landmark=tumen-river) · [天池](https://ekko82.github.io/aztec-immortal-map/#landmark=changbai-tianchi) | 看旧辽河入海方向时切换年代。鸭绿江与图们江源区在山的不同侧，两条河都没有从天池水面直接引线。 |
 | 长江中游 | [洞庭湖](https://ekko82.github.io/aztec-immortal-map/#landmark=lake-dongting) · [鄱阳湖](https://ekko82.github.io/aztec-immortal-map/#landmark=lake-poyang) | 分别从城陵矶、湖口一带接长江。湖色按[水面出现频率](waterways.md)绘制。 |

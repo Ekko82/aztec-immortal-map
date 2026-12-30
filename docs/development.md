@@ -345,6 +345,12 @@ python tests/seasonal.py
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，按上文先解包、再用 `--pack-from` 重新分组，最后运行 `python tests/web.py`。
 
+### v1.10.2 吉林船厂与造船史料
+
+- 新增 `#place=873` 吉林船厂和 `#place=874` 阿什哈达摩崖。原词条 `#figure=term-b8d4a09321` 保留为两处对照。14 章的地名提及归入船厂，原朝贡路线和站次不变。
+- 从《明史》间接引用一组可切换的地点时，沿用地点卡的比较视野，保留虚线范围。多条记录同名时，地点卡仍能展开全部条目。
+- `python tests/ming_index.py --browser` 核对三处原文记录、旧链接、两处地点的往返与河名同屏。用 `python tests/early_names.py` 核对地图加载期间按别名和章号查找。
+
 ### v1.10.1 抚顺城、抚顺关和开原卫
 
 - 既有地点和站次编号不变。新增 `#place=872` 抚顺城，调整 `#place=260` 抚顺关及其前后的示意路线。城和关可在地点卡里互相切换。第 1330 章的方位提及改归城，朝贡第 22 站仍在关口。

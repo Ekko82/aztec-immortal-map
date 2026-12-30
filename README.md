@@ -1,6 +1,6 @@
 # 《阿兹特克的永生者》互动地图
 
-**[打开地图](https://ekko82.github.io/aztec-immortal-map/)** · [轻量离线 30.88 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) · [完整离线 81.24 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
+**[打开地图](https://ekko82.github.io/aztec-immortal-map/)** · [轻量离线 30.88 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) · [完整离线 81.25 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
 
 从王都**钦聪灿**向东到**湖中都城**，要经过哪些山河？点图查看墨西哥中部全景。
 
@@ -11,7 +11,7 @@
   </picture>
 </a>
 
-书友为挥剑斩云梦的小说整理了 **872 处地点与区域、29 条路线、306 个站次**。另有 1,296 条方位资料和 192 张地理卡，1,285 个条目可查历史地理与出处。明代地名另有[《明史》索引](docs/ming.md)。含剧透。[试试按读音、章号和原文找地名](https://ekko82.github.io/aztec-immortal-map/docs/reading-170.html)
+书友为挥剑斩云梦的小说整理了 **874 处地点与区域、29 条路线、306 个站次**。另有 1,296 条方位资料和 194 张地理卡，1,287 个条目可查历史地理与出处。明代地名另有[《明史》索引](docs/ming.md)。含剧透。[试试按读音、章号和原文找地名](https://ekko82.github.io/aztec-immortal-map/docs/reading-170.html)
 
 ## 一座临湖，一座在湖中
 
@@ -73,6 +73,8 @@
 [打开弗提卫](https://ekko82.github.io/aztec-immortal-map/#place=854) · [对读两种置卫记载](https://ekko82.github.io/aztec-immortal-map/#ming=nw160) · [看明代府州](https://ekko82.github.io/aztec-immortal-map/#view=118,34,6&mnames=1)
 
 读到第 1687 章，可以搜 `1687 抚顺` 跟小队到[抚顺关](https://ekko82.github.io/aztec-immortal-map/#route=3&stop=22)，也可以向西找[抚顺城](https://ekko82.github.io/aztec-immortal-map/#place=872)。过铁岭再往北，就是小说里的[开原卫](https://ekko82.github.io/aztec-immortal-map/#place=263)，图上标作“三万卫（开原卫）”。
+
+读到第 1697 章，搜 `吉林造船厂` 就能看到[温德河口的方位](https://ekko82.github.io/aztec-immortal-map/#place=873)。从这里沿松花江往上游看，还能找到[刘清留下题刻的阿什哈达](https://ekko82.github.io/aztec-immortal-map/#place=874)。[《明史》里怎么写？](docs/ming.md#吉林船厂究竟在哪里)
 
 搜索 **明史** 可查府、州、县和卫所。试试 `明史 三万卫 洪武20年`，就能按纪年找到记载。有些卫所只留下了名字和隶属关系，打开时地图会保留原视野。[收录范围和定位依据](docs/ming.md)
 
@@ -204,7 +206,7 @@ iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-i
 | 离线地图 | 适合怎么读 |
 | --- | --- |
 | [轻量版 · 30.88 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) | 跟着墨西哥中部主线阅读。保留当地近景和其他地区的概览，完整保留地名、史料卡、路线、河湖和章节检索。 |
-| [完整版 · 81.24 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) | 跟着远航去北太平洋、古巴、辽东，放大看各地的山脉与河谷。内嵌网页版全部离线地形。 |
+| [完整版 · 81.25 MB](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) | 跟着远航去北太平洋、古巴、辽东，放大看各地的山脉与河谷。内嵌网页版全部离线地形。 |
 
 在浏览器地址栏给本地文件名末尾加上 `#figure=roads`，可直接打开修路图。删掉从 `#` 开始的内容，就能回到文件保存时的行程。两份 HTML 都内嵌各自的底图、路线、图层和程序，无需服务器、密钥或网络。切换到卫星或在线高程图层时才会向外部影像服务请求图块。仓库中的 `index.html` 供网站使用，单独保存这个文件会缺少图块。
 

@@ -10,6 +10,12 @@
 - **黄河、淮河与漕运**　依据[《明史》卷八十三](https://zh.wikisource.org/zh-hans/明史/卷83)、[卷八十五](https://zh.wikisource.org/zh-hans/明史/卷85)、[卷八十六](https://zh.wikisource.org/zh-hans/明史/卷86)、[卷八十七](https://zh.wikisource.org/zh-hans/明史/卷87)以及地方水利资料、海岸变化研究推绘。历史层选画部分支流，未使用现代三角洲外缘反推明代岸线。[逐段史料和画法](docs/huanghuai.md)
 - **北美地形题名**　[科罗拉多高原](https://www.nps.gov/articles/the-colorado-plateau.htm)、[落基山脉东缘](https://ngmdb.usgs.gov/docs/pamphlets/2407_t.pdf#page=4)、[大平原](https://pubs.usgs.gov/pp/1794/b/pp1794b.pdf)和[墨西哥湾沿岸平原](https://store.usgs.gov/assets/MOD/StoreFiles/Ecoregion/207232_la_front.pdf#page=1)用于辨认区域。题字位置不能代表边界。
 
+### v1.10.2 吉林船厂和阿什哈达
+
+- [《明史》卷九](https://zh.wikisource.org/zh-hans/明史/卷9)、[卷一百七十四](https://zh.wikisource.org/zh-hans/明史/卷174)、[卷三百三十二](https://zh.wikisource.org/zh-hans/明史/卷332)与[《明宣宗实录》卷九十](https://www.shidianguji.com/zh/book/LS0026/chapter/1k6qp1rkwsmbt)用于核对松花江造船的停复与粮运。在地名表按“松花江”收录，吉林船厂供关联检索。小说提及的船户迁徙另列在地点卡。
+- [吉林市公布的明代摩崖石刻录文](https://www.jlcity.gov.cn/sq/jlgs/lssj/201706/t20170621_193572.html?version=slh)和[吉林市明清造船厂遗址博物馆介绍](https://whhlyt.jl.gov.cn/ggfw/whcg/bwg/201602/t20160229_3108027.html)用于核对阿什哈达一带的遗存。造船地对读[吉林省地方志资料](https://dfz.jl.gov.cn/zsjl/201904/t20190412_5787802.html)及[中国吉林网的温德河口记述](https://news.cnjiwang.com/jlxwdt/sn/202507/3961726.html)。
+- [GeoNames · Wende He](https://www.geonames.org/13097384/)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）与[吉林省全国重点文物保护单位列表中的 6-820 项](https://en.wikipedia.org/wiki/List_of_Major_National_Historical_and_Cultural_Sites_in_Jilin)经取整用于辨认河口与石刻所在岸段。水系标签沿既有[矢量河网](https://doi.org/10.5281/zenodo.23870877)选点。明代船坞范围待考。[看图对照](docs/ming.md#吉林船厂究竟在哪里)
+
 ### v1.10.1 抚顺与开原
 
 - [《明史》卷四十一](https://zh.wikisource.org/zh-hans/明史/卷41)沈阳中卫、三万卫、辽海卫、安乐州条与[卷九十](https://zh.wikisource.org/zh-hans/明史/卷90)用于核对两处的隶属和沿革。开原卫为小说称呼。

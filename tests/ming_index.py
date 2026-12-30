@@ -40,6 +40,13 @@ def count_table():
     # the story stop, which keeps the original position in the itinerary.
     for key in ('d41-161-a6','b521'):
         assert ENTRIES[key]['p']==871 and not ENTRIES[key].get('related')
+    # The three passages identify a river. The local yard is an indirect locator.
+    for key in ('c9-p872','f174-p872','f332-p872'):
+        r=ENTRIES[key]
+        assert r['name']=='松花江' and r['p']==872 and r['related']
+    mention=read('mentions')
+    assert 'term-b8d4a09321' not in mention and mention['872']=='1330,1465,1470-1471,1473-1474,1651,1676,1693,1696-1697,1699-1701'
+    assert not any(i in r['pts'] for i in (872,873) for r in STORY['routes'])
     assert ENTRIES['d41-161-a17']['p']==259
     assert PLACES[871]['co'][0] < PLACES[259]['co'][0]
     assert STORY['routes'][2]['pts'][21]==259 and 871 not in STORY['routes'][2]['pts']
@@ -52,6 +59,7 @@ def count_table():
     assert ENTRIES['nw150']['name']=='兀剌卫' and ENTRIES['nw288']['name']=='兀剌河卫'
     assert ENTRIES['nw154']['p']==478 and PLACES[478]['periodLabel']==ENTRIES['nw154']['name']=='满径卫'
     terms = {g['id']:g for g in read('gazetteer')}
+    assert terms['term-b8d4a09321']['anchors']==[872,873]
     counts = Counter()
     for k,r in ENTRIES.items():
         assert r['name'].strip() and r['refs'] and all(DOC['sources'][i][1].startswith(('https://','http://')) for i in r['refs']),k
@@ -124,6 +132,9 @@ def check_ui(p,mob,site):
         e=panel.locator('[data-spot],[data-figure],[data-ming]').first
         assert e.get_attribute('data-spot')==str(n),(query,e.inner_text())
     for query,idx,title in [
+        ('吉林造船厂',872,'吉林船厂'),('温德河口',872,'吉林船厂'),
+        ('1697 吉林船厂',872,'吉林船厂'),('刘清题刻',873,'阿什哈达摩崖'),
+        ('吉林乌拉',263,'海西乌拉部'),
         ('抚顺',871,'抚顺城'),('抚顺所',871,'抚顺城'),('撫順千戶所',871,'抚顺城'),
         ('抚顺市',871,'抚顺城'),('1330 抚顺',871,'抚顺城'),('抚顺马市',259,'抚顺关'),
         ('1687 抚顺',259,'抚顺关'),('开原卫',262,'三万卫（开原卫）'),
@@ -190,9 +201,21 @@ def check_ui(p,mob,site):
     s=jump(p,'#place=854')
     assert s['selection']=='弗提卫'
     validate_labels(s)
+    q.fill('明史 吉林造船厂')
+    assert {e.get_attribute('data-ming') for e in panel.locator('[data-ming]').all()}=={'c9-p872','f174-p872','f332-p872'}
+    s=tap(p,'[data-ming=f174-p872]')
+    assert {'吉林船厂','阿什哈达摩崖','温德河','松花江吉林段'} <= {t[1] for t in s['labels']}
+    validate_labels(s)
+    s=jump(p,'#figure=term-b8d4a09321')
+    assert {'吉林船厂','阿什哈达摩崖'} <= {t[1] for t in s['labels']}
+    s=jump(p,'#place=873')
+    assert s['selection']=='吉林船厂'
+    assert tap(p,'#travel .actions [data-spot="873"]')['selection']=='阿什哈达摩崖'
+    assert tap(p,'#travel .actions [data-spot="872"]')['selection']=='吉林船厂'
     for fragment,expected in [
         ('#place=263',{262:'三万卫（开原卫）'}),
         ('#place=479',{478:'满径卫（满泾卫）'}),
+        ('#place=873',{872:'吉林船厂',873:'阿什哈达摩崖',263:'海西乌拉部'}),
         ('#place=872',{871:'抚顺城',259:'抚顺关'})]:
         s=jump(p,fragment)
         assert expected.items()<=dict(x[:2] for x in s['labels']).items(),fragment

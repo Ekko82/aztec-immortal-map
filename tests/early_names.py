@@ -93,7 +93,9 @@ def previews(br,url,mobile):
         shot('name')
         pick('[data-return]');check_link(link)
         for text,idx,title in [('抚顺',872,'抚顺城'),('开原卫',263,'三万卫（开原卫）'),
-                               ('1687 抚顺',260,'抚顺关'),('1330 抚顺',872,'抚顺城')]:
+                               ('1687 抚顺',260,'抚顺关'),('1330 抚顺',872,'抚顺城'),
+                               ('吉林造船厂',873,'吉林船厂'),('1697 吉林船厂',873,'吉林船厂'),
+                               ('阿什哈达',874,'阿什哈达摩崖')]:
             query.fill(text)
             result=root.locator('[data-record]').first
             assert result.get_attribute('data-record')=='place='+str(idx) and title in result.inner_text(),text
