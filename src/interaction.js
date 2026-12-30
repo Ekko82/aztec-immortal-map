@@ -70,6 +70,7 @@ function perform(key){
   case 'noThemes':for(const k of themeList)L[k]=false;closePanel();invalidate();break;
   case 'fromHere':startMeasure(P[selected].co);break;
   case 'spur':switchLayer('spur');break;
+  case 'moreClues':clueLimit+=cluePage;panel('search',true);break;
   case 'moreResults':searchLimit+=65;panel('search',true);break;
   case 'pickEpub':localBook?.open();break;
   case 'forgetEpub':localBook?.forget();break;
@@ -434,7 +435,7 @@ if(typeof window.__atlasProbe==='function'){
   labels:labels.map(t=>[t.id??-1,t.str,t.a,t.b,t.rect,!!t.extra]),stations:stations.map(t=>({...t})),
   pixels:totalPixels,points:totalPoints,decoded:cache.size,failures:[...failures],
   progress:{pending:running.size,queued:queue.length},
-  terrainWorkers:surfacePool.length,workersOK,
+  terrainWorkers:surfacePool.length,workersOK,surfaceBuilds,
   lod:[...new Set(lastData?.terrain?.map(a=>a[0].d)||[])],net:lastData?.online?.length||0,
   centerSource:sourceAt(cam.x,latOf(cam.y)),tiles:lastData?.terrain.length||0,
   guidance:rid<0?[]:legsFor(routes[rid],false).map(s=>s.length),

@@ -4,7 +4,7 @@
 
 这是书友为挥剑斩云梦的小说[《阿兹特克的永生者》](https://www.webnovel.com/book/17872379708599604)整理的非官方导读地图，含剧情线索。章号按正文标题整理。书中的到访顺序、现代地名和按地形推绘的路线分别标注，方便读者判断一处地点有多少依据。推定位置、势力范围、历史水面与河道都只供阅读，不能用于导航、划界或判断通航安全。
 
-地点和章号经本地读本、[起点国际中文书目](https://www.webnovel.com/book/17872379708599604)、[小说阅读网公开书目](https://www.readnovel.com/bookquery/qbxawzyckgrh)等交叉核对。公开题头到第 1800 章（目录第 1802 项）。第 1707–1760 章的可用开篇与第 1761 章后的标题线索有别。个人读本与正文不随项目发布。详见[地名考订、重号与缺篇说明](docs/atlas-150.md)和[章节与行程](docs/chapters.md)。
+地点和章号经本地读本、[起点国际中文书目](https://www.webnovel.com/book/17872379708599604)、[小说阅读网公开书目](https://www.readnovel.com/bookquery/qbxawzyckgrh)等交叉核对。公开题头核到[第 1801 章](https://www.webnovel.com/book/17872379708599604/101598182672220631)（目录第 1803 项）。第 1707–1760 章和第 1801 章有可核对的开篇，第 1761–1800 章以标题为主。个人读本与正文不随项目发布。详见[地名考订、重号与缺篇说明](docs/atlas-150.md)和[章节与行程](docs/chapters.md)。
 
 - **小说图集**　参考挥剑斩云梦 [2022 年 12 月 18 日的地图整理帖](https://www.bilibili.com/opus/740823477262483473)中各城、航路、冲滩处与营地的相对位置。17 幅对读页使用本项目地理资料独立绘制。未打包、转载原图或将原图纳入本项目许可。[各图对应关系和推定范围](docs/author.md)
 - **黄河、淮河与漕运**　依据[《明史》卷八十三](https://zh.wikisource.org/zh-hans/明史/卷83)、[卷八十五](https://zh.wikisource.org/zh-hans/明史/卷85)、[卷八十六](https://zh.wikisource.org/zh-hans/明史/卷86)、[卷八十七](https://zh.wikisource.org/zh-hans/明史/卷87)以及地方水利资料、海岸变化研究推绘。历史层选画部分支流，未使用现代三角洲外缘反推明代岸线。[逐段史料和画法](docs/huanghuai.md)
@@ -184,6 +184,8 @@ Lehner, B., Roth, A., Huber, M., Anand, M., Thieme, M. (2022). [A sharper look a
 
 ## 地形、冰雪与植被
 
+新增的 15 处美洲参照地使用 71 个近景块和 136 个区域概览块。近景按[清单](data/terrain-detail.json)登记的来源提取，概览使用 [ETOPO 2022](https://doi.org/10.25921/fd45-gt74) 60 角秒数据。美国东南部与原有北美大陆图块采用相同的低通滤波和高度量化。地名、遗址与地域考证分列在各地点的[史料卡](data/history.json)。第 1801 章的出发位置据[起点国际公开开篇](https://www.webnovel.com/book/17872379708599604/101598182672220631)整理，采用作者题头的章号。
+
 近景高程采用 [Copernicus DEM GLO-30 和 GLO-90](https://doi.org/10.5270/ESA-c5d3d65)，用于三角网、山影、等高线和局部河谷的地形核对。网格按地形简化，采样间距不能当作定位精度或高程误差。以下保留[数据提供方要求的署名](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)。
 
 > produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
@@ -202,17 +204,17 @@ Lehner, B., Roth, A., Huber, M., Anand, M., Thieme, M. (2022). [A sharper look a
 
 ### v1.10.0 的地形采样
 
-[全图地形索引](data/mobile/mesh/index.json)共有 9,813 块，包含同一地区在不同缩放层级的地形。下表只统计[补图清单](data/terrain-detail.json)登记的 4,152 块，按各块内部采用的[Copernicus DEM 源产品](https://registry.opendata.aws/copernicus-dem/)分列。最细南北格距按纬度跨度乘每度约 111.2 公里、再除以每边分格数计算。
+[全图地形索引](data/mobile/mesh/index.json)共有 10,020 块，包含同一地区在不同缩放层级的地形。下表只统计[补图清单](data/terrain-detail.json)登记的 4,223 块，按各块内部采用的[Copernicus DEM 源产品](https://registry.opendata.aws/copernicus-dem/)分列。最细南北格距按纬度跨度乘每度约 111.2 公里、再除以每边分格数计算。
 
 | 最细南北格距 | 纬度跨度 ÷ 分格数 | GLO-30（块） | GLO-90（块） | 合计（块） |
 |---|---|---:|---:|---:|
 | 约 35 米 | 0.08° ÷ 256 | 94 | 0 | 94 |
 | 约 54 米 | 0.125° ÷ 256 | 405 | 0 | 405 |
-| 约 109 米 | 0.25° ÷ 256 | 549 | 1,539 | 2,088 |
-| 约 217 米 | 0.25° ÷ 128 或 0.5° ÷ 256 | 88 | 1,141 | 1,229 |
+| 约 109 米 | 0.25° ÷ 256 | 551 | 1,566 | 2,117 |
+| 约 217 米 | 0.25° ÷ 128 或 0.5° ÷ 256 | 88 | 1,183 | 1,271 |
 | 约 434 米 | 0.5° ÷ 128 或 1° ÷ 256 | 15 | 278 | 293 |
 | 约 869 米 | 1° ÷ 128 | 0 | 43 | 43 |
-| 合计 | | 1,151 | 3,001 | 4,152 |
+| 合计 | | 1,153 | 3,070 | 4,223 |
 
 GLO-30 和 GLO-90 沿南北方向分别每 1 角秒、3 角秒取样。高纬度的源图每度经度所含列数较少。[地形生成器](tools/terrain_detail.py)按原图行列数限制内部取样密度，边缘可取相邻图幅的样本，与旧图共用边界点。平地会合并三角形，缩小时会换用更粗的网格。点击陆地得到的数字是现代地表估值，可能含树冠与建筑。详见[精度说明](docs/accuracy.md#地形与水深)。
 

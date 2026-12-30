@@ -45,6 +45,12 @@ function termRow(t,n,q=''){
 function termGuide(id){
  const t=gazetteer.get(id);if(!t)return;
  const f={id,title:t.name,term:t,points:t.anchors.filter(visibleSite)};
+ // The text may name a guard without visiting its station. In that case
+ // share the regional locator and uncertainty ring with the Ming index.
+ if(t.mingArea){
+  f.mingArea=t.mingArea;
+  f.frame=[mingLocator(t.mingArea).co];
+ }
  if(t.encounters)f.compareViews=t.encounters.map(e=>[e.key,e.title]);
  if(t.legs){
   f.regional=true;
@@ -70,6 +76,7 @@ function mentionChapters(key){
 }
 function termPlaces(t){
  if(t.unlocated)return '';
+ if(t.mingArea)return '<div class="wrap figPlaces">'+mingKey(t.mingArea,'查设卫年代与地望')+'</div>';
  if(t.labels)return '<div class="termPairs">'+t.anchors.map(i=>{
   const a=P[i].t,b=t.labels[i];
   return '<button data-spot="'+i+'"><span>'+esc(a)+'</span>'+(b!==a?'<b>'+esc(b)+'</b>':'')+'</button>';
@@ -107,10 +114,11 @@ function pacificArticle(f){
 }
 function termArticle(f){
  const t=f.term;
+ const region=!t.mingArea&&ming.linked[t.id]?.find(k=>k[0]==='n'&&ming.pins[k]&&ming.lines[k][0]===t.name);
  const bookmark=(t.legs||t.views)&&f.compare!=='base'?t.id+':'+f.compare:t.id;
  const header='<div class="guideHeader">'+head(t.name,t.legs?t.region:t.region+' · '+t.type,bookmarkButton(bookmark))+
    '<div class="figDetail"><div class="figNav"><button data-open="terms">'+icon('book')+'地名索引</button>'+
-   (f.points.length?'<button data-fitfig="1">'+icon('target')+'看参照地</button>':'')+
+   (f.points.length||f.mingArea?'<button data-fitfig="1">'+icon('target')+'看参照地</button>':'')+
    '<button data-do="copyLink">'+icon('copy')+'分享</button></div>'+figureTabs(f)+'</div></div>'+
    '<article class="fieldDetail figDetail lexicon"><input id="manualLink" aria-label="复制地名链接" readonly hidden>';
  if(t.views)return header+cityArticle(f);
@@ -125,6 +133,7 @@ function termArticle(f){
  return header+
    '<p>'+esc(t.note)+'</p>'+
    (t.chapters?'<div class="chapters">'+icon('book')+' <span>第 '+chapterLinks(t.chapters)+' 章</span></div>':'')+
+   (region?'<div class="wrap figPlaces">'+mingKey(region,'对照史料方位 · '+t.name)+'</div>':'')+
    (t.compareChapter?'<div class="wrap figPlaces">'+chip('第 '+t.compareChapter+' 章 · 分场看','data-figure="chapter-'+t.compareChapter+'"')+'</div>':'')+
    (t.related?'<section class="guideRelated"><h3>对照阅读</h3><div class="wrap figPlaces">'+t.related.map(id=>termChip(gazetteer.get(id))).join('')+'</div></section>':'')+
    (t.id===tonghuiID?'<div class="waterAccess">'+chip('看京杭全程',figureLink(gazetteer.get(canalID)))+'</div>':'')+
@@ -162,6 +171,7 @@ function chapterCaution(n){
    n===1731?'本篇在 WebNovel 题作第二篇第 1730 章。':'';
   return note+'所核版本后半混入其他内容，仅取可确认的开篇与另有依据的线索。';
  }
+ if(n===1801)return '已核对正版公开开篇。作者题头为第 1801 章，起点国际目录序号为 1803。关址和后续行程待考。';
  if(n>1760)return '本章超出所核正文范围，按公开章目整理，行踪待核。';
  return '';
 }

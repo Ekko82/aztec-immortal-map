@@ -19,13 +19,13 @@
 
 ## 吉林船厂究竟在哪里？
 
-打开[海西乌拉部](https://ekko82.github.io/aztec-immortal-map/?v=1.10.3#place=264)，点标题下的“看吉林造船厂”，也可直接搜 `吉林船厂`。图上两个名字都能点开，缩得很小时两处共用一个圆点。
+打开[海西乌拉部](https://ekko82.github.io/aztec-immortal-map/?v=1.11.0#place=264)，点标题下的“看吉林造船厂”，也可直接搜 `吉林船厂`。图上两个名字都能点开，缩得很小时两处共用一个圆点。
 
-[吉林造船厂](https://ekko82.github.io/aztec-immortal-map/?v=1.10.3#place=873)标在今吉林市温德河入松花江处附近。第 1697 章回顾的是顺松花江、黑龙江运粮的旧水路。第 1699 至 1701 章谈到的船户已经迁到辽东，所以朝贡路线没有在这里加一站。
+[吉林造船厂](https://ekko82.github.io/aztec-immortal-map/?v=1.11.0#place=873)标在今吉林市温德河入松花江处附近。第 1697 章回顾的是顺松花江、黑龙江运粮的旧水路。第 1699 至 1701 章谈到的船户已经迁到辽东，所以朝贡路线没有在这里加一站。
 
 <p>
-  <a href="https://ekko82.github.io/aztec-immortal-map/?v=1.10.3#place=264"><img src="ming-110/ula.jpg" width="22%" alt="海西乌拉部卡片标题下的看吉林造船厂按钮"></a>
-  <a href="https://ekko82.github.io/aztec-immortal-map/?v=1.10.3#place=873"><img src="ming-110/shipyard.jpg" width="76%" alt="吉林造船厂、温德河与东南上游的阿什哈达摩崖"></a>
+  <a href="https://ekko82.github.io/aztec-immortal-map/?v=1.11.0#place=264"><img src="ming-110/ula.jpg" width="22%" alt="海西乌拉部卡片标题下的看吉林造船厂按钮"></a>
+  <a href="https://ekko82.github.io/aztec-immortal-map/?v=1.11.0#place=873"><img src="ming-110/shipyard.jpg" width="76%" alt="吉林造船厂、温德河与东南上游的阿什哈达摩崖"></a>
 </p>
 
 **史书能确认的是松花江造船。** [《明史》卷三百三十二](https://zh.wikisource.org/zh-hans/明史/卷332)追述仁宗即位之初曾停役。[卷九《宣宗本纪》](https://zh.wikisource.org/zh-hans/明史/卷9)又记宣德四年十二月“罢中官松花江造船”。[卷一百七十四《巫凯传》](https://zh.wikisource.org/zh-hans/明史/卷174)提到后来恢复造船，由阮尧民、刘清等督办。[《明宣宗实录》卷九十](https://www.shidianguji.com/zh/book/LS0026/chapter/1k6qp1rkwsmbt)到宣德七年（1432）仍提及这项差事。不能拿某一次下令停役的年月当作船厂最后撤销的时间。
@@ -65,6 +65,8 @@
 ## 看图时怎样区分位置的可靠程度？
 
 [![黄淮、运河与江南，棕色为自选的府州地名层](ming-110/prefectures.jpg)](https://ekko82.github.io/aztec-immortal-map/#view=118,34,6&mnames=1)
+
+例如[速平江卫](https://ekko82.github.io/aztec-immortal-map/?v=1.11.0#figure=term-54c157bba4)与[毛怜卫](https://ekko82.github.io/aztec-immortal-map/?v=1.11.0#figure=term-10b96257f5)，第 1433 章在宁波回顾进贡名册。地图用虚线圈示意一种地望考订，点“查设卫年代与地望”可对照文献。宁波是谈话地点，卫址仍待考。[忽兰山卫](https://ekko82.github.io/aztec-immortal-map/?v=1.11.0#figure=term-355f894c3d)只列文字，保留原视野。
 
 在图层里打开“明代府州与卫所地望”。这里以弘治六年（1493）为时间参照，择录 **160** 处可作当时地名的参照点。画面会根据比例尺和标注是否相撞筛选。黄淮河道另有年份开关，切换河道不会改动府州的参照年份。
 

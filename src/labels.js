@@ -126,9 +126,12 @@ function layoutLabels(c,v){
   if(!inView(v,x,y,6))continue;
   const city=k==='k',sea=k==='e'||k==='w',major=city||k==='d'||k==='p';
   const priority=chosen?-30+figure.points.indexOf(i)*.05:city?-16+z*.1:p.summit?z-1.28:([61,62,163,164,171].includes(i)?1.7:z)+(k==='f'?.25:k==='w'?-.26:k==='p'?-.19:0);
-  ranked.push({p,i,k,x,y,major,city,sea,priority});
+  // At equal priority fit a double name first. A shorter neighbour
+  // can usually move to the other side of its pin near a screen edge.
+  const dual=p.storySpelling&&p.periodLabel&&!modern()?1:0;
+  ranked.push({p,i,k,x,y,major,city,sea,priority,dual});
  }
- ranked.sort((a,b)=>a.priority-b.priority||a.i-b.i);
+ ranked.sort((a,b)=>a.priority-b.priority||b.dual-a.dual||a.i-b.i);
  // Reserve the circles of *all* sites on this reading page before
  // placing its first name. Otherwise a long name can obscure a neighbour.
  if(featured)for(const {i,x,y,city} of ranked){
@@ -307,7 +310,7 @@ function layoutLabels(c,v){
    if(added){cities.add(str);if(grid.free(box(x,y,5,5)))points.push([x,y])}
   }
  }
- if(L.ming||mingActive)mingWords(v,grid,place,label,around,words);
+ if(L.ming||currentMing())mingWords(v,grid,place,label,around,words);
  districtWords(v,place,label);
  landmarkWords(v,place,label);
  for(const [x,y,m] of reliefMarks(v)){
@@ -734,7 +737,7 @@ function drawInk(c,v){
   if(t)highlightName(c,t.rect);
   else circ(c,x,y,5,'#1767be','white',2);
  }
- if(L.ming||mingActive)paintMing(c,v,layout.labels);
+ if(L.ming||currentMing())paintMing(c,v,layout.labels);
  drawMeasurePins(c,v);
  for(const t of layout.labels)lettering(c,t);
  return layout;

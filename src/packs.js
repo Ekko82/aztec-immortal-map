@@ -25,7 +25,7 @@ function cachedGroup(name){
 }
 // A slow but active transfer should reach its end. Restart the watchdog
 // on each chunk instead of cancelling a whole pack after a fixed duration.
-async function fetchGroup(name,attempt/*@site*/,windowBytes/*@end*/){
+async function fetchGroup(name,attempt/*@site*/,windowBytes,low=false/*@end*/){
  const ctrl=new AbortController();
  const span=!attempt&&windowBytes; // @site
  if(incoming.size)await new Promise(ok=>document.addEventListener('DOMContentLoaded',ok,{once:true})); // @site
@@ -38,6 +38,7 @@ async function fetchGroup(name,attempt/*@site*/,windowBytes/*@end*/){
   arm();
   const folder=name.startsWith('overlays/')?'data/':'data/packs/';
   const res=await fetch(folder+name+'.bin',{
+   priority:low?'low':'auto', // @site
    ...(span?{headers:{Range:'bytes='+span.start+'-'+(span.end-1)}}:{}), // @site
    credentials:'omit',referrerPolicy:'no-referrer',mode:'same-origin',
    cache:attempt?'reload':'force-cache',signal:ctrl.signal
@@ -66,9 +67,10 @@ async function fetchGroup(name,attempt/*@site*/,windowBytes/*@end*/){
   return b;
  }finally{clearTimeout(timer)}
 }
-async function getGroup(name/*@site*/,offset,length/*@end*/){
+async function getGroup(name/*@site*/,offset,length,low=false/*@end*/){
  if(!groupSizes.has(name))throw Error('Unknown map group');
  const found=cachedGroup(name)||pendingGroups.get(name);
+ if(found?.low&&!low)try{await found}catch{return getGroup(name,offset,length)} // @site
  if(found&&webEdition)return reuseGroup(name,found,offset,length); // @site
  if(found)return found;
  const wanted=viewWindow(name,offset,length); // @site
@@ -76,7 +78,7 @@ async function getGroup(name/*@site*/,offset,length/*@end*/){
   let problem;
   for(let attempt=0;attempt<2;attempt++){
    try{
-    const b=await fetchGroup(name,attempt||rejectedGroups.has(name)/*@site*/,wanted/*@end*/);
+    const b=await fetchGroup(name,attempt||rejectedGroups.has(name)/*@site*/,wanted,low/*@end*/);
     rejectedGroups.delete(name);
     groupCache.set(name,b);groupBytes+=b.byteLength;
     const max=(compact()?8:16)*1048576;
@@ -86,10 +88,12 @@ async function getGroup(name/*@site*/,offset,length/*@end*/){
     }
     return b;
    }catch(error){problem=error}
+   if(low)break; // @site
    if(!navigator.onLine)break;
   }
   throw problem;
  })();
+ if(low)request.low=true; // @site
  pendingGroups.set(name,request);
  try{return await request}finally{pendingGroups.delete(name)}
 }

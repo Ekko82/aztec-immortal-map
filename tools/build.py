@@ -1,7 +1,7 @@
 """Build the reader's browser map and the self-contained portable HTML.
 
 Requires only Python 3.10+ and the repository. The compressed layers are stored
-once, in small groups; the web app only reads groups visible in the viewport.
+once in small groups. Visible data loads first, then nearby zoom levels.
 Run --unpack-to work/tiles for editable layers. Use --pack-from work/tiles to
 apply changes. A layer regenerated under data/mobile/ takes precedence over a
 fallback input supplied to --pack-from. Metadata remains in data/mobile/.
@@ -598,6 +598,9 @@ def build():
         # Stream the first chapter cards before the much larger base map.
         # The portable HTML and its no-script file preview stay unchanged.
         sections=reader_sections(data)
+        # The main payload is read by parseBlock, just like embedded tiles.
+        # Keep the early lookup and chapter sections usable before that code arrives.
+        sections['data']=travel_block(b64decode(sections['data']))
         total=sum(map(len,sections.values()))+len(manifest)+sum(1+(5*len(blocks[k])+3)//4 for k in EMBED)
         pos,r=next((i,r) for i,r in enumerate(data['routes']) if r.get('series')=='黑狼东征玛雅')
         entry=(text(SRC/'entry.html').replace('// @chapter-number',chapter_number)
@@ -607,6 +610,9 @@ def build():
         # Start station search before downloading the name index and prose.
         entry=entry.replace('// @locations',text(SRC/'entry-places.js')).replace('// @name-keys',name_keys)
         entry=entry.replace('// @horse-scenes',horse_scenes)
+        before,code=entry.split('<script>',1)
+        code,after=code.split('</script>',1)
+        entry=before+'<script>'+compact_web(code)+'</script>'+after
         prefix=common.split('<script type="application/x-atlas-deflate" id="data">',1)[0]
         # Keep the hosted counter outside the saved map and its logic script.
         usage=text(SRC/'visits.js')

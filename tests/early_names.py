@@ -150,7 +150,8 @@ def previews(br,url,mobile):
         for value in ('牛满河土鲁亭山卫','恨古河朵儿必河卫','兩顆衛印','莲华王院本堂','抚夷堂','树蛇宫殿','玛雅之地','羽蛇群岛','云蛇神庙'):
             query.fill(value)
             assert root.locator('[data-record^="figure=term-"]').count()>=1,value
-        for value,expected in [('北湾部',['北湾部','北河湾部']),('工匠大营',['王都工匠大营','都城工匠大营','京师盔甲厂'])]:
+        for value,expected in [('医学所',['王国医学所','联盟医学所']),('天竺',['天竺','杭州天竺寺']),
+                               ('北湾部',['北湾部','北河湾部']),('工匠大营',['王都工匠大营','都城工匠大营','京师盔甲厂'])]:
             query.fill(value);query.press('Enter');check_link(link)
             results=root.locator('[data-record]')
             assert [results.nth(j).inner_text().splitlines()[0] for j in range(len(expected))]==expected

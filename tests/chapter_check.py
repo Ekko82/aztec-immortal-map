@@ -29,7 +29,7 @@ def check_chapters(p, web):
     # These anchor visits must survive additional places or clues in a chapter.
     for n, route, stops in [(835, 27, range(22,30)), (1439, 28, [1,9,10,11]),
                             (1132, 28, [0,1,3]), (1791, None, []), (1792, None, []), (1793, None, []), (1794, None, []), (1795, None, []), (1796, None, []),
-                            (1797, None, []), (1798, None, []), (1799, None, []), (1800, None, [])]:
+                            (1797, None, []), (1798, None, []), (1799, None, []), (1800, None, []), (1801, 3, [])]:
         chapter(p, n, web)
         found = p.locator('.chapterStops [data-visit]').evaluate_all('xs=>xs.map(x=>x.dataset.visit)')
         assert all(f'{route},{i}' in found for i in stops), (n, found)
@@ -54,6 +54,12 @@ def check_chapters(p, web):
         elif n == 1798:
             assert '铁岭' in p.locator('#drawer').inner_text()
             assert p.locator('#drawer [data-spot="260"]').count()
+        elif n == 1801:
+            assert '公开开篇' in p.locator('#drawer').inner_text()
+            # A single visit links directly to the route's starting stop.
+            assert p.locator(f'#drawer [data-route="{route}"][data-start="0"]').count()==1
+            for site in (261,262):
+                assert p.locator(f'#drawer [data-spot="{site}"]').count()
         if n == STORY['version']:
             assert p.locator('.chapterNav button').last.is_disabled()
     prev = int(p.locator('.chapterNav button').first.get_attribute('data-chapter'))

@@ -93,6 +93,7 @@ function locateFigure(instant=false){
  if(!f)return;
  if(f.term?.views)return fitLine(f.points.map(i=>P[i].co),instant,compact()?38:63,false,15.2);
  if(f.term?.site!=null)return focus(f.term.site,instant);
+ if(f.mingArea)return showMingLocation(f.mingArea,instant);
  if(f.term?.canal){
   const ids=f.compare==='base'?[550,768,...f.term.legs.flatMap(t=>t.points)]:f.points;
   return fitLine(ids.map(i=>P[i].co),instant,compact()?24:47);

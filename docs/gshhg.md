@@ -16,7 +16,7 @@
 
 本次仍使用上述 GSHHG 2.3.6 和相同许可。沿好望角等远洋航线，从全分辨率一级陆地环找回相邻已知点之间的弯曲岸线。改动 126 个近景分块，保留 5° 分块的边线和已用 ESA WorldCover 校正的局部岸线。马六甲等校正区不从另一来源重复添加同一岛屿。详见[海岸处理](../tools/far_shores.py)、[校验](../tools/check_far_shores.py)和[局部窗口](../tools/coast_windows.py)。
 
-概览图从详细岸线取段、简化后接回原有岸线，共用 [43 个接合记录](../data/overview-ties.json)，含洛佩斯角与里窝那。另按近景轮廓[补齐崇明岛](../tools/chongming.py)剩余岛岸，给[南北两支水面](waterways.md)留出通道。可用 `python tools/check_chongming.py` 从已打包资料检查。原始 GSHHG 与新增的现代测绘海岸只作方位参照。
+概览图从详细岸线取段、简化后接回原有岸线，共用 [47 个接合记录](../data/overview-ties.json)，含洛佩斯角、里窝那与旅顺口。旅顺口关沿用详图的陆上参照点，放远时也能辨出小海湾，关址仍待考。另按近景轮廓[补齐崇明岛](../tools/chongming.py)剩余岛岸，给[南北两支水面](waterways.md)留出通道。可用 `python tools/check_chongming.py` 从已打包资料检查。原始 GSHHG 与新增的现代测绘海岸只作方位参照。
 
 按上述版本重建远洋岸段时，需要在已做[概览拼接](../tools/overview_coasts.py)、尚未应用本次远洋改绘的工作副本上运行。以下两步使用原始数据包，需 NumPy、SciPy 和 Shapely 2.1 或更高版本。日常构建可直接用仓库内的分块。
 

@@ -101,7 +101,8 @@ function routeRow(id){
 }
 const areaRow=k=>row('data-area="'+k+'"',k==='earth'?'globe':'map',areas[k][0],areas[k][4],'teal');
 const rowGroup=(text,body)=>body?'<div class="group">'+esc(text)+'</div><div class="list">'+body+'</div>':'';
-let family=-1, searchLimit=40;
+const cluePage=10;
+let family=-1, searchLimit=40, clueLimit=cluePage;
 function clueBox(q,chosen){
  const [a,b,title,info,ids,basis,guide,terms=[]]=q;
  const map=guide&&figures.get(guide[0]);
@@ -235,7 +236,7 @@ function results(){
    k==='detroit'?' Detroit River Lake St Clair 圣克莱尔湖 底特律水道':
    k==='lawrence'?' St Lawrence River Saint Laurent 圣劳伦斯水道':
    k==='mississippi'?' Mississippi 密西西比河口 密西比河 密西西比河三角洲 新奥尔良':'')).includes(q));
-  cs=D.clues.filter((c,i)=>clueWords[i].includes(q)).reverse().slice(0,5);
+  cs=D.clues.filter((c,i)=>clueWords[i].includes(q)).reverse();
  }
  let terms=nameHits(q,n);
  const horse=n<0&&horseQuery.has(q);
@@ -360,7 +361,10 @@ function results(){
  if(basin&&basinBelow)out+=basin;
  if(!fieldsFirst)out+=fieldResults;
  if(!exact)out+=refs;
- if(n<0)out+=(guideFirst?'':maps)+cs.map(c=>clueBox(c)).join('');
+ if(n<0){
+  out+=(guideFirst?'':maps)+cs.slice(0,clueLimit).map(c=>clueBox(c)).join('');
+  if(cs.length>clueLimit)out+='<div class="inside">'+action('moreClues','chevron','显示更多线索 · 还有 '+(cs.length-clueLimit)+' 条','soft wide')+'</div>';
+ }
  return out;
 }
 function menuHTML(){
@@ -579,7 +583,7 @@ function dismissPanel(){
  panel(pane==='share'?(mingActive?'ming':figure?'figure':inspected?'district':landmark?'landmark':''):'');
 }
 function search(str){
- input.value=str;$('erase').hidden=!str;searchLimit=40;
+ input.value=str;$('erase').hidden=!str;searchLimit=40;clueLimit=cluePage;
  panel('search');
 }
 

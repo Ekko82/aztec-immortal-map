@@ -110,18 +110,21 @@ function inspectMing(key,keep=false,instant=false){
  if(pane==='search')mingFrom={query:input.value,top:drawer.scrollTop,limit:searchLimit};
  else if(pane!=='ming')mingFrom=null;
  pause();finishMeasure(false);clearSearch();
- const loc=mingLocator(key);
  mingActive=key;
  selected=-1;placeOnly=false;
  panel('ming');
- if(loc&&!keep){
+ if(!keep)showMingLocation(key,instant);
+ invalidate(2);
+}
+function showMingLocation(key,instant){
+ const loc=mingLocator(key);
+ if(loc){
   // A paired reference can be just a few km from a higher-priority label.
   // Use its comparison view, keeping the dashed ring for an indirect match.
   const pair=loc.near&&typeof ming.anchor[key]==='number'&&P[loc.p].counterpart!=null;
   const z=pair?(P[loc.p].target||8.6):loc.near?7.45:key[0]==='n'?8.25:8.6;
   fly(aimed(loc.co[0],merc(loc.co[1]),z-(compact()?.28:0)),instant);
  }
- invalidate(2);
 }
 function mingBack(){
  if(!mingFrom){mingOpenSearch();return}
@@ -171,8 +174,9 @@ function mingArticle(){
 }
 // L.ming is opt-in. A selected record can have a focus ring without
 // turning on unrelated regional labels or changing the story trip.
+const currentMing=()=>mingActive||figure?.mingArea;
 function mingWords(v,grid,place,label,around,words){
- const focus=mingActive&&mingLocator(mingActive);
+ const focusKey=currentMing(),focus=focusKey&&mingLocator(focusKey);
  function write(k,co,title,picked){
   const [x,y]=xy(v,co);
   if(!inView(v,x,y,4))return;
@@ -180,13 +184,14 @@ function mingWords(v,grid,place,label,around,words){
   if(!picked&&!grid.free(mark))return;
   if(words.some(t=>t.str===title&&Math.hypot(t.a-x,t.b-y)<95))return;
   const tag=label(title,v.w<760?12:13,'650',picked?'#804109':'#76502a',{ming:k,mingAt:[x,y]});
-  const placed=place(tag,around(x,y,picked?14:7,'efnsabcd'),9,5);
+  const placed=place(tag,around(x,y,picked?(focus.near?27:14):7,'efnsabcd'),9,5);
   if(placed)grid.add(mark);
  }
- if(focus&&!focus.near)write(mingActive,focus.co,ming.lines[mingActive][0],true);
+ if(focus&&(!focus.near||ming.pins[focusKey]))
+  write(focusKey,focus.co,ming.lines[focusKey][0]+(focus.near?'（参照）':''),true);
  if(!L.ming||v.z<4.1)return;
  for(const k in ming.pins){
-  if(k===mingActive)continue;
+  if(k===focusKey)continue;
   const [co,early,late]=ming.pins[k];
   if(late||early==='尚未复置')continue;
   const name=early||ming.lines[k][0];
@@ -195,8 +200,8 @@ function mingWords(v,grid,place,label,around,words){
  }
 }
 function paintMing(c,v,words){
- for(const t of words)if(t.ming&&t.ming!==mingActive)circ(c,...t.mingAt,3.4,'#a26a29','#fff',1.55);
- const focus=mingActive&&mingLocator(mingActive);
+ for(const t of words)if(t.ming&&t.ming!==currentMing())circ(c,...t.mingAt,3.4,'#a26a29','#fff',1.55);
+ const focusKey=currentMing(),focus=focusKey&&mingLocator(focusKey);
  if(!focus)return;
  const [x,y]=xy(v,focus.co);
  c.save();

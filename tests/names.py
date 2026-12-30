@@ -23,12 +23,17 @@ def numbers(text):
         yield from range(int(a),int(b or a)+1)
 
 def verify():
+    entries=read('ming')['entries']
     assert len(lex)==len(terms)==len(by_name)
     names=Counter([p['t'] for p in P]+list(by_name))
     assert all(n==1 for n in names.values()),[k for k,n in names.items() if n>1]
     for t in terms:
         assert re.fullmatch(r'term-[0-9a-f]{10}',t['id']) and 'co' not in t
-        assert bool(t['anchors']) != bool(t.get('unlocated')),t['name']
+        assert sum(map(bool,(t['anchors'],t.get('unlocated'),t.get('mingArea'))))==1,t['name']
+        if 'mingArea' in t:
+            ref=entries[t['mingArea']]
+            assert ref['term']==t['id'] and ref['name']==t['name'] and ref['co']
+            assert '虚线' in t['basisNote']
         if t.get('unlocated'):
             assert '地望待考' in t['type'] and not t.get('labels')
         assert all(isinstance(i,int) and 0<=i<len(P) for i in t['anchors'])

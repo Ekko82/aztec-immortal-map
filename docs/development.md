@@ -27,7 +27,7 @@ python -m http.server 8000 --bind 127.0.0.1
 
 ## 修改数据
 
-- `src/` 保存界面、绘制、按需加载、交互与导出逻辑。网页和独立文件共用同一套代码。网页只加载当前地区需要的包，下载带进度的 HTML 时会取回整套资源。
+- `src/` 保存界面、绘制、按需加载、交互与导出逻辑。网页和独立文件共用同一套代码。网页优先加载当前区域，停下后在流量与内存预算内准备相邻层级。下载带进度的 HTML 时会取回整套资源。
 - [`data/ming.json`](../data/ming.json) 保存按卷校订的[明代索引](ming.md)。在 `entries` 下用稳定键区分同名异地与不同时期。用 `p`、`term` 关联已有资料，`parent` 仅供参照。没有独立定位证据时不填 `co`。每条 `events` 按年号、公元年、纪事、出处键排列，出处也列入 `refs`。地点史料和明史索引各有独立的数据包。
 - `data/story.json` 保存地点、章号和站序。地点及路线数组下标也用于旧版本的阅读进度，请保留已有下标，在末尾添加新记录。
 - `data/gazetteer.json` 记录方位词条，`anchors` 引用小说地点。保留词条的稳定 ID。地点证据不足时，写清楚可确定的附近参照。不要给它复用参照点的坐标。按章提及、重号篇与选景由 `data/mentions.json`、`data/reading.json` 和 `data/chronology.json` 提供。若有自己的 EPUB，可以先[在本地检查篇序](book-audit.md)。
@@ -41,7 +41,7 @@ python -m http.server 8000 --bind 127.0.0.1
   - `retraces` 只处理同一条航线上两次方向相反的重合段。下标从零起，`first` 和 `back` 是两段路径，`turn` 指从哪一站起使用后一次的箭头。`points` 限定上一段末尾与下一段开头共有多少个点，省略表示整段重走。保存和缩放仍使用完整行程。
   - `tools/paths.py` 的常规检查不重绘这些海段，也不逐点判定水陆。修改后应放大看进出港弯道、往返共用站和接岸线。
 - `data/mobile/` 是图层索引，`data/pack-index.json` 记录资源名和长度，`data/packs/` 存放压缩图层。每包的文件名带内容摘要，便于浏览器复用未变动部分。用 `python tools/build.py --unpack-to work/tiles` 可取出独立分块。湖岸和海岸的编辑方法见 [GSHHG 说明](gshhg.md)。
-- 同一版本的 `python tools/build.py` 会生成网站需要的四个附加包，供现代水面、东半球水面、现代城市和剧情路段按需加载。网站更新时同时部署新版入口与这些包。离线构建已经内嵌它们。
+- 同一版本的 `python tools/build.py` 会生成网站需要的八个附加包，分别包含三组水面、现代城市、剧情路段、史料、明代地名和支流。网站更新时同时部署新版入口与这些包。离线构建已经内嵌它们。
 - 地形、海深和湖盆已经过制图处理。发行库提供三角网、解码器、渲染器和图层打包器。常规构建无需下载全球 DEM。完整的上游栅格档案及最初制备它们的环境未随仓库分发。
 - `data/author-views.json` 和 `src/author.js` 定义 17 幅导览。公开网址可以用 `#figure=landfall`、`#figure=clans&compare=clans`。四段规划县道在 `data/county-roads.json` 中独立维护，`#figure=roads&road=4` 聚焦南线。族群对读页中的 `affiliations` 按地点下标索引，三列按 `compareViews` 顺序对应。
 - `data/huanghuai.json` 保存弘治时期的节点和方向。构建时由 `tools/huanghuai.py` 按两端的源坐标识别两级黄河下游和四条淮河水段。更新河网时，需要复查这些接点。历史层保留原河网中可复用的上游段。用 `#area=huanghuai&era=1492`、`#area=huanghuai&era=1495` 与 `#area=huanghuai&era=modern` 对照。
@@ -149,6 +149,21 @@ python tools/shelves.py work/ne_10m_antarctic_ice_shelves_polys.zip work/tiles/i
 两份输出依次为 181 个陆岸环和 205 个冰架环（含 59 个内环）。原先按 80 平方公里门槛省略的 60 个小岛保留源图轮廓，避免冰架内露出错误水面。输入若有变化，按输出文件字节数和顶点数更新 `data/mobile/ice/index.json` 后再打包。修改完成后运行 `python tools/build.py --pack-from work/tiles`，核对新增及退役的文件，再运行 `python tests/terrain.py` 与 `python tests/guides.py`。重打包可以改变同一区域的分组和文件名。
 
 新增长江流域、沿海与远洋中景的工具 [world_relief.py](../tools/world_relief.py) 也读取上述 60 角秒网格，分别用普通选项和 `--rivers` 将两批结果写入工作目录。脚本保留当时选取的区域。不要用地点处当前的最密间距倒推选区。
+
+### 复建 1.11.0 的美洲补图
+
+这批美洲参照地的近景共 71 块。按第一条命令列出的文件名放置公开的 Copernicus DEM 源文件和西北象限 GLCNMO 地表分类。北纬 48° 以北的分块另取地类，南半球保留原有中性底色。重制概览时，把 v1.10.3 的 `data/mobile/mesh/index.json` 保存到 `work/mesh1103.json`。下面两组概览互不重叠，美国东南部的 2.5° 层沿用相邻北美大陆图块的滤波和高程间隔。
+
+```sh
+python tools/america_relief.py --references --list-inputs
+python tools/america_relief.py --references --dem work/dem --west work/landcover.tif --compact --output work/near
+python tools/reference_overviews.py --previous work/mesh1103.json --etopo work/etopo60.tif --west work/landcover.tif --east work/landcover-east.tif --first 878 --stop 881 --continental --output work/north
+python tools/reference_overviews.py --previous work/mesh1103.json --etopo work/etopo60.tif --west work/landcover.tif --east work/landcover-east.tif --first 884 --stop 889 --extra -73.991 5.021 --output work/south
+python tools/merge_reference_overviews.py work/north
+python tools/merge_reference_overviews.py work/south
+```
+
+第二条命令产生的原始图块按西南角与跨度命名，和解包后的 `mesh/` 目录对应。末两条命令只比较内容，发布包已包含这些地形。共增加 136 个区域概览块。重建位置以零起始的地点编号限定，额外坐标对应穆伊斯卡制盐区。
 
 ## 重制五大湖水深
 
@@ -298,6 +313,7 @@ python tests/entry.py
 python tests/early_names.py
 python tests/range_web.py
 python tests/slow_web.py
+python tests/zoom_cache.py
 python tests/routes.py
 python tests/places.py
 python tests/interaction.py
@@ -344,6 +360,26 @@ python tests/seasonal.py
 ```
 
 更改默认视野、缩放分级或地图画幅后，运行 `python tests/startup.py` 可统计 13 种手机竖屏尺寸首屏需要的图块。核对输出后，将 `qa/initial-keys.json` 复制到 `data/initial-keys.json`，按上文先解包、再用 `--pack-from` 重新分组，最后运行 `python tests/web.py`。
+
+### v1.11.0 往返缩放与地名核对
+
+- 静止 650 毫秒后，默认地形在空闲时依次准备视野中心放大约 1.2 级及缩小 1 级所需的地形，并准备近景河网。首次进入新区域立即放大时，可以在动画中提前启动一次。连续缩放时尽量复用画面，停下按设备像素比绘制，导出另按所选尺寸绘制。
+- 以 `surfaceRows` 算出每个陆地地形块的行数，计入四周各一像素的边。若将全部层级同时展开为每像素 4 字节的图像，轻量版 4,428 块约 292 MB，完整版 10,020 块约 1.92 GB。这是用图块尺寸估算的假设情形，实际按需解码。
+- 优先保留刚查看的相邻视野。手机和桌面的地形图像缓存分别以 720 万、1,400 万像素为目标。按每像素 4 字节约为 27.5 和 53.4 MiB。当前画面必需的图块优先，这个预算只计算解码后的图块，画布、矢量、压缩包、临时分配等还有额外开销。
+- 在线空闲预读一次只取一包，手机和桌面每次停留按预计请求量分别预留 3.1、3.8 MB。服务器忽略分段请求时，实际传输量可能更高。浏览器报告省流量或 2G、3G 时，空闲预读只用已有字节。离线文件直接读内嵌数据。
+- 用 [往返缩放测试](../tests/zoom_cache.py) 的滚轮动作，对照 v1.10.3 和本版。按正反两种版本顺序各测一遍。网页请求由本地文件应答，先等 4.6 秒，每次连续 10 个滚轮事件放大约 1.39 级，再原样缩回，做三轮。表内为第二、三轮每次最后一个滚轮事件处理完到地图就绪的中位数，含动画，四舍五入到毫秒。手机为 WebKit 390 × 844、像素比 2 的模拟窗口，桌面为 Edge 1440 × 890、像素比 1。不能据此推断实体手机或公网首次打开的速度。
+
+| 视野 | 手机模拟，旧版 → 新版 | 桌面，旧版 → 新版 |
+| --- | ---: | ---: |
+| 墨西哥中部首页 | 543 → 143 ms | 237 → 123 ms |
+| 玛雅（西经 89.65°，北纬 17.44°，8.5 级） | 521 → 144 ms | 230 → 122 ms |
+| 吉林（东经 126.565°，北纬 43.84°，9.61 级） | 170 → 141 ms | 121 → 121 ms |
+
+这三处的新版测例中，第二、三轮没有重新生成地形或发起图包请求，回到原位时底图像素与可见地名都一致。另做了一轮首屏就绪后立即放大的试验，首页手机模拟用了 538 毫秒，桌面用了 241 毫秒。首次放大、跳到远处、快速跨越多级、打开等高线等情况仍有计算与传输开销。
+
+- 同一优先级的地名先给史名、书名并列的长标签留位，再给短名挑方向。用 [小屏卫所检查](../tests/garrisons.py) 在 320 像素宽的左上角分别点开满径卫（满泾卫）、奴儿干都司、哈儿蛮卫。
+- 补入 15 个地图标记、52 个方位词条和 45 张历史卡，原有标记的坐标和顺序保留。搜索 `医学所` 可选王国或联盟，搜索 `朝贡归途` 可继续展开章节。第 1433 章的速平江卫和毛怜卫另有史料对照，确切卫址不详。用 [地名检查](../tests/names.py)、[章节核对](../tests/chapter_check.py) 和 [地图加载时的检索测试](../tests/early_names.py) 分别复查。
+- 29 条路线与 306 个站次保持原顺序，归途只把公开开篇可证的部分计入到达。核过 889 个标记的水陆分类和详图 5,880 条共边。详见[精度与局限](accuracy.md)和[读章说明](chapters.md)。
 
 ### v1.10.3 从海西乌拉部找到吉林造船厂
 

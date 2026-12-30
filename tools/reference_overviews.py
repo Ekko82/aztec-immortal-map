@@ -86,7 +86,7 @@ def rim_key(x, y, s, j, i):
     return (s, (x+s*i/N+180) % 360-180, y+s*(N-j)/N)
 
 
-def prior_edges(root, cells, data, loc):
+def prior_edges(root, cells, data, loc, layers=LAYERS):
     from terrain_transition import tilekey
     from world_relief import read_cover
     edges = {}
@@ -96,7 +96,7 @@ def prior_edges(root, cells, data, loc):
         key = tilekey(x, y, s)
         if key not in data:
             continue
-        if data[key][3] != N or data[key][4] != LAYERS[s][0]:
+        if data[key][3] != N or data[key][4] != layers[s][0]:
             raise ValueError(f'Different legacy grid at {key}')
         name, offset, size = loc[key]
         with (root/'data/packs'/(name+'.bin')).open('rb') as f:
@@ -124,20 +124,30 @@ def blocks(args):
     points = [p['co'] for p in story['P'][args.first:args.stop]] + args.extra
     cells = footprint(points) - {tuple(row[:3]) for row in baseline}
     print(f'{len(points)} references, {len(cells)} new tiles', flush=True)
-    edges = prior_edges(args.root, cells, data, loc)
+    # The contiguous US sheets use a different low-pass filter and height
+    # step from the polar and world overview. Match both at the extension.
+    layers = LAYERS | {2.5: (10, 26)} if args.continental else LAYERS
+    edges = prior_edges(args.root, cells, data, loc, layers)
     with rasterio.open(args.etopo) as dem, rasterio.open(args.west) as w, rasterio.open(args.east) as e:
         if (dem.shape != (10800, 21600) or tuple(dem.bounds) != (-180, -90, 180, 90)
                 or dem.transform.a <= 0 or dem.transform.e >= 0):
             raise ValueError('Expected global ETOPO 2022 60 arc-second elevation')
         cover = NorthernCover(w, e)
         for x, y, s in sorted(cells, key=lambda cell: (cell[2], cell[1], cell[0])):
-            unit, tolerance = LAYERS[s]
-            z = elevation(dem, x, y) if s == 1.25 else overview(dem, x, y)
+            unit, tolerance = layers[s]
+            continental = args.continental and s == 2.5
+            if continental:
+                from continental_relief import read_grid
+                z = read_grid(dem, x, y, 60)
+                forest = read_grid(w, x, y, 240, True)
+                land = np.zeros_like(z, dtype='u1')
+            else:
+                z = elevation(dem, x, y) if s == 1.25 else overview(dem, x, y)
             if y < 0:
                 # The local GLCNMO sources end at the equator. Keep the
                 # existing southern overview's untinted land surface.
                 forest, land = np.zeros_like(z), np.zeros_like(z, dtype='u1')
-            else:
+            elif not continental:
                 forest, land = vegetation(cover, x, y, s, N)
                 # The reader gives ground colour zero weight at and below
                 # 42° N, except for ice. Retain canopy at all latitudes.
@@ -184,6 +194,8 @@ def main():
     ap = ArgumentParser(description=__doc__)
     ap.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
     ap.add_argument('--previous', type=Path, help='pre-update mesh/index.json for a rebuild')
+    ap.add_argument('--continental', action='store_true',
+                    help='Use the existing continental USA recipe for 2.5 degree tiles')
     ap.add_argument('--first', type=int, default=680)
     ap.add_argument('--stop', type=int, help='exclusive story.P index')
     ap.add_argument('--extra', nargs=2, action='append', type=float, default=[], metavar=('LON','LAT'))

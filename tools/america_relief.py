@@ -42,6 +42,14 @@ ROUTE_AREAS = {
 }
 
 
+REFERENCE_AREAS = {
+    '基里瓜遗址一带', '托尼那遗址一带', '兰比蒂耶科遗址一带', '穆伊斯卡制盐区一带',
+    '佛罗里达南部湿地一带', '格兰德河新墨西哥段一带', '南部高平原一带', '哥伦比亚湖一带',
+    '莫罗湾泻湖一带', '切纳河一带', '巴拿马地峡中段一带', '奇穆王都昌昌一带',
+    '巴拉那河中游一带', '潘帕斯低地草原一带', '智利北部梅希约内斯海岸一带',
+}
+
+
 def read(path):
     return json.loads(path.read_bytes())
 
@@ -51,10 +59,10 @@ def write(path, obj):
 
 
 def sheet(x, y):
-    return f'N{y:02d}W{-x:03d}'
+    return f'{"S" if y<0 else "N"}{abs(y):02d}W{-x:03d}'
 
 
-def select(spec, labels, selection=None, routes=False):
+def select(spec, labels, selection=None, routes=False, references=False):
     entries = {tuple(p[:3]): p for p in spec['patches']}
     if selection:
         # Optional registration delta for pre-upgrade checkouts.
@@ -66,7 +74,7 @@ def select(spec, labels, selection=None, routes=False):
         for p in more['patches']:
             if entries.setdefault(tuple(p[:3]), p) != p:
                 raise ValueError(f'Conflicting surface for {p[:3]}')
-    regions = ROUTE_AREAS if routes else {AREAS[k] for k in labels}
+    regions = REFERENCE_AREAS if references else ROUTE_AREAS if routes else {AREAS[k] for k in labels}
     result = [p for p in entries.values() if p[4] in regions]
     missing = regions.difference(p[4] for p in result)
     if missing:
@@ -134,6 +142,7 @@ def main():
     subset = parser.add_mutually_exclusive_group()
     subset.add_argument('--areas', choices=AREAS, nargs='+', default=list(AREAS))
     subset.add_argument('--routes', action='store_true', help='Rebuild the Mexican route additions')
+    subset.add_argument('--references', action='store_true', help='Rebuild the 15 American reference insets')
     parser.add_argument('--selection', type=Path, help='Optional pre-upgrade registration delta')
     parser.add_argument('--list-inputs', action='store_true', help='List source filenames and exit')
     parser.add_argument('--compact', action='store_true', help='Use tools/repack_surfaces.py on each tile')
@@ -141,7 +150,7 @@ def main():
         parser.add_argument('--'+arg, type=Path)
     args = parser.parse_args()
     spec = read(args.root/'data/terrain-detail.json')
-    entries = select(spec, args.areas, args.selection, args.routes)
+    entries = select(spec, args.areas, args.selection, args.routes, args.references)
     required = inputs(spec, entries)
     if args.list_inputs:
         print(json.dumps(required, ensure_ascii=False, indent=2))

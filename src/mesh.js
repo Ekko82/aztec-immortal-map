@@ -292,10 +292,13 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
   if(b.asset)return {img:waterTexture(b,n,height),vertices:verts,faces};
   return {img:lightMesh(b,n,dz,height,forest,ground),vertices:verts,faces};
  }
+ function surfaceRows(b,n){
+  return Math.min(n*3,Math.max(n,Math.round((b.n-b.s)/b.size*n)));
+ }
  function lightMesh(b,n,dz,height,forest,ground) {
   const stride=n+1;
   const img={};
-  const rows=Math.min(n*3,Math.max(n,Math.round((b.n-b.s)/b.size*n)));
+  const rows=surfaceRows(b,n);
   img.width=n+2;img.height=rows+2;
   const rgba=img.rgba=new Uint8ClampedArray(img.width*img.height*4);
   const projected=rows===n?rgba:new Uint8ClampedArray((n+2)*(n+2)*4);
@@ -467,9 +470,9 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
   const item=meshFaces(b,packed?expandSurface(bytes):bytes);
   postMessage(item,[item.img.rgba.buffer]);
  }
- return {meshFaces,expandSurface,featherWidth,surfaceJob};
+ return {meshFaces,expandSurface,featherWidth,surfaceJob,surfaceRows};
 }
-const {meshFaces,expandSurface,featherWidth}=terrainKernel(projectionMath());
+const {meshFaces,expandSurface,featherWidth,surfaceRows}=terrainKernel(projectionMath());
 // Derive the eight neighbours once, without cloning the global block table.
 function surfaceRim(b){
  if(b.rim!=null)return;
@@ -533,11 +536,11 @@ function surfaceWorker(){
  };
  return slot;
 }
-async function makeSurface(b,block){
+async function makeSurface(b,block,ahead=false){
  if(!workersOK||b.div<128)return unpackMesh(b,0,false,block);
  const data=block||bytes('mesh_'+b.key),packed=data[3]===128||data[3]===129;
  // On small displays the preloaded overview is faster without worker startup.
- if(!packed&&compact())return unpackMesh(b,0,false,data);
+ if(!ahead&&!packed&&compact())return unpackMesh(b,0,false,data);
  surfaceRim(b);
  // Never transfer a subarray of a shared pack. Keep it for later contours.
  const raw=packed?data.slice():expand('mesh_'+b.key,data);
@@ -650,7 +653,7 @@ function hasDetail(v,b,w,full){
  }
  return false;
 }
-function meshList(v,lines){
+function meshList(v,lines,forecast){
  const result=[],z=v.z;
  const passes=levels.map(s=>[s,meshOpacity(s,z,Math.max(0,Math.log2(v.r)))]).filter(([,a])=>a>0);
  const full=failures.size||L.contours||L.base==='plain'?[]:
@@ -663,6 +666,7 @@ function meshList(v,lines){
     if(s!==10&&full.length&&!cache.has('mesh_'+b.key)&&hasDetail(v,b,w,full))continue;
     const dx=(w+s*.5-v.x)*v.k/v.w,dy=((b.s+b.n)*.5-v.y)*v.k/v.h;
     const weight=-s*1.5+Math.hypot(dx,dy)*9,offset=w-b.w;
+    if(forecast){forecast(b,weight);continue}
     const tile=asset('mesh_'+b.key,weight);
     if(tile){
      if(v.k*v.r>b.d||tile.img.cols)linkEdges(b,tile);

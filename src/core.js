@@ -254,9 +254,9 @@ function zoomTo(delta,x=W/2,y=H/2){
  if(reduce.matches){
   // Update the camera instantly but batch the final full-resolution paint
   // of a wheel burst. stopMotion cancels the same timer as for a flight.
-  cam=at(goal);quick=true;invalidate();
+  cam=at(goal);zoomGoal=goal;quick=true;invalidate();
   // Start counting after the first padded frame, even on a slow GPU.
-  anim=nextPaint(()=>{anim=-setTimeout(()=>{quick=false;anim=0;invalidate()},105)});
+  anim=nextPaint(()=>{anim=-setTimeout(()=>{quick=false;zoomGoal=null;anim=0;invalidate()},105)});
   return;
  }
  zoomGoal=goal;quick=true;
@@ -266,6 +266,13 @@ function zoomTo(delta,x=W/2,y=H/2){
  function step(t){
   const u=clamp((t-start)/duration,0,1);
   cam=at(lerp(old.z,goal,1-(1-u)**3));
+  // Before the first idle pass in a new region, start the next
+  // level during the animation. Don't chase intermediate wheel steps.
+  if(u<1&&resting?.fresh&&goal>old.z&&goal-resting.z>.4&&!earth&&regularRelief()){
+   resting.fresh=false;
+   const end=at(Math.max(goal,resting.z+1.2));
+   wantMap(screenCamera(end,W+24,H+24),false,screenCamera(end));
+  }
   if(u===1){anim=0;zoomGoal=null;quick=false}
   else anim=nextPaint(step);
   // We are already in an animation frame. Keep any other queued work,

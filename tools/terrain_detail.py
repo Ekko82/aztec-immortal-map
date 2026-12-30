@@ -302,7 +302,10 @@ def surface(alt,forest,classes,x,y,span):
                     or 108<=x<119 and 39<=y<42):
         unit=3
     if span==.5 and 117<=x<118 and y==39:unit=2
-    if span<.5 and (-92<=x<-86 and y>=16 or -83.5<=x<-82.5 and 21.25<=y<22):
+    # Toniná straddles the old western edge of the Maya close-up. Both
+    # quarter-degree sheets must round their common samples the same way.
+    tonina = span == .25 and x == -92.25 and y in (16.75, 17)
+    if tonina or span<.5 and (-92<=x<-86 and y>=16 or -83.5<=x<-82.5 and 21.25<=y<22):
         unit,tolerance = 2,3
     # Transition sheets may keep every second measured knot. Both sides
     # still sample a shared DEM and halo, including the coarser corners.

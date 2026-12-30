@@ -37,3 +37,36 @@ function sliceBlock(b,off,n){
  const pos=off-(b.span?.start||0);
  return b.subarray(pos,pos+n);
 }
+function prefetchAllowed(){
+ const link=navigator.connection;
+ return navigator.onLine&&!link?.saveData&&!/2g|3g/.test(link?.effectiveType);
+}
+// Only warm same-origin relief packets. A foreground read may share a
+// request; crossing an already-loaded slice must not pull the whole pack
+// just in case. Metered or slow connections reuse existing bytes only.
+function idlePacks(goals){
+ let budget=compact()?3100000:3800000;
+ const spans=new Map();
+ if(prefetchAllowed()){
+  for(const key of goals.keys()){
+   const [name,off,n]=locations.get(key);
+   const span=spans.get(name);
+   if(span){span.start=Math.min(span.start,off);span.end=Math.max(span.end,off+n)}
+   else spans.set(name,{start:off,end:off+n});
+  }
+ }
+ return async key=>{
+  const found=groupBlock(key);
+  if(found)return found;
+  const [name]=locations.get(key),span=spans.get(name);
+  if(!span||groupCache.has(name)||pendingGroups.has(name))return;
+  spans.delete(name);
+  const {start,end}=span,wanted=viewWindow(name,start,end-start);
+  if((wanted?wanted.end-wanted.start:groupSizes.get(name))>budget)return;
+  try{
+   const bytes=await getGroup(name,start,end-start,true);
+   budget-=bytes.byteLength;
+   return groupBlock(key);
+  }catch{} // Normal visible loads still get their retry and error paths.
+ };
+}

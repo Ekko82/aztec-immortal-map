@@ -35,9 +35,16 @@ def check(ctx, mobile, width, height):
         assert s['states']['selected'] == -1
         names(p, s, MAN, NUR)
     if width == 320:
-        # Near the upper left the short name only fits beside the shared square.
-        for fragment in ('#view=143.027128,49.737649,5.4', '#view=139.848356,52.94,10.2'):
-            names(p, jump(p, fragment), MAN, NUR)
+        # Keep both spellings, even between the top toolbar and the next garrison.
+        edge='#view=143.027128,49.737649,5.4'
+        for i in (MAN, NUR, HAM):
+            s=jump(p,edge)
+            xy=names(p,s,MAN,NUR,HAM)
+            assert dict(t[:2] for t in s['labels'])[MAN]=='满径卫（满泾卫）'
+            pick(i,xy[i])
+            # A tap changes the camera but can leave the original hash intact.
+            jump(p, BASIN)
+        names(p, jump(p, '#view=139.848356,52.94,10.2'), MAN, NUR)
     for fragment, ids in [('#view=136.79,49.82,6.45', (240, 241, 242)),
                           ('#view=124.06,42.55,5.4', (260, 261, 262))]:
         names(p, jump(p, fragment), *ids)
