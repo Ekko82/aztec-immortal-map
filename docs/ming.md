@@ -27,6 +27,8 @@
 
 **地点还要靠题刻和地方资料来找。** [阿什哈达摩崖录文](https://www.jlcity.gov.cn/sq/jlgs/lssj/201706/t20170621_193572.html?version=slh)留下刘清的职衔和领军到来的年份。[吉林省地方志资料](https://dfz.jl.gov.cn/zsjl/201904/t20190412_5787802.html)把造船活动与摩崖附近联系起来，[中国吉林网](https://news.cnjiwang.com/jlxwdt/sn/202507/3961726.html)另述从上游运木到温德河口造船。地图用[两个标记](https://ekko82.github.io/aztec-immortal-map/#figure=term-b8d4a09321)说明这段江岸。旧船坞的具体位置、数量和范围仍待考。
 
+**为什么标在温德河口？** [《辽东志》卷九“建州”条](https://ctext.org/wiki.pl?chapter=296468&if=en)在松花江沿岸提到一条叫“稳秃”的河，接着写到当地出产松木、造船前往奴儿干。[《辽东文献征略》卷七](https://www.shidianguji.com/book/DBFZ0060/chapter/1m0q14eqon021)把稳秃河考作温德亨河，指出它在吉林城西门外流入松花江。[温德亨河是温德河的旧名](https://culture.cnjiwang.com/gxt/202608/4069594.html)。这些记载能帮助辨认河段，具体船坞还得看遗址证据。
+
 ## 从抚顺到开原，马队进了哪座城？
 
 第 1330 章借抚顺指明建州女真的方位。到了第 1687 章，祖瓦罗一行从东州堡赶到**抚顺关**，在关口休息。书里没有说小队进了抚顺城。次日他们经过铁岭城外，第 1688 章到了**开原**。
