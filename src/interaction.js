@@ -257,6 +257,16 @@ document.addEventListener('keydown',e=>{
 // Pointer capture allows continuous drags starting on a label, and two-finger scaling.
 const pointers=new Map(),tapWindow=300;
 let anchor=null,velocity=[0,0],lastMove=0,touchTime=0,touchXY=null,tapTimeout=0,hoverFrame=0,lastTouch=-1000;
+// A reader can stop to look without lifting their finger. Finish once
+// for the current camera but leave pointer capture and the anchor intact.
+let holdTimer=0;
+function settleDrag(){
+ holdTimer=0;
+ if(!panActive||!pointers.size||earth||document.hidden)return;
+ const left=135-(performance.now()-lastMove);
+ if(left>0){holdTimer=setTimeout(settleDrag,left);return}
+ panActive=false;velocity[0]=velocity[1]=0;invalidate();
+}
 function centroid(){
  const p=[...pointers.values()],a=p[0],b=p[1]||a;
  return [(a.x+b.x)*.5,(a.y+b.y)*.5,Math.max(8,Math.hypot(a.x-b.x,a.y-b.y))];
@@ -355,6 +365,7 @@ ink.addEventListener('pointermove',e=>{
  velocity[0]=.54*velocity[0]+.46*(x-anchor.lx)/dt;
  velocity[1]=.54*velocity[1]+.46*(y-anchor.ly)/dt;
  anchor.lx=x;anchor.ly=y;lastMove=now;
+ if(!holdTimer&&regularRelief())holdTimer=setTimeout(settleDrag,135);
  pointerXY=e.pointerType==='mouse'?[x,y]:null;invalidate();
 });
 function coast(){
@@ -362,6 +373,7 @@ function coast(){
  if(reduce.matches||performance.now()-lastMove>78||Math.hypot(dx,dy)<.15)return;
  const start=performance.now(),old=cam,k=unit(cam.z);
  quick=true;
+ prepareArrival(panCamera(old,{x:old.x-dx*95/k,y:old.y+dy*95/k,z:old.z}));
  function step(t){
   const u=clamp((t-start)/310,0,1),move=(1-(1-u)**3)*95/k;
   cam=panCamera(old,{x:old.x-dx*move,y:old.y+dy*move,z:old.z});
@@ -375,6 +387,7 @@ function endGesture(e){
  pointers.delete(e.pointerId);
  if(pointers.size){startGesture(true);return}
  const {moved,second}=anchor;
+ clearTimeout(holdTimer);holdTimer=0;
  anchor=null;panActive=false;invalidate();
  if(e.type==='pointercancel'){cancelTap();return}
  if(moved){coast();return}

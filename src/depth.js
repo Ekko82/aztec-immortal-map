@@ -123,7 +123,7 @@ function waterTexture(b,n,h,px){
  ctx.putImageData(data,0,0);
  return img;
 }
-function oceanList(v,visible=v){
+function oceanList(v,visible=v,passing=false){
  const list=[],levels=[[512,5.61],[256,4.44],[128,2.98],[32,0]];
  for(let y=Math.max(0,Math.floor((180-v.n)/oSpan));y<=Math.min(31,Math.floor((180-v.s)/oSpan));y++)
   for(let x=Math.floor((v.l+180)/oSpan);x<=Math.floor((v.e+180)/oSpan);x++){
@@ -138,6 +138,8 @@ function oceanList(v,visible=v){
     if(!b||failures.has(b.asset))continue;
     const f=div===32?1:clamp((v.z-minZoom)/.84,0,1),off=(x-b.tx)*oSpan;
     const item=asset(b.asset,-13+Math.log2(div)+Math.hypot((b.w+b.e)*.5+off-v.x,(b.n+b.s)*.5-v.y)*.05);
+    // Keep one continuous sea colour between incomplete depth grids.
+    if(passing&&!item?.img)return null;
     if(item?.img){
      if(v.k*v.r>b.d)linkEdges(b,item);
      list.push([b,off,item.img,f*f*(3-2*f)]);
@@ -265,7 +267,14 @@ function readingAt(point,v){
  if(!lastData)return ['正在载入水系',''];
  if(lastData.coastPending||lastData.land.some(([rows])=>!rows))return failures.size?
   ['岸线资料未载入','请检查网络并重试']:['正在载入海岸线',''];
- const land=lastData.land.some(([rows])=>rows?.[0]&&c.isPointInPath(rows[0].p,x,-y,'evenodd'));
+ const land=lastData.land.some(([rows])=>{
+  const r=rows?.[0];
+  if(!r?.cells)return r&&c.isPointInPath(r.p,x,-y,'evenodd');
+  // The even-odd fill rule still spans the whole grid, including holes.
+  let inCell=false;
+  for(const p of r.cells)if(c.isPointInPath(p.p,x,-y,'evenodd'))inCell=!inCell;
+  return inCell;
+ });
  const historic=cityReading(point,v,c)||huangReading(x,y,v);
  if(historic)return historic;
  if(!land&&lastData.shelves&&c.isPointInPath(lastData.shelves.p,x,-y,'evenodd'))

@@ -116,7 +116,9 @@ function layoutLabels(c,v){
   if(!chosen&&(!L.names||cutoff>v.z+bonus&&i!==selected)||p.modern&&!modern())continue;
   if((p.ancient||i>=171&&i<=175)&&!ancient())continue;
   if(!chosen&&k==='w'&&!(/[河江川]/.test(p.t)?L.streams:L.waters))continue;
-  let [x,y]=xy(v,co);
+  let x=(near(co[0],v.x)-v.l)*v.k;
+  if(!p.labelAnchors&&(x< -6||x>=v.w+6))continue;
+  let y=(v.n-merc(co[1]))*v.k;
   // A long lake can fill a phone after its principal anchor leaves the screen.
   // Keep the original place coordinate and move only the text.
   if(p.labelAnchors&&v.z>7.3&&!inView(v,x,y,-36)){
@@ -301,8 +303,8 @@ function layoutLabels(c,v){
  }
  if(modern()){
   const cities=new Set([...storyCities,...words.filter(w=>w.hydro).map(w=>w.str)]);
-  for(const [lon,lat,key,z] of D.modern.concat(D.modernRefs)){
-   if(z>v.z+.01)continue;
+  for(const list of [D.modern,D.modernRefs])for(const [lon,lat,key,z] of list){
+   if(z>v.z+.01||Math.abs(near(lon,v.x)-v.x)*v.k>v.w*.5)continue;
    const str=lon>=110&&lon<125&&lat>=27&&lat<43?localCities[key]||key:key;
    if(cities.has(str))continue;
    const [x,y]=xy(v,[lon,lat]);if(!inView(v,x,y))continue;

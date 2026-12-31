@@ -220,6 +220,14 @@ function stopMotion(){
  if(anim<0)clearTimeout(-anim);else if(anim)cancelAnimationFrame(anim);
  anim=0;quick=false;zoomGoal=null;
 }
+// A camera flight and a fling both have a known endpoint. Request the
+// same small margin as the settled view, not the whole swept rectangle.
+function prepareArrival(goal){
+ if(!earth&&!exportLock&&regularRelief()){
+  const v=screenCamera(goal);
+  wantMap(screenCamera(goal,W+24,H+24),false,v);
+ }
+}
 function fly(goal,instant=false){
  $('tip').hidden=true;stopMotion();goal=limit(goal);
  if(instant||reduce.matches){cam=goal;invalidate();return}
@@ -229,6 +237,7 @@ function fly(goal,instant=false){
  const depth=(first.z+goal.z)/2-mid;
  const ms=clamp(400+Math.abs(goal.z-first.z)*62+depth*68,420,1060), start=performance.now();
  quick=true;
+ prepareArrival(goal);
  const step=t=>{
   const u=clamp((t-start)/ms,0,1), e=u*u*(3-2*u);
   const zoom=lerp(first.z,goal.z,e)-Math.max(0,depth-Math.abs(goal.z-first.z)/2)*Math.sin(Math.PI*e);
@@ -371,14 +380,19 @@ function invalidate(bits=3){
  dirty|=bits;
  if(!frameID)frameID=nextPaint(frame);
 }
+let footTime=0;
 function frame(){
  const flags=dirty,v=screenCamera();frameID=dirty=0;
  if(earth){paintEarth(flags);return}
- if(flags&1)paintBackground(v);
- if(flags&3)updateSources(v);
+ if(flags&1)paintBackground(v,flags);
+ // Updating the footer forces layout before route badges are placed.
+ // Keep labels at the camera rate. Finish the last frame with exact text.
+ const moving=panActive||quick;
+ if(!moving||pane==='layers'||pane==='about')updateSources(v);
  if(flags&2){
-  // Measure this frame’s scale bar before placing station badges beside it.
-  updateFoot(v);
+  if(!moving||performance.now()-footTime>=80){
+   footTime=performance.now();updateFoot(v);
+  }
   const layout=drawInk(fg,v);
   labels=layout.labels;hits=layout.hits;stations=layout.stations;
   $('start-page')?.remove();

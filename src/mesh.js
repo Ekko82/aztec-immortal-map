@@ -91,7 +91,7 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
  function scratchBytes(size){return plane('stream',Uint8Array,size)}
  // Both range codecs restore the original TIN byte stream. The second
  // length is the land-class tail for 128, or the full vertex count for 129.
- function expandSurface(data){
+ function expandSurface(data,tile=null){
   const size=data[0]+(data[1]<<8)+(data[2]<<16);
   const tree=data[3]===129,entries=data[7]+(data[8]<<8)+(data[9]<<16);
   const tail=tree&&!(data[6]&2)?0:entries;
@@ -119,7 +119,12 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
    if(depth<1||depth>8||!result[1]||result[2]>3)throw Error('Invalid terrain parameters');
    const n=1<<depth,stride=n+1,last=stride*stride-1;
    if(entries<4||entries>Math.min(last+1,stop-3))throw Error('Invalid surface count');
-   const state=plane('flags',Uint8Array,last+1,true),height=plane('delta',Int32Array,last+1,true);
+   // Keep the field we just decoded when the caller only needs lighting.
+   // This avoids a second traversal and rebuilding a stream of vertex deltas.
+   const direct=tile&&!ground, state=plane('flags',Uint8Array,last+1,true);
+   const height=direct?plane('height',Float32Array,last+1,true):plane('delta',Int32Array,last+1,true);
+   const cover=direct?plane('forest',Float32Array,last+1,!forest):null;
+   let faces=2;
    let pos=3,verts=0,prev=0,power=8;
    // Low bits of state: unseen, omitted, retained, or required by a
    // neighbouring triangle. The other bits hold canopy and land class.
@@ -165,13 +170,20 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
     state[m]=2|(v<<2)|(g<<4);
     verts++;
     if(q>=2097152)throw Error('Invalid terrain vertex');
-    while(q>=128){result[pos++]=128+(q&127);q>>>=7}
-    result[pos++]=q;
+    if(direct){
+     if(forest)cover[m]=v/3;
+     pos+=q<128?1:q<16384?2:3;
+    }else{
+     while(q>=128){result[pos++]=128+(q&127);q>>>=7}
+     result[pos++]=q;
+    }
    }
    function visit(a,b,c,level){
     const m=(a+b)>>1;
     if(!state[m]||state[m]===3)take(m,a,b,c,level);
-    if(level>1&&(state[m]&3)===2){
+    if((state[m]&3)===2){
+     faces++;
+     if(level===1)return;
      visit(c,a,m,level-1);
      visit(b,c,m,level-1);
     }
@@ -180,6 +192,10 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
    visit(0,last,n,2*depth);
    visit(last,0,last-n,2*depth);
    if(pos!==stop||verts!==entries||next!==data.length)throw Error('Incorrect surface length');
+   if(direct){
+    if(verts!==tile.count||n!==tile.div)throw Error('Incorrect mesh '+tile.key);
+    return paintField(tile,n,result[1],forest,state,height,cover,null,false,verts,faces);
+   }
    return result;
   }
   let flags=0,previous=0,energy=8,i=3;
@@ -289,10 +305,14 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
   visit(0,last,n,depth);visit(last,0,last-n,depth);
   if(pos!==end||verts!==b.count||ground&&biome!==raw.length)throw Error('Incorrect mesh '+(b.asset||b.key));
   if(interval)return {rows,count:lines};
+  return paintField(b,n,dz,forested,status,height,forest,ground,fieldOnly,verts,faces);
+ }
+ function paintField(b,n,dz,forested,status,height,forest,ground,fieldOnly,verts,faces){
+  const stride=n+1;
   // Rasterize the face planes only for a transient lighting buffer. At each
   // unsplit midpoint the two endpoints give the exact height on that edge.
   const mix=(m,delta)=>{
-   if(status[m]===2)return;
+   if((status[m]&3)===2)return;
    height[m]=(height[m-delta]+height[m+delta])*.5;
    if(forested)forest[m]=(forest[m-delta]+forest[m+delta])*.5;
    if(ground){
@@ -432,6 +452,7 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
     projected[j]=red+lightness;
     projected[j+1]=green+lightness*(.97-.09*snow);
     projected[j+2]=blue+lightness*(.85-.21*snow);
+    if(!b.rim){projected[j+3]=255;continue}
     const u=x+.5,v=y+.5;
     let margin=Math.min(left?u:n,right?n-u:n,top?v:n,bottom?n-v:n);
     if(nw&&u<feather&&v<feather)margin=Math.min(margin,Math.hypot(u,v));
@@ -466,10 +487,8 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
    if(!img.rims)img.rims=[1,n].map(r=>rgba.slice(r*stride4+4,(r+1)*stride4-4));
    img.cols=[1,n].map(x=>{
      const col=new Uint8ClampedArray(rows*4);
-     for(let i=0;i<rows;i++){
-      const offset=((i+1)*img.width+x)*4;
-      col.set(rgba.subarray(offset,offset+4),i*4);
-     }
+     const target=new Uint32Array(col.buffer),pixels=new Uint32Array(rgba.buffer);
+     for(let i=0;i<rows;i++)target[i]=pixels[(i+1)*img.width+x];
      return col;
    });
   }
@@ -536,7 +555,8 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
  }
  function surfaceJob({data:{b,bytes,packed,spare,ahead}}){
   if(spare)planes.colour=new Uint8ClampedArray(spare);
-  const item=meshFaces(b,packed?expandSurface(bytes):bytes);
+  const item=packed&&bytes[3]===129&&!(bytes[6]&2)?
+   expandSurface(bytes,b):meshFaces(b,packed?expandSurface(bytes):bytes);
   const img=item.img;
   if(ahead&&(img.packed=packColours(img.rgba))){
    delete img.rgba;
@@ -655,15 +675,16 @@ function surfaceWorker(){
 async function makeSurface(b,block,ahead=false){
  if(!workersOK||b.div<128)return unpackMesh(b,0,false,block);
  const data=block||bytes('mesh_'+b.key),packed=data[3]===128||data[3]===129;
- // On small displays the preloaded overview is faster without worker startup.
- if(!ahead&&!packed&&compact())return unpackMesh(b,0,false,data);
+ // Small, inline overview blocks are cheaper locally on phones.
+ // Hand the 256-cell sheets and the adaptive codec to a background worker.
+ if(!ahead&&!packed&&compact()&&b.div<=128)return unpackMesh(b,0,false,data);
  surfaceRim(b);
  // Never transfer a subarray of a shared pack. Keep it for later contours.
  const raw=packed?data.slice():expand('mesh_'+b.key,data);
  const item=await new Promise(done=>{
   surfaceQueue.push({msg:{b,bytes:raw,packed,ahead},done});
   try{
-   const slot=surfacePool.find(s=>!s.job)||(surfacePool.length<2&&surfaceWorker());
+   const slot=surfacePool.find(s=>!s.job)||(surfacePool.length<(compact()?1:2)&&surfaceWorker());
    if(slot)assignSurface(slot);
   }catch{noSurfaceWorker()}
  });
@@ -773,12 +794,16 @@ function hasDetail(v,b,w,full){
  }
  return false;
 }
-function meshList(v,lines,forecast){
+function meshList(v,lines,forecast,passing=false){
  const result=[],z=v.z;
  const passes=levels.map(s=>[s,meshOpacity(s,z,Math.max(0,Math.log2(v.r)))]).filter(([,a])=>a>0);
  const full=failures.size||L.contours||L.base==='plain'?[]:
   passes.filter(([s,a])=>s<=1&&a===1).map(([s])=>s);
  for(const [s,opacity] of passes){
+  // During a flight, don't draw half a cached level over a blank area.
+  // Keep the last complete scale or the vector base until arrival.
+  let incomplete=false;
+  const start=result.length;
   const lo=Math.floor(latOf(v.s)/s)*s,hi=latOf(v.n);
   for(let y=lo;y<=hi;y+=s){
    for(let w=Math.floor(v.l/s)*s;w<=v.e;w+=s){
@@ -788,6 +813,7 @@ function meshList(v,lines,forecast){
     const weight=-s*1.5+Math.hypot(dx,dy)*9,offset=w-b.w;
     if(forecast){forecast(b,weight);continue}
     const tile=asset('mesh_'+b.key,weight);
+    if(passing&&(!tile||tile.img.packed)){incomplete=true;break}
     if(tile&&restoreSurface(tile)){
      if(v.k*v.r>b.d||tile.img.cols)linkEdges(b,tile);
      result.push([b,offset,tile.img,opacity]);
@@ -802,7 +828,9 @@ function meshList(v,lines,forecast){
      if(cuts)lines.push([cuts.rows,offset,hidden,b]);
     }
    }
+   if(incomplete)break;
   }
+  if(incomplete)result.length=start;
  }
  return result.sort((a,b)=>a[0].d-b[0].d);
 }

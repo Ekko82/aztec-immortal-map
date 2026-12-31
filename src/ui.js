@@ -803,6 +803,10 @@ function updateSources(v){
   if(node&&node.textContent!==value)node.textContent=value;
  }
 }
+function footText(id,value){
+ const node=$(id);
+ if(node.textContent!==value)node.textContent=value;
+}
 function updateFoot(v){
  showWaterYears(v);showPanLegend(v);
  const margin=(v.h-v.k*360)/2;
@@ -810,20 +814,20 @@ function updateFoot(v){
  $('earthPill').hidden=v.z>5||!!pane||quiet||rid>=0||selected>=0||soundings||measure;
  links.hidden=margin<174||quiet||!!pane||rid>=0||selected>=0||soundings||measure||v.z>1.55;
  if(!links.hidden)links.style.setProperty('--margin',Math.round(margin)+'px');
- const q=pointerXY&&inProjection(v,pointerXY[1])?geoAt(v,...pointerXY):[wrap(v.x),latOf(v.y)];
+ const lat=latOf(v.y),q=pointerXY&&inProjection(v,pointerXY[1])?geoAt(v,...pointerXY):[wrap(v.x),lat];
  const keyButton=document.querySelector('.geographyChip');
  keyButton.classList.toggle('themed',thematicLayers());
  for(const button of areaChips){
   const name=button.dataset.area,[,x,y]=areas[name];
-  const within=name==='maya'?v.z>=5.94&&v.x>=-92.6&&v.x<=-86.5&&latOf(v.y)>15&&latOf(v.y)<22.2:
-    distance([v.x,latOf(v.y)],[x,y])<({capital:51,delta:33,kingdom:70}[name]||18)&&v.z>8.25;
+  const within=name==='maya'?v.z>=5.94&&v.x>=-92.6&&v.x<=-86.5&&lat>15&&lat<22.2:
+    v.z>8.25&&distance([v.x,lat],[x,y])<({capital:51,delta:33,kingdom:70}[name]||18);
   if(button.classList.contains('here')!==within)button.classList.toggle('here',within);
  }
- lastPos=q;$('coord').textContent=coords(q);
+ lastPos=q;footText('coord',coords(q));
  const [w,str]=getScale(v,compact()?77:113);
  $('bar').classList.toggle('steady',L.steady);
- $('bar').style.width=w+'px';$('scaleText').textContent=str;
- $('attribution').textContent=compact()?(D.coreOnly?'轻量离线':'地图数据'):'地图数据 · '+(L.base==='satellite'?'卫星对照':modern()?'现代对照':L.base==='plain'?'简洁地图':'历史地形');
+ $('bar').style.width=w+'px';footText('scaleText',str);
+ footText('attribution',compact()?(D.coreOnly?'轻量离线':'地图数据'):'地图数据 · '+(L.base==='satellite'?'卫星对照':modern()?'现代对照':L.base==='plain'?'简洁地图':'历史地形'));
  $('onlineCredit').hidden=!['online','satellite'].includes(L.base);
  $('plus').disabled=v.z>=15.49;$('minus').disabled=v.z<=minimumZoom()+.01;
 }
