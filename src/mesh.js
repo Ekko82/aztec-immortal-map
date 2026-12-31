@@ -15,6 +15,9 @@ for(const [key,mask] of Object.entries(D.groundRims||{})){
  const b=blocks.get(key);
  if(b)b.groundRim=mask;
 }
+// The geographic lookup now owns these rows. A saved HTML uses the original
+// embedded directory, so it never needs a second copy of the decoded index.
+D.mesh=true;D.detail=D.groundRims=null;
 function finestMesh(lon,lat){
  let best;
  for(const s of [.08,.125,.25,.5,1,1.25,5,2.5,10]){
@@ -57,13 +60,16 @@ function meshSource(lon,lat,visible){
  const label=block.source?'GLO-'+block.source+' 三角网':block.size===1.25?'ETOPO 2022 三角网':'三角网';
  return here+label+' · 此处最细约 '+distText(111.195/block.d);
 }
-function expand(key,block){
+function expand(key,block,transient=false){
  const b=block||bytes(key),size=new DataView(b.buffer,b.byteOffset,4).getUint32(0,true);
  if((b[3]===128||b[3]===129)&&key.startsWith('mesh_'))return expandSurface(b);
- return atlasInflate(b.subarray(4),new Uint8Array(size));
+ // Some decoded arrays feed workers or long-lived water grids, so only
+ // opt in when the caller consumes the bytes synchronously.
+ return atlasInflate(b.subarray(4),transient?scratchBytes(size):new Uint8Array(size));
 }
 function unpackMesh(b,interval=0,fieldOnly=false,block=null) {
- const raw=expand(b.asset||'mesh_'+b.key,block);
+ releaseWhenIdle();
+ const raw=expand(b.asset||'mesh_'+b.key,block,true);
  if(!fieldOnly&&!interval&&!b.asset)surfaceRim(b);
  const result=meshFaces(b,raw,interval,fieldOnly);
  if(b.asset||fieldOnly||interval)return result;
@@ -72,6 +78,17 @@ function unpackMesh(b,interval=0,fieldOnly=false,block=null) {
 // Keep the transferable part self-contained. Worker and main thread use
 // the same closure, including when the release compiler renames local variables.
 function terrainKernel({clamp,lerp,rad,merc,latOf}){
+ // A kernel handles one tile synchronously. Reuse its working planes across
+ // tiles, never the depth grid or the rim samples retained by a caller.
+ let planes={};
+ function plane(name,Type,length,reset=false){
+  let a=planes[name];
+  if(!a||a.length<length)a=planes[name]=new Type(length);
+  else if(reset)a.fill(0,0,length);
+  return a.length===length?a:a.subarray(0,length);
+ }
+ function releasePlanes(){planes={}}
+ function scratchBytes(size){return plane('stream',Uint8Array,size)}
  // Both range codecs restore the original TIN byte stream. The second
  // length is the land-class tail for 128, or the full vertex count for 129.
  function expandSurface(data){
@@ -79,11 +96,11 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
   const tree=data[3]===129,entries=data[7]+(data[8]<<8)+(data[9]<<16);
   const tail=tree&&!(data[6]&2)?0:entries;
   if(size<7||size>400000||tail>size-4||data.length<14)throw Error('Invalid surface sizes');
-  const result=new Uint8Array(size),stop=size-tail;
+  const result=plane('stream',Uint8Array,size,true),stop=size-tail;
   result.set(data.subarray(4,7));
   const forest=result[2]&1;
   if(Boolean(result[2]&2)!==Boolean(tail))throw Error('Invalid surface classes');
-  const model=new Uint16Array(4096).fill(2048);
+  const model=plane('model',Uint16Array,4096).fill(2048);
   let next=14,code=new DataView(data.buffer,data.byteOffset+10,4).getUint32(0),range=4294967295;
   function bit(index,rate=5){
    const p=model[index],span=Math.imul(range>>>12,p)>>>0;
@@ -102,7 +119,7 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
    if(depth<1||depth>8||!result[1]||result[2]>3)throw Error('Invalid terrain parameters');
    const n=1<<depth,stride=n+1,last=stride*stride-1;
    if(entries<4||entries>Math.min(last+1,stop-3))throw Error('Invalid surface count');
-   const state=new Uint8Array(last+1),height=new Int32Array(last+1);
+   const state=plane('flags',Uint8Array,last+1,true),height=plane('delta',Int32Array,last+1,true);
    let pos=3,verts=0,prev=0,power=8;
    // Low bits of state: unseen, omitted, retained, or required by a
    // neighbouring triangle. The other bits hold canopy and land class.
@@ -204,9 +221,11 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
  ];
  function meshFaces(b,raw,interval=0,fieldOnly=false){
   const depth=raw[0]*2,n=1<<raw[0],dz=raw[1],forested=raw[2]&1,withGround=raw[2]&2,stride=n+1,last=stride*stride-1;
-  const status=new Uint8Array(last+1),height=new Float32Array(last+1),forest=new Float32Array(last+1);
+  const status=plane('flags',Uint8Array,last+1,true);
+  const height=fieldOnly?new Float32Array(last+1):plane('height',Float32Array,last+1);
+  const forest=plane('forest',Float32Array,last+1,!forested);
   const end=raw.length-(withGround?b.count:0);
-  const ground=withGround&&!interval&&!fieldOnly?new Float32Array((last+1)*4):null;
+  const ground=withGround&&!interval&&!fieldOnly?plane('ground',Float32Array,(last+1)*4):null;
   let pos=3,verts=4,faces=0,lines=0,biome=end;
   const take=()=>{let r=raw[pos++];if(r<128)return r;
    let t=raw[pos++];r=(r&127)+((t&127)<<7);if(t>=128)r+=raw[pos++]<<14;return r};
@@ -289,7 +308,7 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
    for(let y=h;y<n;y+=step)for(let x=0;x<=n;x+=step)mix(y*stride+x,h*stride);
   }
   if(fieldOnly)return height;
-  if(b.asset)return {img:waterTexture(b,n,height),vertices:verts,faces};
+  if(b.asset)return {img:waterTexture(b,n,height,plane('colour',Uint8ClampedArray,(n+2)**2*4,true)),vertices:verts,faces};
   return {img:lightMesh(b,n,dz,height,forest,ground),vertices:verts,faces};
  }
  function surfaceRows(b,n){
@@ -300,11 +319,12 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
   const img={};
   const rows=surfaceRows(b,n);
   img.width=n+2;img.height=rows+2;
-  const rgba=img.rgba=new Uint8ClampedArray(img.width*img.height*4);
-  const projected=rows===n?rgba:new Uint8ClampedArray((n+2)*(n+2)*4);
+  const rgba=img.rgba=plane('colour',Uint8ClampedArray,img.width*img.height*4);
+  const projected=rows===n?rgba:plane('project',Uint8ClampedArray,(n+2)*(n+2)*4);
   const step=111195*b.size/n, boost=clamp(1.91*(step/35)**.24,2.2,8.5);
   const gx=clamp(Math.cos((b.south+b.size*.5)*rad),.23,1);
-  const light=new Float32Array(n*n);
+  // The smoothing passes finish before lighting starts.
+  const light=plane('light',Float32Array,stride*stride);
   const edge=(x,y)=>y*stride+x;
   const tint=[[0,214,236,205],[450,203,230,192],[1100,216,233,193],[1850,231,236,211],
               [2280,239,236,218],[2770,240,233,210],[3550,227,216,199],[4200,233,229,223],[5000,255,254,253]];
@@ -323,7 +343,7 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
     (b.w>=-129&&b.w<-123&&b.south>=48&&b.south<54);
    const radius=Math.min(7,Math.round((detailed?90:375)/step));
    if(radius){
-    const tmp=new Float32Array(forest.length);
+    const tmp=light;
     function smooth(values,channels){
      for(let c=0;c<channels;c++){
       for(let y=0;y<=n;y++)for(let x=0;x<=n;x++){
@@ -353,7 +373,7 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
     (b.w>=-93&&b.w<-90&&b.south>=12&&b.south<15);
    const radius=Math.min(6,Math.round((detailed?62:240)/step));
    if(radius){
-    const tmp=new Float32Array(forest.length);
+    const tmp=light;
     const tap=(i,h,values)=>{
      let a=values[i]*(radius+1);
      for(let j=1;j<=radius;j++)a+=(values[i-j*h]+values[i+j*h])*(radius+1-j);
@@ -453,7 +473,7 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
      return col;
    });
   }
-  const texels=new Uint32Array(rgba.buffer),w=img.width;
+  const texels=new Uint32Array(rgba.buffer,0,rgba.length/4),w=img.width;
   for(let j=w;j<(rows+1)*w;j+=w){
    texels[j]=texels[j+1];texels[j+w-1]=texels[j+w-2];
   }
@@ -466,13 +486,71 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
  function featherWidth(s){
   return s===1.25?.995:s===1?.72:s===.5?.48:s<=.25?.23:s===5?.28:.29;
  }
- function surfaceJob({data:{b,bytes,packed}}){
-  const item=meshFaces(b,packed?expandSurface(bytes):bytes);
-  postMessage(item,[item.img.rgba.buffer]);
+ // Park speculative colours without a backing canvas. Consecutive pixels
+ // often differ only in illumination. Encode green and the two remaining
+ // differences exactly, with literal RGB / RGBA escapes and flat runs.
+ function packColours(rgba){
+  const bytes=plane('deltas',Uint8Array,rgba.length+5);
+  let r=0,g=0,b=0,a=255,k=0,run=0;
+  for(let i=0;i<rgba.length;i+=4){
+   const x=rgba[i],y=rgba[i+1],z=rgba[i+2],w=rgba[i+3];
+   if(x===r&&y===g&&z===b&&w===a&&run<62){run++;continue}
+   if(run){bytes[k++]=191+run;run=0}
+   const dg=y-g,dr=x-r-dg,db=z-b-dg;
+   if(w!==a){
+    bytes[k++]=255;bytes[k++]=x;bytes[k++]=y;bytes[k++]=z;bytes[k++]=w;
+   }else if(dg>=-4&&dg<4&&dr>=-2&&dr<2&&db>=-2&&db<2){
+    bytes[k++]=(dg+4)*16+(dr+2)*4+db+2;
+   }else if(dg>=-32&&dg<32&&dr>=-8&&dr<8&&db>=-8&&db<8){
+    bytes[k++]=160+dg;bytes[k++]=(dr+8)*16+db+8;
+   }else{
+    bytes[k++]=254;bytes[k++]=x;bytes[k++]=y;bytes[k++]=z;
+   }
+   if(k>=rgba.length)return null;
+   r=x;g=y;b=z;a=w;
+  }
+  if(run)bytes[k++]=191+run;
+  return bytes.slice(0,k);
  }
- return {meshFaces,expandSurface,featherWidth,surfaceJob,surfaceRows};
+ function unpackColours({width,height,packed}){
+  const pixels=plane('colour',Uint8ClampedArray,width*height*4);
+  const out=new Uint8Array(pixels.buffer,0,pixels.length);
+  let r=0,g=0,b=0,a=255,k=0;
+  for(let i=0;i<packed.length;){
+   const code=packed[i++];
+   let run=1;
+   if(code<128){
+    const dg=(code>>4)-4;
+    g+=dg;r+=dg+((code>>2)&3)-2;b+=dg+(code&3)-2;
+   }else if(code<192){
+    const dg=code-160,pair=packed[i++];
+    g+=dg;r+=dg+(pair>>4)-8;b+=dg+(pair&15)-8;
+   }else if(code<254)run=code-191;
+   else{
+    r=packed[i++];g=packed[i++];b=packed[i++];
+    if(code===255)a=packed[i++];
+   }
+   do{out[k++]=r;out[k++]=g;out[k++]=b;out[k++]=a}while(--run);
+  }
+  return pixels;
+ }
+ function surfaceJob({data:{b,bytes,packed,spare,ahead}}){
+  if(spare)planes.colour=new Uint8ClampedArray(spare);
+  const item=meshFaces(b,packed?expandSurface(bytes):bytes);
+  const img=item.img;
+  if(ahead&&(img.packed=packColours(img.rgba))){
+   delete img.rgba;
+   postMessage(item,[img.packed.buffer]);
+  }else postMessage(item,[img.rgba.buffer]);
+ }
+ return {meshFaces,expandSurface,featherWidth,surfaceJob,surfaceRows,scratchBytes,releasePlanes,unpackColours,packColours};
 }
-const {meshFaces,expandSurface,featherWidth,surfaceRows}=terrainKernel(projectionMath());
+const {meshFaces,expandSurface,featherWidth,surfaceRows,scratchBytes,releasePlanes,unpackColours,packColours}=terrainKernel(projectionMath());
+let planeTimer=0;
+function releaseWhenIdle(){
+ clearTimeout(planeTimer);
+ planeTimer=setTimeout(releasePlanes,1600);
+}
 // Derive the eight neighbours once, without cloning the global block table.
 function surfaceRim(b){
  if(b.rim!=null)return;
@@ -482,11 +560,41 @@ function surfaceRim(b){
   if(!blocks.has(tileOf(b.w+x*b.size,b.south+y*b.size,b.size)))b.rim|=1<<((y+1)*3+x+1);
  }
 }
-function installSurface(result){
- const {width,height,rgba,rims,cols}=result.img;
+// A recently used level stays ready during a round trip. Once the reader
+// stops, put only its off-screen tiles back into compact storage. Keep the
+// joined gutters as drawn, including translucent shoreline samples.
+function parkSurface(item){
+ const canvas=item.img,{width,height,rims,cols}=canvas;
+ const ctx=canvas.getContext('2d');
+ if(!ctx||ctx.isContextLost?.())return;
+ let pixels;
+ try{pixels=ctx.getImageData(0,0,width,height)}catch{return}
+ const packed=packColours(pixels.data);
+ if(!packed)return;
+ item.img={width,height,rims,cols,packed};
+ canvas.width=canvas.height=1;
+}
+function restoreSurface(item){
+ if(item.img.packed){
+  releaseWhenIdle();
+  try{installSurface(item,unpackColours(item.img))}
+  catch(error){
+   // Keep the compact source if the browser temporarily refuses a canvas.
+   // Allow one repaint, without a retry loop or an incomplete export.
+   if(exportLock)throw error;
+   if(!item.img.retry){item.img.retry=true;queueMicrotask(wakeMap)}
+   return null;
+  }
+ }
+ return item.img;
+}
+function installSurface(result,rgba=result.img.rgba){
+ const {width,height,rims,cols}=result.img;
  const img=document.createElement('canvas');
  img.width=width;img.height=height;img.rims=rims;img.cols=cols;
- img.getContext('2d').putImageData(new ImageData(rgba,width,height),0,0);
+ const ctx=img.getContext('2d');
+ if(!ctx||ctx.isContextLost?.())throw Error('Terrain canvas unavailable');
+ ctx.putImageData(new ImageData(rgba,width,height),0,0);
  result.img=img;
  return result;
 }
@@ -507,7 +615,9 @@ function assignSurface(slot){
  clearTimeout(slot.timer);
  slot.job=job;
  try{
-  slot.worker.postMessage(job.msg,[job.msg.bytes.buffer]);
+  const transfer=[job.msg.bytes.buffer];
+  if(slot.spare){transfer.push(job.msg.spare=slot.spare);slot.spare=null}
+  slot.worker.postMessage(job.msg,transfer);
   // Request another block while this worker is busy.
   if(queue.length)queueMicrotask(pump);
  }catch{noSurfaceWorker()}
@@ -531,7 +641,13 @@ function surfaceWorker(){
  surfacePool.push(slot);
  worker.onerror=e=>{e.preventDefault();noSurfaceWorker()};
  worker.onmessage=e=>{
-  slot.job.done(e.data);
+  // putImageData copies the pixels. Transfer that same backing store back
+  // to this worker only after the copy, never while a canvas is using it.
+  if(e.data.img.packed)slot.job.done(e.data);
+  else{
+   slot.spare=e.data.img.rgba.buffer;
+   try{slot.job.done(installSurface(e.data))}catch{slot.job.done(null)}
+  }
   assignSurface(slot);
  };
  return slot;
@@ -545,13 +661,13 @@ async function makeSurface(b,block,ahead=false){
  // Never transfer a subarray of a shared pack. Keep it for later contours.
  const raw=packed?data.slice():expand('mesh_'+b.key,data);
  const item=await new Promise(done=>{
-  surfaceQueue.push({msg:{b,bytes:raw,packed},done});
+  surfaceQueue.push({msg:{b,bytes:raw,packed,ahead},done});
   try{
    const slot=surfacePool.find(s=>!s.job)||(surfacePool.length<2&&surfaceWorker());
    if(slot)assignSurface(slot);
   }catch{noSurfaceWorker()}
  });
- return item?installSurface(item):unpackMesh(b,0,false,data);
+ return item||unpackMesh(b,0,false,data);
 }
 
 // A neighbour's top or bottom row may already have been blended with
@@ -577,7 +693,7 @@ function linkEdges(b,item){
   if(item.joined&flag)continue;
   const key=b.ocean?oKey(b.tx+dx,b.ty+dy,b.div):tileOf(b.w+dx*b.size,b.south-dy*b.size,b.size);
   if(!(b.ocean?oceanBlocks:blocks).has(key)){item.joined|=flag;continue}
-  const side=cache.get(b.ocean?key:'mesh_'+key)?.img;
+  const neighbour=cache.get(b.ocean?key:'mesh_'+key),side=neighbour?.img;
   if(!side)continue;
   const ctx=img.getContext('2d'),x=dx<0?0:dx>0?w+1:1,y=dy<0?0:dy>0?h+1:1;
   const sw=side.width-2,sh=side.height-2;
@@ -609,8 +725,12 @@ function linkEdges(b,item){
    item.joined|=flag;
    continue;
   }
-  ctx.clearRect(x,y,dx?1:w,dy?1:h);
-  ctx.drawImage(side,dx<0?sw:1,dy<0?sh:1,dx?1:sw,dy?1:sh,x,y,dx?1:w,dy?1:h);
+  if(!(dx&&dy&&side.rims)){
+   const source=restoreSurface(neighbour);
+   if(!source)continue;
+   ctx.clearRect(x,y,dx?1:w,dy?1:h);
+   ctx.drawImage(source,dx<0?sw:1,dy<0?sh:1,dx?1:sw,dy?1:sh,x,y,dx?1:w,dy?1:h);
+  }
   if(dx&&side.rims)originalCorners(ctx,side,x,y,h,dx,dy);
   item.joined|=flag;
  }
@@ -668,7 +788,7 @@ function meshList(v,lines,forecast){
     const weight=-s*1.5+Math.hypot(dx,dy)*9,offset=w-b.w;
     if(forecast){forecast(b,weight);continue}
     const tile=asset('mesh_'+b.key,weight);
-    if(tile){
+    if(tile&&restoreSurface(tile)){
      if(v.k*v.r>b.d||tile.img.cols)linkEdges(b,tile);
      result.push([b,offset,tile.img,opacity]);
     }

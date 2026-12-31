@@ -52,7 +52,12 @@ def run(browser,phone,source,place='',rounds=3,quiet=3200):
     errors,requests=[],[]
     try:
         ctx.add_init_script("window.__atlasProbe=f=>window.readAtlas=f;")
-        if web:ctx.route('**/*',serve)
+        if web:
+            # This scenario expects idle requests. Test 3G and Data Saver
+            # separately below, independent of the host's network estimate.
+            ctx.add_init_script("""Object.defineProperty(navigator,'connection',
+                {value:{effectiveType:'4g',saveData:false}})""")
+            ctx.route('**/*',serve)
         p=ctx.new_page()
         p.on('pageerror',lambda e:errors.append(str(e)[:200]))
         p.on('console',lambda m:errors.append(m.text[:200]) if m.type=='error' else None)

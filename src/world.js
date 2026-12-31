@@ -258,7 +258,7 @@ function paintEarth(flags){
  let ready=earth.baseReady;
  if(ready&&detail&&!sameEarthCrop(earth.crop,detail)){
   ready=!earth.wait&&!touchesEarth.size&&earthSurface(detail);
- }else if(!detail&&earth.mag===1)freeEarthCrop();
+ }else if(!detail)freeEarthCrop();
  earth.ready=!!ready;
  if(!(flags&2)&&image&&coast===earth.coast&&!ready&&!previous)return;
  $('earthStatus').textContent=ready?(failures.size?'部分数据暂不可用':'拖动旋转 · 点选查看详图'):
@@ -303,6 +303,7 @@ function showEarth(q=new URLSearchParams()){
  stopMotion();cancelTap();
  if(playing){pause();renderCard()}
  if(['regions','layers','search'].includes(pane)){clearSearch();closePanel()}
+ dropBackdrop();
  const tex=document.createElement('canvas');
  tex.width=tex.height=compact()?1536:2048;
  const pt=q.get('point')?.split(',').map(Number);
@@ -324,7 +325,7 @@ function leaveEarth(){
  touchesEarth.clear();earthMove=null;
  clearTimeout(earth.wait);freeEarthCrop();
  globe.close();earth.texture.width=earth.texture.height=1;planet.width=planet.height=1;
- earth=null;buffer=null;invalidate();
+ earth=null;invalidate();
  if(previous?.isConnected&&previous.offsetWidth)previous.focus({preventScroll:true});
  else ink.focus({preventScroll:true});
 }

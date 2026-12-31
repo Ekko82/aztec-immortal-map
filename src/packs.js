@@ -114,7 +114,7 @@ if(incoming.size){
    if(el.textContent.length!==4*Math.ceil(n/3))continue;
    const block=bytes(el.id);
    if(block.length!==n)continue;
-   firstView.set(k,block);incoming.delete(k);received+=n;
+   firstView.set(k,block);incoming.delete(k);received+=n;el.remove();
    if(needed.has(k))updated=true;
   }
   // If the document was cut short, fall back to the same hashed packs.

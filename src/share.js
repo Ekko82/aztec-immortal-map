@@ -166,25 +166,26 @@ function downloadPNG(longside){
    await new Promise(ok=>document.addEventListener('DOMContentLoaded',ok,{once:true}));
   }
   progress('按输出尺寸读取地形和矢量…');await tick();
-  exportLock=true;
-  const r=longside/Math.max(W,H),v=screenCamera(cam,W,H,r);
-  const out=document.createElement('canvas');sizeCanvas(out,W,H,r);
-  const ctx=out.getContext('2d',{alpha:false}),footer=pngCredits(out.width,out.height);
-  v.footerHeight=footer.height/r+2;
-  let job=wantMap(v),started=performance.now();
-  while((running.size||queue.length)&&performance.now()-started<36000){
-   progress('正在绘制高清地图 · 待读取 '+(running.size+queue.length)+' 个图块');
-   await new Promise(ok=>setTimeout(ok,60));
-  }
-  if(queue.length||running.size||webEdition&&[...failures].some(k=>!k.startsWith('net:')))throw Error('Map data still incomplete');
-  job=wantMap(v);lastData=job;
-  renderMap(ctx,v,job);drawInk(ctx,v);printCredits(ctx,v,footer);
-  progress('正在编码 PNG…');
-  const png=await new Promise(ok=>out.toBlob(ok,'image/png'));
-  if(!png)throw Error('PNG encoding failed');
-  out.width=out.height=1;
-  sendFile(png,'阿兹特克的永生者-'+D.version+'-'+longside+'.png');
-  buffer=null;
+  const out=document.createElement('canvas');
+  exportLock=true;dropBackdrop();
+  try{
+   const r=longside/Math.max(W,H),v=screenCamera(cam,W,H,r);
+   sizeCanvas(out,W,H,r);
+   const ctx=out.getContext('2d',{alpha:false}),footer=pngCredits(out.width,out.height);
+   v.footerHeight=footer.height/r+2;
+   let job=wantMap(v),started=performance.now();
+   while((running.size||queue.length)&&performance.now()-started<36000){
+    progress('正在绘制高清地图 · 待读取 '+(running.size+queue.length)+' 个图块');
+    await new Promise(ok=>setTimeout(ok,60));
+   }
+   if(queue.length||running.size||webEdition&&[...failures].some(k=>!k.startsWith('net:')))throw Error('Map data still incomplete');
+   job=wantMap(v);lastData=job;
+   renderMap(ctx,v,job);drawInk(ctx,v);printCredits(ctx,v,footer);
+   progress('正在编码 PNG…');
+   const png=await new Promise(ok=>out.toBlob(ok,'image/png'));
+   if(!png)throw Error('PNG encoding failed');
+   sendFile(png,'阿兹特克的永生者-'+D.version+'-'+longside+'.png');
+  }finally{out.width=out.height=1}
  });
 }
 

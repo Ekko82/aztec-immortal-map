@@ -407,7 +407,12 @@ ink.addEventListener('wheel',e=>{
 window.addEventListener('resize',()=>{cancelTap();stopMotion();resize();markHeight()});
 const panelResize=new ResizeObserver(markHeight);
 panelResize.observe(travel);panelResize.observe(drawer);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelTap();if(playing){pause();renderCard()}}});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  cancelTap();if(playing){pause();renderCard()}
+  hideBackdrop();
+ }else resumeBackdrop();
+});
 window.addEventListener('pagehide',()=>{for(const [key,controller] of running)if(key.startsWith('net:'))controller.abort()});
 bookmarks=loadBookmarks();
 resize();
@@ -427,13 +432,21 @@ markHeight();invalidate();
 $('site-usage')?.observeMap?.(()=>(earth?earth.ready:lastData)&&readyMap()&&!failures.size,()=>({route:rid,step:leg,spot:selected,chapter:pane==='search'&&chapterNumber(input.value)>0&&chapterNumber(input.value)<=D.version})); // @site
 // Playwright can register a read-only observer before page load. No viewer API is installed by default.
 if(typeof window.__atlasProbe==='function'){
- window.__atlasProbe((samples=[])=>({
+ function tileStorage(){
+  let parked=0,bytes=0;
+  for(const {img} of cache.values())if(img){
+   if(img.packed){parked++;bytes+=img.packed.byteLength}
+   else bytes+=img.width*img.height*4;
+  }
+  return {parked,bytes,cooling:!!parkTimer};
+ }
+ window.__atlasProbe((samples=[],storage=false)=>({
   earth:earth&&{mode:earth.mode,lon:earth.lon,mag:earth.mag,point:earth.point,detail:earth.crop?.z,sites:earth.sites,offset:earth.offset,km:earth.circles?earth.km:null,ready:earth.ready,xy:samples.map(pt=>globeXY(earthScene(),pt))},
   readings:earth?[]:samples.map(point=>readingAt(point,screenCamera())),
   districts:labels.filter(t=>t.territory).map(t=>[t.territory,t.a,t.b]),inspected:inspected?.id,
   ming:mingActive,view:{...cam},width:W,height:H,frame:safeFrame(),ready:readyMap(),states:cardState(),modern:modern(),playing,measure,pane,soundings,depthPoint,
   labels:labels.map(t=>[t.id??-1,t.str,t.a,t.b,t.rect,!!t.extra]),stations:stations.map(t=>({...t})),
-  pixels:totalPixels,points:totalPoints,decoded:cache.size,failures:[...failures],
+  pixels:totalPixels,storage:storage?tileStorage():undefined,points:totalPoints,decoded:cache.size,failures:[...failures],
   progress:{pending:running.size,queued:queue.length},
   terrainWorkers:surfacePool.length,workersOK,surfaceBuilds,
   lod:[...new Set(lastData?.terrain?.map(a=>a[0].d)||[])],net:lastData?.online?.length||0,

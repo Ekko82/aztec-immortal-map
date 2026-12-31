@@ -14,6 +14,7 @@ for(const [i,name,mode,w,s,e,n,div,count,kind,models] of D.basins||[]){
  const asset='basin_'+i;
  basinBlocks.set(asset,{asset,name,mode,w,s,e,n,div,count,kind,models,d:div/(e-w),pad:1});
 }
+D.ocean=!!D.ocean;D.basins=null;
 const depthEnabled=()=>L.bathymetry&&L.base!=='satellite'&&!!D.ocean;
 const waterModes=()=>modern()?[0,2,4]:ancient()?[0,1,3]:[0,1];
 const metresAt=q=>120*Math.sinh(q/100);
@@ -39,12 +40,16 @@ const lakeTints=gradient([[0,200,237,247],[50,182,230,245],[110,163,222,242],[20
 function decodeLake(key,block){
  const lake=surveyLakes.get(key),raw=expand(key,block),w=lake.cols,h=lake.rows;
  if(raw.byteLength!==w*h*2)throw Error('Invalid bathymetry grid');
- const data=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
- const grid=new Uint16Array(w*h),img=document.createElement('canvas');
+ // The inflater already owns a little-endian grid. Use that buffer for
+ // depth queries as well, with a byte-order conversion only if necessary.
+ const grid=new Uint16Array(raw.buffer,raw.byteOffset,w*h),img=document.createElement('canvas');
+ if(new Uint8Array(Uint16Array.of(1).buffer)[0]!==1){
+  for(let i=0;i<grid.length;i++)grid[i]=grid[i]>>>8|grid[i]<<8;
+ }
  img.width=w;img.height=h;
  const ctx=img.getContext('2d'),pixels=ctx.createImageData(w,h),px=pixels.data;
  for(let i=0;i<grid.length;i++){
-  const d=grid[i]=data.getUint16(i*2,true);
+  const d=grid[i];
   if(d===65535)continue;
   const tint=surveyTints[Math.min(d,550)],k=i*4;
   px[k]=tint[0];px[k+1]=tint[1];px[k+2]=tint[2];px[k+3]=255;
@@ -82,10 +87,10 @@ function opaqueOcean(b,v,off){
  const left=v.l<b.w+off+pad,right=v.e>b.e+off-pad,top=v.n>b.n-pad,bottom=v.s<b.s+pad;
  return !(l&&left||r&&right||t&&top||s&&bottom||nw&&left&&top||ne&&right&&top||sw&&left&&bottom||se&&right&&bottom);
 }
-function waterTexture(b,n,h){
+function waterTexture(b,n,h,px){
  const img=document.createElement('canvas'),w=n+2,step=n+1,marine=b.ocean;
  img.width=img.height=w;
- const ctx=img.getContext('2d'),data=ctx.createImageData(w,w),px=data.data;
+ const ctx=img.getContext('2d'),data=new ImageData(px,w,w);
  const ramp=marine?seaTints:lakeTints;
  // A shared edge is never faded. Soft transitions occur only at a change
  // in regional coverage. This includes all four concave corners.
@@ -110,7 +115,7 @@ function waterTexture(b,n,h){
   }
   px[k+3]=Math.round(255*alpha);
  }
- const rgba=new Uint32Array(px.buffer);
+ const rgba=new Uint32Array(px.buffer,0,px.length/4);
  for(let row=w;row<(n+1)*w;row+=w){
   rgba[row]=rgba[row+1];rgba[row+w-1]=rgba[row+w-2];
  }
