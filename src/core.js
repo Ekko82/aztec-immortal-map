@@ -279,8 +279,15 @@ function zoomTo(delta,x=W/2,y=H/2){
  // Small trackpad steps should not leave a whole-step tail. Keep buttons,
  // double taps and large wheel moves at 190 ms.
  const start=performance.now(), duration=Math.min(190,110+80*Math.abs(delta));
+ // A missed frame during a wheel burst can outlast the entire easing.
+ // Give queued input one chance to replace that intermediate camera before
+ // requesting its tiles. Never defer an already retained destination.
+ let heldOnce=false;
  function step(t){
   const u=clamp((t-start)/duration,0,1);
+  if(u===1&&!heldOnce&&!zoomSaved&&Math.abs(delta)<1&&t-Math.max(start,lastZoomFrame)>duration*.6){
+   heldOnce=true;anim=nextPaint(step);return;
+  }
   const z=lerp(old.z,goal,1-(1-u)**3);
   // Long easing tails can schedule many label layouts for a fraction
   // of one pixel. Leave both canvases at the previous camera together.

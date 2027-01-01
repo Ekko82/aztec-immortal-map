@@ -219,7 +219,7 @@ function overviewPlan(){
  const names=[];
  let total=0;
  for(const [name,parts] of Object.entries(groupIndex)){
-  if(!parts.some(([k])=>/^(?:r?world)_/.test(k)||k.startsWith('ocean_')&&k.endsWith('_32')||
+  if(!parts.some(([k])=>k===sheetKey(W*ratio)||/^(?:r?world)_/.test(k)||k.startsWith('ocean_')&&k.endsWith('_32')||
       k.startsWith('mesh_')&&Number(k.substring(k.lastIndexOf('_')+1))>=2.5))continue;
   names.push(name);total+=groupSizes.get(name);
  }

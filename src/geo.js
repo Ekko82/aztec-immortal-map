@@ -261,6 +261,7 @@ async function decodeAsset({key,url,ahead=false,source},signal){
  }
  if(D.mesh&&!url){
   const block=source||(webEdition?await loadBlock(key):null);
+  if(webEdition&&key.startsWith('overview_'))return decodeSheet(key,block); // @site
   if(key==='water_2_0'||key==='water_3_0'){
    // Merge each set of rings once. The small cache entry has no rows
    // to evict, so revisiting a lake cannot add an even-odd path twice.
@@ -346,6 +347,7 @@ function pump(){
    if(totalPixels>memoryCap()+262144)cacheTrim();
   }).catch(err=>{
    if(controller.signal.aborted&&controller.signal.reason!=='timeout')return;
+   if(webEdition&&key.startsWith('overview_')){unavailableSheets.add(key);rejectGroup(locations.get(key)[0]);return} // @site
    failures.add(key);
    if(q.url){
     if(!onlineFailed)toast('在线图块不可用，缺图处继续显示基础地形。',4200);
@@ -467,6 +469,7 @@ function netList(v){
 function wantMap(v,cachedOnly=false,visible=v,passing=false){
  const previous=needed;
  needed=new Map();
+ if(webEdition&&!cachedOnly){const sheet=requestSheet(v);if(sheet){submit();return sheet}} // @site
  // Modern reservoirs and present-day shores also travel inside the offline file.
  D.modern=modern()?asset('cities_0_0',-48)?.names||[]:[];
  if(L.waters&&copies(v,0,180).length)asset('water_2_0',-63);
@@ -486,6 +489,9 @@ function wantMap(v,cachedOnly=false,visible=v,passing=false){
  const south=polar?asset('ice_0_-90',-60)?.rows:null;
  const land=polar?baseLand.concat(worlds.map(([,off])=>[south,off])):baseLand;
  const rivers=!L.streams?[]:v.z<5.98?worlds.map(([,o])=>[asset('rworld_0_0',-16)?.rows,o]):riverGroups(v);
+ if(webEdition&&!cachedOnly&&inspectWorld(visible)){ // @site
+  submit();return {queryOnly:true,worlds,land,rivers,shelves,terrain:worldSheet.info.terrain,lines:[],coastPending:coastPending||polar&&(!shelves||!south)}; // @site
+ } // @site
  const lines=!D.mesh&&L.contours&&v.z>=8.65?groups(v,'contour',0,v.z>10.56?100:250):[];
  const borders=modern()?asset('borders_0_0',0)?.rows:null;
  const terrain=L.base!=='plain'||D.mesh&&L.contours?(D.mesh?meshList(v,lines,null,passing):rasterList(v)):[];
@@ -676,6 +682,7 @@ function screenOutlines(v,land){
  return outlines={k,l,n,w,h,land,mask,shore,paths:new WeakMap()};
 }
 function renderMap(c,v,job){
+ if(job.sheet){drawSheet(c,v,job);return} // @site
  resetTransform(c,v);c.globalAlpha=1;
  const {land,worlds,rivers,lines,borders,terrain,online}=job;
  const sea=L.base==='plain'?'#a6dcfc':'#a5d6f7';
@@ -1291,6 +1298,7 @@ function paintBackground(v,flags=0){
  if(exportLock)return;
  const active=quick||panActive;
  const key=backdropKey();
+ if(webEdition&&buffer?.world&&(soundings||measure))buffer.version=-1; // @site
  const scale=buffer?2**(v.z-buffer.z):0;
  const dx=buffer?(v.w-buffer.w*scale)/2+(near(buffer.x,v.x)-v.x)*v.k:0;
  const dy=buffer?(v.h-buffer.h*scale)/2+(v.y-buffer.y)*v.k:0;
@@ -1362,6 +1370,8 @@ function paintBackground(v,flags=0){
  const transient=pass&&local&&(browsing||sliding||travelling&&resting&&
   Math.abs(v.y-resting.y)<v.h/v.k&&Math.abs(near(v.x,resting.x)-resting.x)<v.w/v.k);
  const job=reuse?lastData:wantMap(request,pass,active?request:v,transient?'local':pass);
+ if(job.queryOnly){useWorld(v,key,true);lastData=job;return} // @site
+ if(webEdition&&!active&&!whole&&holdingSheet(v,key)){useWorld(v,key,true);return} // @site
  if(!active&&D.mesh&&same&&!L.contours&&
     L.base!=='online'&&L.base!=='satellite'&&!failures.size&&dx<=slack&&dy<=slack&&
     dx+buffer.w*scale>=v.w-slack&&dy+buffer.h*scale>=v.h-slack&&

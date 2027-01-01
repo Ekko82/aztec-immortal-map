@@ -136,7 +136,7 @@ if(incoming.size){
    const el=$('first_'+k);
    if(!el)continue;
    const n=locations.get(k)[2];
-   if(el.textContent.length!==4*Math.ceil(n/3))continue;
+   if(/*@site*/webEdition?el.textContent.length!==1+Math.ceil(n*5/4):/*@end*/el.textContent.length!==4*Math.ceil(n/3))continue;
    const block=bytes(el.id);
    if(block.length!==n)continue;
    firstView.set(k,block);incoming.delete(k);received+=n;el.remove();
@@ -236,7 +236,7 @@ function requestDepth(key){
 }
 async function packForTravel(parts){
  if(!webEdition)return;
- const names=Object.keys(groupIndex);
+ const names=Object.keys(groupIndex)/*@site*/.filter(n=>!n.startsWith('overlays/overview'))/*@end*/;
  let next=0,done=0,problem=null;
  const out=new Array(names.length);
  async function job(){

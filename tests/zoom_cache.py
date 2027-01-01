@@ -4,15 +4,21 @@ from playwright.sync_api import sync_playwright
 import json, os, sys
 from reader_check import ROOT, WEB, ready, serve
 
-WHEEL = """async ([sign,n,delta])=>{
+WHEEL = """async ([sign,n,delta,slowAt])=>{
  const ink=document.getElementById('ink'), start=performance.now();
  const wait=()=>new Promise(done=>requestAnimationFrame(()=>done(performance.now())));
  let last=start, peak=0;
  for(let i=0;i<n;i++){
+  // Delay both the camera callback and the next input at the same frame.
+  // No busy loop or global CPU throttling is needed for this stall.
+  const frame=window.requestAnimationFrame;
+  if(i===slowAt)window.requestAnimationFrame=cb=>setTimeout(()=>frame.call(window,cb),156);
   ink.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,
     clientX:Math.floor(innerWidth*.45),clientY:Math.floor(innerHeight*.41),
     deltaY:sign*delta}));
-  const now=await wait();
+  const tick=wait();
+  if(i===slowAt)window.requestAnimationFrame=frame;
+  const now=await tick;
   peak=Math.max(peak,now-last);
   last=now;
  }

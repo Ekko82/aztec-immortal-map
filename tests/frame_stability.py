@@ -64,10 +64,14 @@ def check(browser, phone):
         p.wait_for_timeout(4400)
         p.evaluate(OBSERVE)
         mark = len(requests)
-        for i in range(2):
+        for i in range(3):
             start = p.evaluate('framesSeen().composites')
             for sign in (1, -1):
-                p.evaluate(WHEEL, [sign, 10, 48])
+                # A single late frame used to commit an intermediate zoom
+                # between two wheel events, even with both endpoints cached.
+                _, peak = p.evaluate(WHEEL, [sign, 10, 48, 7 if i == 2 else None])
+                if i == 2:
+                    assert peak >= 140, peak
                 end = ready(p)
             assert compare(p, first, end)[2] < .1
             count = p.evaluate('framesSeen().composites') - start

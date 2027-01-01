@@ -609,7 +609,7 @@ def build():
     local_tail=re.sub(r'/\*@site\*/.*?/\*@end\*/','',local_tail)
     # The website may read just the visible interval of a packed file.
     # The portable edition decodes individual inline blocks.
-    web_js=text(SRC/'pack-store.js')+'\n'+text(SRC/'ranges.js')+'\n'+own.replace('/*@site*/','').replace('/*@end*/','')
+    web_js=text(SRC/'pack-store.js')+'\n'+text(SRC/'ranges.js')+'\n'+text(SRC/'overview.js')+'\n'+own.replace('/*@site*/','').replace('/*@end*/','')
     web=ROOT/'index.html'
     offline=ROOT/'dist/aztec-immortal-map.html'
     offline.parent.mkdir(exist_ok=True)
@@ -625,6 +625,12 @@ def build():
             file.parent.mkdir(exist_ok=True)
             if not file.exists() or file.read_bytes()!=block:file.write_bytes(block)
             remote[overlay]=[(key,len(block))]
+        for stem in jread(DATA/'world-overview.json'):
+            sheet=(DATA/'overlays'/(stem+'.bin')).read_bytes()
+            width=stem.split('-')[0].removeprefix('overview')
+            if width not in ('1024','2048','2560') or stem!='overview'+width+'-'+sha256(sheet).hexdigest()[:16]:
+                raise ValueError('Regenerate world sheets with tools/world_overview.py')
+            remote['overlays/'+stem]=[('overview_'+width,len(sheet))]
         manifest=pack_manifest(remote,keys)
         # Stream the first chapter cards before the much larger base map.
         # The portable HTML and its no-script file preview stay unchanged.
@@ -676,7 +682,7 @@ def build():
                 wp.write('<script type="text/x-map" id="'+k+'">'+travel_block(b)+'</script>\n')
             elif k in initial:
                 stage=1 if k.startswith('ocean_') else 0
-                batches[stage].append('<script type="application/x-atlas-first" id="first_'+k+'">'+b64encode(b).decode()+'</script>\n')
+                batches[stage].append('<script type="application/x-atlas-first" id="first_'+k+'">'+travel_block(b)+'</script>\n')
         browser_code=compact_web('(()=>{\n"use strict";\n'+web_js+'\n})();')
         wp.write('<script id="logic">'+browser_code+'</script>\n')
         print('Viewer available after',wp.tell(),'HTML bytes')
