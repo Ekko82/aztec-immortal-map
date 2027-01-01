@@ -2,7 +2,7 @@
 import os
 from playwright.sync_api import sync_playwright
 from reader_check import WEB, open_map, ready, tap, progress, copy_link, serve, check_view
-from guides import enter, jump, visible, figures
+from guides import enter, jump, visible, figures, by_id
 
 def check_search(page):
     def query(text, *selectors):
@@ -55,12 +55,12 @@ def check_guide(page):
     tap(page, '#drawer [data-switch="names"]')
     tap(page, '#drawer [data-do="close"]')
     enter(page, '古巴')
-    state = visible(page, figures[-1])
+    state = visible(page, by_id['cuba'])
     assert not state['states']['layers']['names']
-    assert {t[0] for t in state['labels'] if t[0] >= 0} == set(figures[-1]['points'])
+    assert {t[0] for t in state['labels'] if t[0] >= 0} == set(by_id['cuba']['points'])
     assert progress(tap(page, '#drawer [data-spot="151"]')) == (27, 34, 151)
     tap(page, '#travel [data-do=previousPlace]')
-    visible(page, figures[-1])
+    visible(page, by_id['cuba'])
     state = tap(page, '#drawer [data-do=resume]')
     assert progress(state) == (27, 34, 133) and not state['states']['layers']['names']
     tap(page, '#travel [data-landmark=laguna-marland]')

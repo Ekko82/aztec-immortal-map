@@ -35,9 +35,12 @@ function chapterRank(text,n,turn,i){
 
 // Preserve pre-1.5 links and local saves after restoring calls at Nassau,
 // Faial, Samaná, Borikén, the Orinoco, Otoro and Nexpa.
-function revisedTrip(r){return r===7||r===8||r===17||r===18}
+function tripEdition(r){return r===3?4:r===7||r===8||r===17||r===18?3:0}
 function currentStop(r,j,edition){
- if(+edition>=3||j<0||!Number.isInteger(j))return j;
+ if(j<0||!Number.isInteger(j))return j;
+ // The author adds the shipyard, Harbin and Yierguli along the return.
+ if(r===3&&!(+edition>=4))return [0,2,4,5,6,8][j]??j;
+ if(+edition>=3)return j;
  if(r===17&&j>=1&&j<=4)return j+1;
  if(r===18&&j>=5&&j<=7)return j+1;
  if(r===7&&j>=8&&j<=9)return j===8?9:11;

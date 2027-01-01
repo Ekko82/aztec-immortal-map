@@ -9,7 +9,7 @@ function indexLocation(row,key,i){
  const fragment=site?'place='+(i+1):term?'figure='+row.id+(row.prefer?'&compare='+row.prefer:''):'landmark='+row.id;
  const kind={water:'水系',land:'陆地',mountain:'山脉',ice:'冰川'}[row.type];
  const record={key,i,fragment,name,title:periodTitle(row)||row.seat&&row.label||name,ref:site?[row.storySpelling?'括号内为小说名':'',row.seat,row.group].filter(Boolean).join(' · ')||ref:ref,chapter:row.n||row.chapters,
-  type:row.historic?'史料参照':row.basis||kind||row.type,area:row.group,term,unlocated:row.unlocated,
+  type:row.mapGuide&&!row.chapters?'见图，章次待核':row.historic?'史料参照':row.basis||kind||row.type,area:row.group,term,unlocated:row.unlocated,
   primary:normalize(name),secondary:normalize(ref),
   aliases:row.aliases.split(/\s+/).filter(Boolean).map(normalize)};
  places.push(record);
@@ -163,7 +163,7 @@ function namedResults(text,n,visits){
   const match=rank===1&&key!=null&&q!==r.secondary?matchedForm(q,r.name,src.aliases,directory.forms[key]):'';
   const hit=visitRecord(r,encounterFor(src,q,n));
   return single(r.fragment,r.title||r.name,
-   options?.get(r.name)||[match,src?.encounters||src?.views?hit.type:r.unlocated?'仅有文字':r.term?'查方位':r.type,r.ref,r.chapter&&!number&&!match?'第 '+r.chapter+' 章':''].filter(Boolean).join(' · '),()=>selectRecord(hit));
+   options?.get(r.name)||[match,src?.encounters||src?.views||src?.mapGuide&&!r.chapter?hit.type:r.unlocated?'仅有文字':r.term?'查方位':r.type,r.ref,r.chapter&&!number&&!match?'第 '+r.chapter+' 章':''].filter(Boolean).join(' · '),()=>selectRecord(hit));
  });
  const exact=results[0]?.[1]===0;
  let lead=0;

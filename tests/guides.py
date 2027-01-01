@@ -11,7 +11,11 @@ figures=json.loads((ROOT/'data/author-views.json').read_bytes())
 places=json.loads((ROOT/'data/story.json').read_bytes())['P']
 roads=json.loads((ROOT/'data/county-roads.json').read_bytes())
 junctions=json.loads((ROOT/'data/huanghuai.json').read_bytes())['junctions']
-assert len(figures)==len({f['id'] for f in figures})==17
+by_id={f['id']:f for f in figures}
+assert len(figures)==len(by_id)
+original=set(["roads","alliance","balsas","river-road","four","portage","mixtec","totonac","gold-bay","trade","crow","coast","lowlands","ruins","clans","landfall","cuba"])
+assert {f['id'] for f in figures if not f.get('source')}==original
+assert all(f['zone'] in ('中美洲','北太平洋','加勒比海','东北亚') for f in figures if f.get('source'))
 assert len(roads)==4
 assert all(q['path'][0]==places[q['stops'][0]]['co'] and
            q['path'][-1]==places[q['stops'][-1]]['co'] for q in roads)
@@ -44,7 +48,7 @@ def visible(p,fig):
 
 def island_guides(ctx,p,w,h):
     # Names in the author's July map and subsequent story sites are distinct.
-    f=figures[-1]
+    f=by_id['cuba']
     assert f['id']=='cuba'
     island=[i for name,ids in f['sections'][:3] for i in ids]
     assert len(island)==len(set(island))==26
@@ -76,7 +80,7 @@ def island_guides(ctx,p,w,h):
     tap(p,'#travel [data-figure=landfall]')
     s=tap(p,'#drawer [data-viewtheme=crossing]')
     assert s['states']['compare']=='crossing'
-    visible(p,{**figures[-2],'points':figures[-2]['compareViews'][1][3]})
+    visible(p,{**by_id['landfall'],'points':by_id['landfall']['compareViews'][1][3]})
     assert progress(tap(p,'#drawer [data-do=resume]'))==(27,17,151)
     jump(p,'#place=134')
     s=tap(p,'#travel [data-landmark=laguna-marland]')
@@ -128,8 +132,9 @@ def guides(ctx,w,h):
         s=visible(p,f)
         assert progress(s)==(-1,-1,-1)
         assert len(s['stations'])==0
+    jump(p,'#figure=cuba')
     tap(p,'#drawer [aria-label="上一幅"]')
-    visible(p,figures[-2])
+    visible(p,by_id['landfall'])
     s=tap(p,'#drawer [data-route="27"][data-start="17"]')
     assert progress(s)==(27,17,151),progress(s)
     assert p.locator('.episode').is_visible()
@@ -151,7 +156,7 @@ def guides(ctx,w,h):
     assert '历史政区' in subtitle.inner_text() and '1489' not in subtitle.inner_text()
     assert affiliation(296)=='埃卡布' and affiliation(56)=='库萨米尔'
     assert s['states']['compare']=='polities' and not s['states']['layers']['polities']
-    visible(p,figures[-3])
+    visible(p,by_id['clans'])
     view=s['view']
     s=tap(p,'#drawer [data-viewtheme=clans]')
     assert '1494' in subtitle.inner_text() and '1489' not in subtitle.inner_text()
@@ -242,7 +247,7 @@ def run():
                     Object.defineProperty(navigator,'clipboard',{value:undefined})""")
                 ctx.on('weberror',lambda e:errors.append(str(e.error)))
                 links.append(guides(ctx,w,h))
-                print(engine,'17 guides,',sum(len(f['points']) for f in figures),'labels, four roads, chapter search, resume passed')
+                print(engine,len(figures),'guides,',sum(len(f['points']) for f in figures),'labels, four roads, chapter search, resume passed')
                 if w<760:
                     p=open_map(ctx,links[0],w,h)
                     visible(p,figures[0])
@@ -253,9 +258,9 @@ def run():
                     p.wait_for_function('readAtlas().width===320')
                     for layer in ['base','clans','polities']:
                         jump(p,'#figure=clans&compare='+layer)
-                        visible(p,figures[-3])
+                        visible(p,by_id['clans'])
                     jump(p,'#figure=cuba')
-                    visible(p,figures[-1])
+                    visible(p,by_id['cuba'])
                     p.close()
                     print(engine,'cross-screen sharing, rotation and compact guide passed')
                 basin(ctx,w,h)

@@ -81,7 +81,11 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
  const root=document.getElementById('reader-start'),original=document.getElementById('start-page');
  const el=s=>root.querySelector(s),meter=el('progress'),wolf={{number}}-1;
  // The same record supplies the finished map, including its offline export.
- const trips=JSON.parse(document.getElementById('shell').content.querySelector('#journeys').textContent);
+ const cards=document.getElementById('shell').content.querySelector('#journeys');
+ const trips=JSON.parse(sectionText(cards));
+ // The full viewer and travel copies both read this one inert JSON tag.
+ cards.type='application/json';
+ cards.textContent=JSON.stringify(trips).replaceAll('<','\\u003c');
  const pick=el('[data-trip]'),select=el('[data-stop]'),start=el('[data-begin]'),back=el('[data-back]'),next=el('[data-next]');
  const lookup=el('[data-lookup]'),query=el('input'),count=el('[data-count]'),matches=el('[data-results]');
  // @chapter-number
@@ -126,10 +130,10 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
   const r=+pick.value,stops=trips[r][1];
   if(!stops[i])return;
   positions[r]=i;step=i;select.value=String(i);back.disabled=i===0;next.disabled=i===stops.length-1;
-  el('.step-ch').textContent='第 '+stops[i][1]+' 章';
+  el('.step-ch').textContent=stops[i][1]?'第 '+stops[i][1]+' 章':'作者图示';
   el('article p').textContent=stops[i][2];el('footer small').textContent=(i+1)+' / '+stops.length;
   const flags=r===first&&layers!=null?layers:r===wolf?'clans':'';
-  history.replaceState(null,'','#route='+(r+1)+'&stop='+(i+1)+(revisedTrip(r)?'&edition=3':'')+(flags?'&layers='+encodeURIComponent(flags):''));
+  history.replaceState(null,'','#route='+(r+1)+'&stop='+(i+1)+(tripEdition(r)?'&edition='+tripEdition(r):'')+(flags?'&layers='+encodeURIComponent(flags):''));
  }
  function choose(r,at=Math.max(0,positions[r])){
   pick.value=String(r);select.replaceChildren();
@@ -179,7 +183,7 @@ body:has(#reader-start:not([hidden])) #start-page{display:none!important}
    const button=document.createElement('button'),info=document.createElement('small');
    button.dataset.visit=r+','+i;
    button.textContent=name+' · 第 '+(i+1)+' 站'+(visit?' · '+visit:'');
-   info.textContent=title+' · 第 '+ch+' 章'+(rank===2&&n>0?'（跨章）':'');button.append(info);
+   info.textContent=title+(ch?' · 第 '+ch+' 章':' · 作者图示')+(rank===2&&n>0?'（跨章）':'');button.append(info);
    button.onclick=()=>begin(r,i);matches.append(button);
   }
   decide=namedResults(text,n,hits);

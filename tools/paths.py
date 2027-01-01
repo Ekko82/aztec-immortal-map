@@ -38,8 +38,11 @@ def check(story, nav, guides):
         if any(k not in r.get('dashed', ()) or not 0 <= k < len(parts) for k in r.get('readingLinks', ())):
             raise ValueError(f'Route {i}: reading links must refer to dashed legs')
         if 'episodes' in r:
-            if len(r['pts']) != len(r['episodes']) or any(len(e) < 2 or not all(e[:2]) for e in r['episodes']):
-                raise ValueError(f'Route {i}: each stop needs a chapter and a summary')
+            if len(r['pts']) != len(r['episodes']):
+                raise ValueError(f'Route {i}: missing station information')
+            for k, entry in zip(r['pts'], r['episodes']):
+                if len(entry) < 2 or not entry[1] or (not entry[0] and k not in r.get('mapStops', ())):
+                    raise ValueError(f'Route {i}: stop {k} needs a chapter or map source and a summary')
             # A shared endpoint counts only once. Keep later visits to the same place.
             ids = iter(k for j, leg in enumerate(plan) for k in (leg[1:] if j else leg) if isinstance(k, int))
             if any(a[-1] != b[0] for a, b in zip(plan, plan[1:])) or any(k not in ids for k in r['pts']):
@@ -81,36 +84,39 @@ def check(story, nav, guides):
     print(f'{len(points)} places, {len(routes)} routes, {stops} stops, {vertices} track vertices')
 
 
+def chain(start, end, read, *, join_sword=False):
+    import numpy as np
+    import shapely as sh
+    pieces = []
+    k = start
+    seen = set()
+    while k not in seen:
+        seen.add(k)
+        nxt, xy = read(k)
+        if pieces and np.linalg.norm(pieces[-1][-1] - xy[0]) > .001:
+            raise ValueError(f'Unexpected reach gap before {k}')
+        # In SWORD v17c some adjacent Amur reaches share the next or
+        # penultimate vertex. Stop at that exact sampled point to avoid
+        # drawing a spurious out-and-back before simplification.
+        if join_sword and pieces and not np.array_equal(pieces[-1][-1], xy[0]):
+            if np.array_equal(pieces[-1][-1], xy[1]):
+                xy = xy[1:]
+            elif np.array_equal(pieces[-1][-2], xy[0]):
+                pieces[-1] = pieces[-1][:-1]
+            else:
+                raise ValueError(f'No shared Amur node before {k}')
+        pieces.append(xy)
+        if k == end:
+            return sh.remove_repeated_points(sh.LineString(np.vstack(pieces)))
+        k = nxt
+    raise ValueError(f'Downstream loop at {k}')
+
+
 def rebuild(story, nav, guides, na, sword):
     import numpy as np
     import pyogrio
     import shapely as sh
     from shapely.ops import substring
-
-    def chain(start, end, read, *, join_sword=False):
-        pieces = []
-        k = start
-        seen = set()
-        while k not in seen:
-            seen.add(k)
-            nxt, xy = read(k)
-            if pieces and np.linalg.norm(pieces[-1][-1] - xy[0]) > .001:
-                raise ValueError(f'Unexpected reach gap before {k}')
-            # In SWORD v17c some adjacent Amur reaches share the next or
-            # penultimate vertex. Stop at that exact sampled point to avoid
-            # drawing a spurious out-and-back before simplification.
-            if join_sword and pieces and not np.array_equal(pieces[-1][-1], xy[0]):
-                if np.array_equal(pieces[-1][-1], xy[1]):
-                    xy = xy[1:]
-                elif np.array_equal(pieces[-1][-2], xy[0]):
-                    pieces[-1] = pieces[-1][:-1]
-                else:
-                    raise ValueError(f'No shared Amur node before {k}')
-            pieces.append(xy)
-            if k == end:
-                return sh.remove_repeated_points(sh.LineString(np.vstack(pieces)))
-            k = nxt
-        raise ValueError(f'Downstream loop at {k}')
 
     # HydroSHEDS v2 RIV 1 arcsecond, upstream to downstream.
     down = np.load(na/'na.npz')['down']
@@ -176,7 +182,7 @@ def rebuild(story, nav, guides, na, sword):
     splice(18, section(balsas, at(balsas, 12), at(balsas, 79)))
     expedition = routes[18]['path'][0]
     guides['aux'][0]['p'][2] = expedition[expedition.index(pin(points, 12)):][::-1]
-    for i, g, ids in [(3, amur, [263, 248, 264, 244, 219]), (25, balsas, story['routes'][25]['pts'])]:
+    for i, g, ids in [(3, amur, story['routes'][3]['pts'][1:]), (25, balsas, story['routes'][25]['pts'])]:
         distances = [at(g, k) for k in ids]
         path, access = [], []
         for a, b in zip(distances, distances[1:]):

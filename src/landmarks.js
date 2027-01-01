@@ -19,7 +19,7 @@ function localGeography(p){
 }
 function landmarkHTML(){
  const f=landmark,co=[f.lon,f.lat];
- const back=landmarkOrigin?action('geoBack','back','返回'+esc(P[landmarkOrigin.selected].t),'soft'):'';
+ const back=landmarkOrigin?action('geoBack','back','返回'+esc(landmarkOrigin.figure?'图集':P[landmarkOrigin.selected].t),'soft'):'';
  if(reach){
   const next=landmarks.get(reach.into);
   return head(f.name+'的下游',f.en,bookmarkButton('w-'+f.id))+
@@ -67,7 +67,7 @@ const temporaryModern='临时显示现代对照，关闭卡片后恢复。';
 function inspectLandmark(id,stay=false,instant=false,trace=false){
  const f=landmarks.get(id);
  if(!f)return;
- if(!landmark&&selected>=0&&!travel.hidden)landmarkOrigin=placeView();
+ if(!landmark&&(figure||selected>=0&&!travel.hidden))landmarkOrigin=placeView();
  pause();stopMotion();clearSearch();finishMeasure(false);endDepth(false);
  L.landmarks=true;
  if(f.modern&&!modern())toast(temporaryModern);

@@ -32,7 +32,7 @@ function loadBookmarks(){
  try{
   const list=JSON.parse(localStorage.getItem(bookmarkKey));
   if(Array.isArray(list))return [...new Set(list.map(k=>{
-   if(knownBookmark(k)||typeof k!=='string'||!/^r-(?:[78]|1[78])-\d+-\d+$/.test(k))return k;
+   if(knownBookmark(k)||typeof k!=='string'||!/^r-(?:3|[78]|1[78])-\d+-\d+$/.test(k))return k;
    const [,r,i,id]=k.split('-');
    return 'r-'+r+'-'+currentStop(+r,+i,2)+'-'+id;
   }).filter(knownBookmark))];
@@ -116,8 +116,8 @@ function bookmarkRow(key){
    +j?(j==='1'?'前篇':'后篇')+' · 章节地图':label?'第 '+p+' 个场景 · 章节地图':'章节地图','teal');
  }
  const r=routes[id],episode=r.episodes[j];
- return row('data-visit="'+id+','+j+'"','route',P[p].t+' · 第 '+(+j+1)+' 站',
-   [r.title,visitTitle(r,+j),episode[0]?'第 '+episode[0]+' 章':'行程参照'].filter(Boolean).join(' · '),'ocean');
+ return row('data-visit="'+id+','+j+'"','route',visitName(r,+j)+' · 第 '+(+j+1)+' 站',
+   [r.title,visitTitle(r,+j),episode[0]?'第 '+episode[0]+' 章':visitSource(r,+j)].filter(Boolean).join(' · '),'ocean');
 }
 function bookmarkList(){
  if(!sessionOnly)bookmarks=loadBookmarks();

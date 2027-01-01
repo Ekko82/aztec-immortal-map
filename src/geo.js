@@ -3,24 +3,6 @@ function bytes(key){
  const el=$(key);
  return el?parseBlock(el.textContent):localTile(key);
 }
-// Embedded map tiles carry a ~ prefix. Ascii85 uses an extra
-// digit per byte group, so the final short group is padded with digit 84.
-function travelBytes(raw){
- const bytes=new Uint8Array(Math.floor((raw.length-1)*4/5));
- let out=0;
- for(let i=1;i<raw.length;i+=5){
-  let x=0;
-  for(let k=i;k<i+5;k++){
-   const c=k<raw.length?raw.charCodeAt(k):117;
-   x=x*85+(c===118?27:c-33);
-  }
-  bytes[out++]=x>>>24;
-  if(out<bytes.length)bytes[out++]=x>>>16;
-  if(out<bytes.length)bytes[out++]=x>>>8;
-  if(out<bytes.length)bytes[out++]=x;
- }
- return bytes;
-}
 function parseBlock(raw){
  if(raw.charCodeAt(0)>=256)return unpackTile(raw);
  if(raw[0]==='~')return travelBytes(raw);
@@ -215,35 +197,53 @@ const cache=new Map(), failures=new Set(), running=new Map();
 let surfaceBuilds=0;
 let needed=new Map(), queue=[], totalPixels=0, totalPoints=0, version=0, refreshID=0, onlineFailed=false;
 const memoryCap=()=>D.mesh?(compact()?7200000:14000000):compact()?24500000:42500000;
-const maxPoints=()=>D.mesh?(compact()?290000:530000):1550000;
+// Mountain terrain and dense coastlines compete for memory in different
+// ways. Lend a limited part of unused phone pixel space to river paths.
+// Each extra vertex reserves 64 RGBA pixels as a conservative scheduling
+// allowance, not a measurement of the browser's internal Path2D format.
+const maxPoints=(spare=memoryCap()-totalPixels)=>!D.mesh?1550000:
+ compact()?290000+clamp(Math.floor(spare/64),0,22000):530000;
 function cacheTrim(saved,visibleOnly=false){
- const max=visibleOnly?0:memoryCap();
- if(totalPixels<=max&&totalPoints<=maxPoints())return;
- for(const [key,item] of cache){
-  // This single global shoreline is reused on every comparison. Keep it
-  // within the same total point budget after its first request.
-  if(needed.has(key)||saved?.has(key)||key==='water_1_0')continue;
-  // Switching to the novel should not discard the compact next zoom.
-  if(visibleOnly&&document.hidden&&item.img?.packed)continue;
-  if(item.img&&totalPixels>max){
-   totalPixels-=item.img.width*item.img.height;
-   if(item.img.close)item.img.close();else item.img.width=item.img.height=1;
-   cache.delete(key);
-  }else if(item.rows&&totalPoints>maxPoints()){
-   totalPoints-=item.count;cache.delete(key);
+ // A narrow unpredicted strip must not evict an entire adjacent zoom.
+ // This headroom is for retention only, never additional downloads.
+ const extra=!D.mesh||visibleOnly?0:compact()?1450000:3100000;
+ const max=visibleOnly?0:memoryCap()+extra;
+ const limit=()=>maxPoints()+(extra?(compact()?55000:96000):0);
+ if(totalPixels<=max&&totalPoints<=limit())return;
+ // A forecast was inserted more recently than the actual view. Reclaim
+ // those unused neighbours before evicting a just-visible return tile.
+ const back=visibleOnly||saved?null:resting?.tiles;
+ for(let pass=back?0:1;pass<=1;pass++){
+  for(const [key,item] of cache){
+   // This single global shoreline is reused on every comparison. Keep it
+   // within the same total point budget after its first request.
+   if((!pass&&back.has(key))||needed.has(key)||saved?.has(key)||key==='water_1_0')continue;
+   // Switching to the novel should not discard the compact next zoom.
+   if(visibleOnly&&document.hidden&&item.img?.packed)continue;
+   if(item.img&&totalPixels>max){
+    totalPixels-=item.img.width*item.img.height;
+    if(item.img.close)item.img.close();else item.img.width=item.img.height=1;
+    cache.delete(key);
+   }else if(item.rows&&totalPoints>limit()){
+    totalPoints-=item.count;cache.delete(key);
+   }
+   if(totalPixels<=max&&totalPoints<=limit())return;
   }
-  if(totalPixels<max&&totalPoints<maxPoints())break;
  }
 }
 function wakeMap(){
  version++;
- if(refreshID&&!queue.length&&!running.size){clearTimeout(refreshID);refreshID=0}
+ const waiting=queue.length||running.size&&Array.from(running.keys()).some(k=>needed.has(k));
+ if(refreshID&&!waiting){clearTimeout(refreshID);refreshID=0}
  // A full water/terrain composite can block the next mobile texture
  // upload. Once there is relief on screen, combine intermediate batches.
  // The first pass and the final, fully loaded pass keep their normal timing.
  if(!refreshID){
   const pending=queue.length&&lastData?.terrain?.length;
-  const wait=pending?(compact()?235:168):queue.length>6?(compact()?96:68):12;
+  // A slow connection still gets progressive updates. The final block
+  // always schedules the finished map immediately.
+  const wait=regularRelief()&&waiting?1000:
+   pending?(compact()?235:168):queue.length>6?(compact()?96:68):12;
   refreshID=setTimeout(()=>{refreshID=0;invalidate(1)},wait);
  }
 }
@@ -290,7 +290,6 @@ async function decodeAsset({key,url,ahead=false,source},signal){
   if(key.startsWith('ocean_'))return unpackMesh(oceanBlocks.get(key),0,false,block);
   if(key.startsWith('basin_'))return unpackMesh(basinBlocks.get(key),0,false,block);
   if(key.startsWith('mesh_')){
-   surfaceBuilds++;
    return makeSurface(blocks.get(key.slice(5)),block,ahead);
   }
   if(key.startsWith('cut'))return unpackMesh(blocks.get(key.slice(7)),Number(key.slice(3,6)),false,block);
@@ -367,6 +366,7 @@ function pump(){
  }
 }
 function submit(){
+ if(webEdition&&pendingGroups.size)stopIdlePacks(true); // @site
  for(const [k,c] of running)if(k.startsWith('net:')&&!needed.has(k))c.abort();
  queue=Array.from(needed.values()).filter(t=>!cache.has(t.key)&&!running.has(t.key)&&!incoming.has(originalKey(t.key))).sort((a,b)=>a.priority-b.priority);
  if(webEdition)atlas.classList.toggle('loading',!!(queue.length||running.size));
@@ -389,9 +389,9 @@ function copies(v,w,e,slack=0){
 }
 const riverWindows=Object.entries(D.riverExtents).map(([key,[w,s,e,n]])=>({key,w,e,s:merc(s),n:merc(n),level:Number(key.split('_')[2])||0}));
 D.riverExtents=null;
-function riverGroups(v,forecast){
+function riverGroups(v,forecast,crossing=true){
  // Include the next stream class when a short wheel turn can cross it. // @site
- if(webEdition&&forecast)v={...v,z:v.z+.35}; // @site
+ if(webEdition&&forecast&&crossing)v={...v,z:v.z+.35}; // @site
  // A reach is filed by its head. Its mouth can lie in another cell.
  const result=[],pad=5/v.k;
  for(const b of riverWindows){
@@ -404,7 +404,7 @@ function riverGroups(v,forecast){
  }
  return result;
 }
-function groups(v,name,pad=0,step=0){
+function groups(v,name,pad=0,step=0,forecast=null){
  const result=[], keys=vectorKeys[name],tile=name==='contour'?1:5;
  const south=latOf(v.s),north=latOf(v.n);
  for(let y=tile*Math.floor((south-pad)/tile);y<=north+pad;y+=tile){
@@ -412,6 +412,7 @@ function groups(v,name,pad=0,step=0){
    const x=wrap(u),k=x+'_'+y;
    const key=step?k+'_'+(step===100&&keys.has(k+'_100')?100:250):k;
    if(!keys.has(key))continue;
+   if(forecast){forecast(name+'_'+key);continue}
    const item=asset(name+'_'+key,name==='coast'?-60:name==='river'?-16:15);
    result.push([item?.rows,u-x]);
   }
@@ -805,13 +806,13 @@ async function shadeDEM(img,key){
 function regularRelief(){
  return D.mesh&&L.base==='terrain'&&!L.contours&&!soundings&&!measure;
 }
-// Idle work is limited to the next zoom near the centre. Protect both
+// Warm one level on either side of a settled camera. Protect both
 // settled views on a round trip and let visible requests take over a job.
 let warmTimer=0,parkTimer=0,warming=null,resting=null,lastWarm=null;
 function parkNeighbours(owner){
  const keys=[];
  for(const [key,item] of cache){
-  if(key.startsWith('mesh_')&&!needed.has(key)&&!item.img.packed&&item.img.width>=128)keys.push(key);
+  if(key.startsWith('mesh_')&&!needed.has(key)&&!item.img.packed&&item.img.width>=128&&blocks.get(key.slice(5)).size<1)keys.push(key);
  }
  function next(){
   parkTimer=0;
@@ -821,7 +822,7 @@ function parkNeighbours(owner){
    const key=keys.pop(),item=cache.get(key);
    if(!item||needed.has(key)||item.img.packed)continue;
    releaseWhenIdle();
-   parkSurface(item);
+   parkSurface(item/*@site*/,key/*@end*/);
    if(performance.now()>=stop)break;
   }
   if(keys.length)parkTimer=setTimeout(next,20);
@@ -842,6 +843,7 @@ function prepareNeighbours(v){
  if(overlaps)parkNeighbours(owner);
  view.fresh=!overlaps;
  if(webEdition&&!prefetchAllowed())view.fresh=false; // @site
+ view.coldWide=view.fresh&&v.z>5.8;
  warmTimer=setTimeout(()=>{view.fresh=false;warmRelief(v,owner,overlaps?back:null)},650);
 }
 // Spread a cold wake-up over the beginning of the gesture, while the
@@ -850,11 +852,17 @@ function wakeSurfaces(v){
  if(!resting||document.hidden)return;
  const dz=(zoomGoal??v.z)-resting.z;
  if(Math.abs(dz)<.22)return;
+ // When zooming out before preparation has finished, start only one
+ // destination. Do not submit a fresh queue on every touch or wheel frame.
+ if(resting.coldWide&&dz<-.82){
+  resting.coldWide=false;
+  prepareArrival(limit({...v,z:Math.min(v.z,resting.z-1.35)}));
+ }
  const direction=Math.sign(dz);
  if(resting.direction!==direction){
   const tasks=resting.tasks=[];
   resting.direction=direction;
-  const target=limit({...v,z:resting.z+(dz>0?1.2:-1)});
+  const target=limit({...v,z:resting.z+(dz>0?1.2:-1.4)});
   meshList(screenCamera(target,v.w+56,v.h+56,v.r),null,(b,weight)=>{
    const key='mesh_'+b.key;
    if(cache.get(key)?.img.packed)tasks.push({key,weight,size:b.size});
@@ -872,90 +880,185 @@ function wakeSurfaces(v){
  }
 }
 async function warmRelief(v,owner,back){
- const busy=()=>buffer!==owner||earth||exportLock||quick||panActive||document.hidden||
+ const busy=()=>buffer!==owner||earth||exportLock||saving||quick||panActive||document.hidden||
   !regularRelief()||!workersOK||queue.length||running.size||incoming.size||failures.size;
  if(busy()||warming)return;
  // Returning to the same camera must not spend another idle download
  // allowance on the outer fringe. Retry if a prepared tile was evicted.
- const stamp=[v.x.toFixed(7),v.y.toFixed(7),v.z.toFixed(7),v.w,v.h,v.r,L.streams].join('/');
+ const stamp=[v.x.toFixed(7),v.y.toFixed(7),v.z.toFixed(7),v.w,v.h,v.r,L.streams,L.waters,L.bathymetry].join('/');
  if(lastWarm?.stamp===stamp&&lastWarm.keys.length&&lastWarm.keys.every(key=>cache.has(key)))return;
+ const started=performance.now(),warmed=[];
  const saved=new Set(needed.keys());
- if(back)for(const key of back.tiles.keys())saved.add(key);
- let room=memoryCap(),points=maxPoints();
+ if(back)for(const key of back.tiles.keys())if(cache.has(key))saved.add(key);
+ // Merged water rings have a point count but no evictable row of their own.
+ for(const [key,item] of cache)if((item.count&&!item.rows)||key==='water_1_0')saved.add(key);
+ let room=memoryCap(),vertices=0;
+ const points=()=>maxPoints(room)-vertices;
  for(const key of saved){
   const item=cache.get(key),img=item?.img;
-  if(item?.rows)points-=item.count;
+  if(item?.count)vertices+=item.count;
   if(img)room-=img.width*img.height;
  }
  if(room<16000)return;
- const next=limit({...v,z:v.z+1.2});
- const area=/*@site*/webEdition?forecastWindow(next,v):/*@end*/screenCamera(next,v.w+56,v.h+56,v.r),list=[],goals=new Set();
- // A fringe river can displace a visible reach from the point budget
- // and force a second full repaint on the first pinch. Keep fringe data
- // compressed until needed, as for relief below.
- if(L.streams&&area.z>=5.98&&points>0)riverGroups(compact()?screenCamera(next):area,key=>{
-  if(!cache.has(key))goals.add(key);
- });
- function consider(b,weight){
-  // Include already-prepared neighbours in the same budget. Otherwise
-  // a second idle pass spends their space again on ever more distant tiles.
-  if(b.div>=128)list.push({b,weight});
- }
- // Fetch the whole forecast in compressed form. Only light the inner
- // tiles on a phone. A 20 px margin also covers off-centre pinches.
- const centre=compact()?screenCamera(next,v.w+40,v.h+40,v.r):area;
- meshList(centre,null,consider);
- // On a phone, keep the previous view for zooming back out. Only shade
- // additional parents here if there isn't a finer grid to prepare.
- if(v.z>5.8&&(!compact()||!list.length))meshList(screenCamera(limit({...v,z:v.z-1})),null,(b,w)=>consider(b,w+40));
- for(const {b} of list.sort((a,b)=>a.weight-b.weight)){
-  const key='mesh_'+b.key,size=(b.div+2)*(surfaceRows(b,b.div)+2);
-  if(size>room||saved.has(key)||goals.has(key))continue;
-  room-=size;
-  if(cache.has(key))saved.add(key);
-  else goals.add(key);
- }
- const packets=new Set(goals); // @site
- if(compact()&&webEdition)meshList(area,null,b=>{if(b.div>=128&&!cache.has('mesh_'+b.key))packets.add('mesh_'+b.key)}); // @site
- if(webEdition&&compact()&&L.streams&&area.z>=5.98&&points>0)riverGroups(area,key=>{if(!cache.has(key))packets.add(key)}); // @site
- const readAhead=webEdition&&idlePacks(packets); // @site
- for(const key of goals){
-  if(busy()||warming)return;
-  if(cache.has(key))continue;
-  let block=null;
-  if(webEdition&&!(block=await readAhead(key)))continue; // @site
-  await new Promise(ok=>setTimeout(ok,6));
-  if(busy()||warming)return;
-  if(cache.has(key))continue;
-  const task=decodeAsset({key,ahead:true,source:block}).catch(()=>null);
-  warming={key,task};
-  const item=await task;
-  warming=null;
-  if(!item||running.has(key))continue;
-  if(busy()){if(item.img)item.img.width=1;return}
-  if(item.img)totalPixels+=item.img.width*item.img.height;
-  else{
-   if(item.count>points)continue;
-   points-=item.count;totalPoints+=item.count;
+ const allowance={bytes:compact()?3500000:3800000,failed:new Set()}; // @site
+ // Both forecasts, the prior view and the current view share one pixel budget.
+ function choose(list,goals,cap){
+  for(const {b} of list.sort((a,b)=>a.weight-b.weight)){
+   const key='mesh_'+b.key,size=(b.div+2)*(surfaceRows(b,b.div)+2);
+   if(size>room||size>cap||saved.has(key)||goals.has(key)||vertices>maxPoints(room-size))continue;
+   room-=size;cap-=size;
+   if(cache.has(key))saved.add(key);
+   else goals.add(key);
   }
-  cache.set(key,item);
-  cacheTrim(saved);
  }
- lastWarm={stamp,keys:[...goals].filter(key=>cache.has(key))};
+ async function prepare(goals,packets,outer){
+  const readAhead=webEdition&&idlePacks(packets,allowance,busy,outer?(compact()?1:2):3); // @site
+  for(const key of goals){
+   if(busy()||warming)return;
+   if(cache.has(key)||outer&&points()<2000&&/^(?:river|coast)_/.test(key))continue;
+   let block=null;
+   if(webEdition&&!(block=await readAhead(key)))continue; // @site
+   await new Promise(ok=>setTimeout(ok,outer&&!widerFirst?10:6));
+   if(busy()||warming)return;
+   if(cache.has(key))continue;
+   const task=decodeAsset({key,ahead:true,source:block}).catch(()=>null);
+   warming={key,task};
+   const item=await task;
+   warming=null;
+   if(!item||running.has(key))continue;
+   if(busy()){if(item.img)item.img.width=1;return}
+   if(item.img)totalPixels+=item.img.width*item.img.height;
+   else{
+    if(item.count>points())continue;
+    vertices+=item.count;totalPoints+=item.count;
+   }
+   cache.set(key,item);saved.add(key);warmed.push(key);
+   cacheTrim(saved);
+  }
+  if(readAhead&&!busy())await readAhead(null); // @site
+  return !busy();
+ }
+ // A close-up often has no finer layer. Prepare the adjacent wider
+ // scale first on a phone showing local detail, or when zooming out.
+ const widerFirst=v.z>=(compact()?7.35:9)||back?.z>v.z+.2;
+ function inward(){
+  const next=limit({...v,z:v.z+1.2});
+  const area=/*@site*/webEdition?forecastWindow(next,v):/*@end*/screenCamera(next,v.w+56,v.h+56,v.r),list=[],goals=new Set();
+  // A fringe river can displace a visible reach from the point budget
+  // and force a second full repaint on the first pinch. Keep fringe data
+  // compressed until needed, as for relief below.
+  if(L.streams&&area.z>=5.98&&points()>0)riverGroups(compact()?screenCamera(next):area,key=>{
+   if(!cache.has(key))goals.add(key);
+  });
+  function consider(b,weight){
+   // Include already-prepared neighbours in the same budget. Otherwise
+   // a second idle pass spends their space again on ever more distant tiles.
+   if(b.div>=128)list.push({b,weight});
+  }
+  // Leave the outer fringe compressed even on desktop, reserving pixels
+  // for the wider view. The inner margin covers off-centre pinches.
+  const centre=compact()?screenCamera(next,v.w+40,v.h+40,v.r):
+   screenCamera(next,v.w+64,v.h+Math.max(64,v.h*.14),v.r);
+  meshList(centre,null,consider);
+  choose(list,goals,room);
+  const packets=new Set(goals);
+  if(webEdition)meshList(area,null,b=>{if(b.div>=128&&!cache.has('mesh_'+b.key))packets.add('mesh_'+b.key)}); // @site
+  if(webEdition&&compact()&&L.streams&&area.z>=5.98&&points()>0)riverGroups(area,key=>{if(!cache.has(key))packets.add(key)}); // @site
+  return prepare(goals,packets,false);
+ }
+ function outward(){
+  if(v.z<=5.8||playing)return true;
+  const wide=screenCamera(limit({...v,z:v.z-1.4}),v.w+Math.max(50,v.w*.095),v.h*1.15,v.r);
+  // Anticipate an off-centre pinch at the edges, but keep the fringe
+  // compressed when the current phone view already uses half the budget.
+  const core=compact()&&widerFirst?screenCamera(wide,v.w+32,v.h+40,v.r):wide;
+  const land=room<memoryCap()/2?core:wide,parents=[],outer=new Set();
+  meshList(land,null,(b,weight)=>parents.push({b,weight}));
+  choose(parents,outer,compact()?3600000:6000000);
+  const packets=new Set(outer);
+  if(webEdition)meshList(wide,null,b=>{if(!cache.has('mesh_'+b.key))packets.add('mesh_'+b.key)}); // @site
+  // Account for sea, lake and vector records in the same budgets.
+  function add(key){
+   if(saved.has(key)||packets.has(key))return;
+   const old=cache.get(key);
+   if(old){
+    if(old.img)room-=old.img.width*old.img.height;
+    if(old.rows)vertices+=old.count;
+    saved.add(key);
+    return;
+   }
+   packets.add(key);
+   const b=oceanBlocks.get(key)||basinBlocks.get(key),survey=surveyLakes.get(key);
+   if(b||survey){
+    // Survey rasters retain both an RGBA canvas and a 16-bit depth grid.
+    const pixels=b?(b.div+2)**2:Math.ceil(survey.cols*survey.rows*1.5);
+    if(pixels>room||vertices>maxPoints(room-pixels))return;
+    room-=pixels;
+   }else if(points()<2000)return;
+   outer.add(key);
+  }
+  if(wide.z>=5.27)groups(wide,'coast',0,0,add);else add('world_0_0');
+  if(L.streams){if(wide.z<5.98)add('rworld_0_0');else riverGroups(wide,add,false)}
+  if(depthEnabled()){
+   oceanList(core,core,false,add);basinList(wide,add);
+   if(webEdition&&core!==wide)oceanList(wide,wide,false,k=>{if(!cache.has(k))packets.add(k)}); // @site
+  }
+  return prepare(outer,packets,true).then(done=>{
+   if(done&&buffer===owner&&resting)resting.coldWide=false;
+   return done;
+  });
+ }
+ if(!await (widerFirst?outward():inward()))return;
+ function finish(){lastWarm={stamp,keys:warmed}}
+ if((!widerFirst&&v.z<=5.8)||playing){finish();return}
+ // A real gesture cancels the second pass. Even when decoded pixels
+ // are full we can still keep the other direction in compressed form.
+ warmTimer=setTimeout(async()=>{
+  if(busy()||warming||playing)return;
+  if(webEdition&&!prefetchAllowed())return; // @site
+  if(await (widerFirst?inward():outward()))finish();
+ },Math.max(0,(widerFirst?700:1600)-(performance.now()-started)));
 }
 // Keep a padded canvas during a pan. Moving the composited surface avoids
 // copying all of its pixels through a second canvas on each pointer move.
 // Restore a one-to-one viewport and its full quality when the gesture ends.
 let buffer=null,lastData=null,exportLock=false;
-// Keep at most one already drawn phone view for the return leg. Its small
-// border belongs to the original pan canvas, so this requires no extra copy.
-let shelf=null;
+// Hold at most two complete local views. The live labels and route are
+// drawn separately, so an old selection never travels with the relief.
+const recentViews=[];
+function releasePan(pan){
+ if(pan&&!recentViews.some(view=>view.pan===pan))pan.canvas.width=1;
+}
+function forgetViews(){
+ for(const view of recentViews)if(view.pan!==buffer?.pan)view.pan.canvas.width=1;
+ recentViews.length=0;
+}
+function sameView(a,b){
+ return Math.abs(a.z-b.z)<1e-9&&Math.abs(near(a.x,b.x)-b.x)+Math.abs(a.y-b.y)<1e-9;
+}
+function keepView(view){
+ if(!view.complete||view.active||view.w*view.h*view.r*view.r>3000000)return;
+ const index=recentViews.findIndex(a=>sameView(a,view));
+ if(index>=0){
+  recentViews.push(recentViews.splice(index,1)[0]);
+  return;
+ }
+ if(recentViews.length>=2)releasePan(recentViews.shift().pan);
+ let pan=view.pan;
+ if(!pan){
+  const canvas=document.createElement('canvas');
+  canvas.width=map.width;canvas.height=map.height;
+  const ctx=canvas.getContext('2d',{alpha:false});
+  if(!ctx||ctx.isContextLost?.()){canvas.width=1;return}
+  ctx.drawImage(map,0,0);pan={canvas,pad:0};
+ }
+ recentViews.push({...view,pan});
+}
 function dropBackdrop(){
  clearTimeout(previewTimer);
  clearTimeout(warmTimer);clearTimeout(parkTimer);parkTimer=0;
- if(shelf?.pan&&shelf.pan!==buffer?.pan)shelf.pan.canvas.width=1;
- if(buffer?.pan)buffer.pan.canvas.width=1;
- shelf=buffer=outlines=null;
+ forgetViews();releasePan(buffer?.pan);
+ buffer=outlines=null;
 }
 // Keep the displayed map and current data if the reader switches apps.
 function hideBackdrop(){
@@ -964,7 +1067,7 @@ function hideBackdrop(){
  // neither the pan copy nor a repaint when the same tab returns.
  const still=buffer;
  dropBackdrop();
- if(still&&!still.active){still.pan=null;buffer=still}
+ if(still&&!still.active){still.pan=null;still.kept=false;buffer=still}
  cacheTrim(null,true);
  clearTimeout(planeTimer);releasePlanes();
 }
@@ -978,9 +1081,9 @@ function resumeBackdrop(){
 // Do not prepare during a gesture, fetch a wider view, or trade a detailed
 // shoreline for the overview just because an outer tile is still absent.
 function panSurface(v){
- if(!compact()||!D.mesh||buffer?.active||queue.length||running.size||incoming.size||
+ if(!D.mesh||buffer?.active||queue.length||running.size||incoming.size||
     L.base==='online'||L.base==='satellite'||L.contours||failures.size)return;
- const pad=60;
+ const pad=compact()?60:84;
  const outer=screenCamera(v,v.w+2*pad,v.h+2*pad,v.r);
  if(!Number.isInteger(pad*v.r)||outer.w*outer.h*v.r*v.r>2400000)return;
  const job=wantMap(outer,true);
@@ -988,7 +1091,7 @@ function panSurface(v){
  const canvas=document.createElement('canvas');
  sizeCanvas(canvas,outer.w,outer.h,outer.r);
  const context=canvas.getContext('2d',{alpha:false});
- if(!context)return;
+ if(!context||context.isContextLost?.())return;
  renderMap(context,outer,job);
  return {canvas,pad};
 }
@@ -1006,9 +1109,20 @@ function paintBackground(v,flags=0){
  const browsing=same&&active&&(zoomGoal!==null||pointers.size>1)&&regularRelief();
  // One touch gesture often spans a little over a full zoom level.
  // Avoid rebuilding the entire surface just before the finger lifts.
- const reuseLimit=browsing&&compact()?2.75:2.12;
+ const reuseLimit=browsing?2.8:2.12;
+ const local=same&&regularRelief()&&!failures.size;
+ if(recentViews.length&&(!local||recentViews.some(a=>a.key!==key||Math.abs(v.z-a.z)>2.35||
+   Math.abs(a.y-v.y)>a.h/a.k||Math.abs(near(a.x,v.x)-v.x)>a.w/a.k)))forgetViews();
  if(browsing)wakeSurfaces(v);
- if(!shelf&&browsing&&scale>1&&buffer.pan&&!failures.size)shelf=buffer;
+ if(local&&!buffer.active&&(browsing||panActive)&&!sameView(buffer,v)){
+  if(!buffer.kept){
+   buffer.kept=true;
+   keepView(buffer);
+   for(const slot of surfacePool)if(!slot.job){
+    clearTimeout(slot.timer);slot.timer=setTimeout(()=>stopSurface(slot),3900);
+   }
+  }
+ }
  if(same&&active&&scale<reuseLimit&&dx<=slack&&dy<=slack&&dx+buffer.w*scale>=v.w-slack&&dy+buffer.h*scale>=v.h-slack){
   map.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')';
   return;
@@ -1017,14 +1131,10 @@ function paintBackground(v,flags=0){
     Math.abs(scale-1)<1e-9&&Math.abs(dx)+Math.abs(dy)<1e-5){
   map.style.transform='';return;
  }
- if(shelf&&(!same||!regularRelief()||shelf.key!==key||failures.size||
-   v.z<shelf.z-1e-8||v.z>shelf.z+2.3||Math.abs(shelf.y-v.y)>shelf.h/shelf.k||
-   Math.abs(near(v.x,shelf.x)-shelf.x)>shelf.w/shelf.k)){
-  if(shelf.pan!==buffer?.pan)shelf.pan.canvas.width=1;
-  shelf=null;
- }
- // Switch to the wider, ready image when the current frame runs out
- // of border. It can only be used if it covers the entire viewport.
+ // Change to a saved wider view only when it covers the entire frame.
+ const shelf=recentViews.find(a=>a.z<v.z+slack&&v.z-a.z<1.5&&
+  Math.abs(near(a.x,v.x)-v.x)*v.k<=a.w*(2**(v.z-a.z)-1)/2+slack&&
+  Math.abs(a.y-v.y)*v.k<=a.h*(2**(v.z-a.z)-1)/2+slack);
  if(shelf&&browsing&&scale<1){
   const ratio=2**(v.z-shelf.z);
   const left=(v.w-shelf.w*ratio)/2+(near(shelf.x,v.x)-v.x)*v.k;
@@ -1033,7 +1143,7 @@ function paintBackground(v,flags=0){
    sizeCanvas(map,v.w,v.h,v.r);map.style.width=map.style.height='';
    bg.resetTransform();bg.drawImage(shelf.pan.canvas,-shelf.pan.pad*v.r,-shelf.pan.pad*v.r);
    map.style.transform='translate3d('+left+'px,'+top+'px,0) scale('+ratio+')';
-   if(buffer?.pan&&buffer.pan!==shelf.pan)buffer.pan.canvas.width=1;
+   releasePan(buffer?.pan);
    buffer={...shelf,drawR:v.r,width:v.w,height:v.h,active:true,version,pan:null};
    return;
   }
@@ -1042,7 +1152,7 @@ function paintBackground(v,flags=0){
  const reuse=held&&Math.max(Math.abs(dx),Math.abs(dy))<=held.pad;
  // Keep the usual request area centred on the live camera, including
  // the small halo that will be needed once the gesture ends.
- const margin=active?(compact()?68:114):12;
+ const margin=active?(compact()?76:126):12;
  // During wheel and two-finger zoom, a transient level may need more
  // tiles than both endpoints together. Use cached layers for these frames.
  // A slightly wider frame on the way out survives the next few inputs.
@@ -1053,17 +1163,20 @@ function paintBackground(v,flags=0){
  // queued its destination. Don't replace it with tiles for each passing view.
  const sliding=panActive&&same&&scale===1&&lastData?.terrain?.length&&regularRelief();
  const pass=!!(browsing||travelling||sliding);
- const job=reuse?lastData:wantMap(request,pass,active?request:v,pass);
- if(!active&&!compact()&&D.mesh&&same&&buffer.active&&scale===1&&!L.contours&&
-    L.base!=='online'&&L.base!=='satellite'&&!failures.size&&dx<=0&&dy<=0&&
-    dx+buffer.w>=v.w&&dy+buffer.h>=v.h&&
+ const transient=pass&&local&&(browsing||sliding||travelling&&resting&&
+  Math.abs(v.y-resting.y)<v.h/v.k&&Math.abs(near(v.x,resting.x)-resting.x)<v.w/v.k);
+ const job=reuse?lastData:wantMap(request,pass,active?request:v,transient?'local':pass);
+ if(!active&&D.mesh&&same&&!L.contours&&
+    L.base!=='online'&&L.base!=='satellite'&&!failures.size&&dx<=slack&&dy<=slack&&
+    dx+buffer.w*scale>=v.w-slack&&dy+buffer.h*scale>=v.h-slack&&
+     ((regularRelief()&&scale<=2.8)||buffer.active&&scale===1)&&
     (queue.length||Array.from(running.keys()).some(k=>needed.has(k)))){
-  // The active surface already covers the final camera. Give visible tiles
-  // a single normal refresh window before rebuilding the whole backdrop.
-  const now=performance.now(),remaining=(buffer.until??=now+68)-now;
+  // A few late vectors otherwise force two full shoreline and relief
+  // repaints. Hold the current image briefly only when it covers every edge.
+  const now=performance.now(),remaining=(buffer.until??=now+(regularRelief()?260:68))-now;
   if(remaining>0){
    if(!refreshID)refreshID=setTimeout(()=>{refreshID=0;invalidate(1)},remaining);
-   map.style.transform='translate3d('+dx+'px,'+dy+'px,0)';
+   map.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')';
    return;
   }
  }
@@ -1081,17 +1194,16 @@ function paintBackground(v,flags=0){
  const tx=wider?(v.w-bv.w*factor)/2:(reuse?dx:0)-pad;
  const ty=wider?(v.h-bv.h*factor)/2:(reuse?dy:0)-pad;
  map.style.transform=pad?'translate3d('+tx+'px,'+ty+'px,0) scale('+factor+')':'';
- const rewind=shelf&&!active&&!queue.length&&!running.size&&!incoming.size&&Math.abs(v.z-shelf.z)<1e-9&&
-  Math.abs(near(v.x,shelf.x)-shelf.x)+Math.abs(v.y-shelf.y)<1e-9;
- const pan=!active&&(rewind?shelf.pan:!shelf&&panSurface(v));
+ const complete=!active&&!queue.length&&!running.size&&!incoming.size&&!failures.size;
+ const rewind=complete&&local&&recentViews.find(a=>sameView(a,v));
+ const pan=!active&&(rewind?rewind.pan:panSurface(v));
  if(reuse||pan){
   bg.resetTransform();
   if(reuse)bg.drawImage(held.canvas,0,0);
   else bg.drawImage(pan.canvas,-pan.pad*v.r,-pan.pad*v.r);
  }else renderMap(bg,drawR===bv.r?bv:{...bv,drawR},job);
- if(buffer?.pan&&buffer.pan!==shelf?.pan&&buffer.pan!==pan)buffer.pan.canvas.width=1;
- if(rewind)shelf=null;
- buffer={...bv,drawR,width:v.w,height:v.h,key,active,version,pan};lastData=job;
+ if(buffer?.pan!==pan)releasePan(buffer?.pan);
+ buffer={...bv,drawR,width:v.w,height:v.h,key,active,version,pan,complete};lastData=job;
  if(L.contours&&!((flags|dirty)&2))invalidate(2);
  if(!active&&!queue.length&&!running.size&&!incoming.size){
   drawPreviews(true);prepareNeighbours(v);

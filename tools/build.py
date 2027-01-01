@@ -351,7 +351,7 @@ def reader_sections(data):
     """Front-load the searchable fields without adding a second catalogue."""
     groups = {
         'P': ('t', 'v', 'n', 'aliases', 'basis', 'group', 'seat', 'label', 'periodLabel', 'storySpelling', 'historic', 'period', 'referenceChapter'),
-        'gazetteer': ('name', 'region', 'chapters', 'aliases', 'type', 'id', 'unlocated', 'encounters', 'prefer', 'legs', 'site', 'views'),
+        'gazetteer': ('name', 'region', 'chapters', 'aliases', 'type', 'id', 'unlocated', 'encounters', 'prefer', 'legs', 'site', 'views', 'mapGuide'),
         'landmarks': ('name', 'en', 'aliases', 'group', 'id', 'type'),
     }
     names,notes,rest = {},{},dict(data)
@@ -404,6 +404,27 @@ def lite_keys(mesh,places):
     """Keep the Mexico insets and at least a regional surface at every stop."""
     grid={tuple(r[:3]):r[3] for r in mesh}
     keep={k for k in grid if in_core(k)}
+    # Keep a mid-scale surface around the Pacific approaches and the
+    # highland towns. The 109 m close-ups stay in the full map.
+    # Include the 1-degree parent surface so the edge of a regional inset
+    # blends into 869 m terrain instead of jumping straight to 2.17 km.
+    keep.update((x,y,s) for x,y,s in grid if s==1 and -99<=x<-89 and 13<=y<18)
+    keep.update((x,y,s) for x,y,s in grid if s==.5 and (
+        -97<=x<-96 and 16<=y<17.5 or -96<=x<-92 and 15<=y<17.5 or
+        -92<=x<-90 and 14<=y<16 or -90<=x<-89 and 14.5<=y<15.5))
+    # At the author's river stops keep a 217 m neighbourhood plus its
+    # one-degree parent. These are compressed assets, not extra live canvases.
+    stops={262,872,873,263,896,248,264,244,243,219,385,874}
+    for p in places:
+        if p['index'] not in stops:
+            continue
+        u,v=p['co']
+        for s,d in ((1,.55),(.5,.24)):
+            for a in range(floor((u-d)/s),floor((u+d)/s)+1):
+                for b in range(floor((v-d)/s),floor((v+d)/s)+1):
+                    k=(a*s,b*s,s)
+                    if k in grid:
+                        keep.add(k)
     for place in places:
         u,v=place['co']
         def cell(s):
@@ -495,9 +516,18 @@ def build():
     data=metadata()
     # Keep the exact fit of every itinerary even when only the stations
     # have arrived. World copies are chosen relative to the first vertex.
-    for route in data['guides']['routes']:
+    for trip,route in zip(data['routes'],data['guides']['routes'],strict=True):
         line=[p for leg in route['path'] for p in leg]
         if not line:continue
+        if 'transfer' in trip:
+            # Mode changes refer to towns. Where a town is off the channel
+            # split at its matching bank, never at a hard-coded vertex index.
+            banks={tuple(p):q for q,p in route['access']}
+            pins=[data['P'][i]['co'] for i in trip['transfer']]
+            cuts=[line.index(banks.get(tuple(p),p)) for p in pins]
+            if len(route['path'])!=1 or not 0<cuts[0]<cuts[1]<len(line)-1:
+                raise ValueError('Review the return route transitions')
+            route['cuts']=cuts
         start=line[0][0]
         def west(p):
             return p[0]+360*floor((start-p[0])/360+.5)
@@ -536,6 +566,7 @@ def build():
                not line.lstrip().startswith('//') for line in lines):
         own='\n'.join(line.lstrip() for line in lines
                       if line.strip() and not line.lstrip().startswith('//'))
+    js+=text(SRC/'ascii85.js')+'\n'
     notice,codec=js.split('const atlasInflate=',1)
     codec=notice+compact_web('const atlasInflate='+codec+text(SRC/'directory.js'))
     book=text(SRC/'local-book.js').strip()
@@ -557,7 +588,7 @@ def build():
     # transit. The same inert data accompanies a saved portable copy.
     journeys=[]
     for r in data['routes']:
-        stops=[[data['P'][n]['t'],*e] for n,e in zip(r['pts'],r.pop('episodes'),strict=True)]
+        stops=[[r.get('stopNames',{}).get(str(n),data['P'][n]['t']),*e] for n,e in zip(r['pts'],r.pop('episodes'),strict=True)]
         journeys.append([r['title'],stops,r.get('turn')])
     cards='<script type="application/json" id="journeys">'+compact(journeys).replace('<','\\u003c')+'</script>'
     common=head+splash+'\n<template id="shell">'+text(SRC/'shell.html')+cards+'</template>\n'
@@ -578,7 +609,7 @@ def build():
     local_tail=re.sub(r'/\*@site\*/.*?/\*@end\*/','',local_tail)
     # The website may read just the visible interval of a packed file.
     # The portable edition decodes individual inline blocks.
-    web_js=text(SRC/'ranges.js')+'\n'+own.replace('/*@site*/','').replace('/*@end*/','')
+    web_js=text(SRC/'pack-store.js')+'\n'+text(SRC/'ranges.js')+'\n'+own.replace('/*@site*/','').replace('/*@end*/','')
     web=ROOT/'index.html'
     offline=ROOT/'dist/aztec-immortal-map.html'
     offline.parent.mkdir(exist_ok=True)
@@ -598,9 +629,8 @@ def build():
         # Stream the first chapter cards before the much larger base map.
         # The portable HTML and its no-script file preview stay unchanged.
         sections=reader_sections(data)
-        # The main payload is read by parseBlock, just like embedded tiles.
-        # Keep the early lookup and chapter sections usable before that code arrives.
-        sections['data']=travel_block(b64decode(sections['data']))
+        # The early directory and final map use the same short text encoding.
+        sections={k:travel_block(b64decode(v)) for k,v in sections.items()}
         total=sum(map(len,sections.values()))+len(manifest)+sum(1+(5*len(blocks[k])+3)//4 for k in EMBED)
         pos,r=next((i,r) for i,r in enumerate(data['routes']) if r.get('series')=='黑狼东征玛雅')
         entry=(text(SRC/'entry.html').replace('// @chapter-number',chapter_number)
@@ -614,6 +644,10 @@ def build():
         code,after=code.split('</script>',1)
         entry=before+'<script>'+compact_web(code)+'</script>'+after
         prefix=common.split('<script type="application/x-atlas-deflate" id="data">',1)[0]
+        # Compress the early itinerary without delaying the station picker.
+        # The start panel restores the inert JSON also used for portable saves.
+        trips=travel_block(b64decode(payload(journeys)))
+        prefix=prefix.replace(cards,'<script type="application/x-atlas-deflate" id="journeys">'+trips+'</script>')
         # Keep the hosted counter outside the saved map and its logic script.
         usage=text(SRC/'visits.js')
         assert '</script' not in usage.lower()

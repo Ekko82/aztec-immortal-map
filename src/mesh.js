@@ -67,12 +67,13 @@ function expand(key,block,transient=false){
  // opt in when the caller consumes the bytes synchronously.
  return atlasInflate(b.subarray(4),transient?scratchBytes(size):new Uint8Array(size));
 }
-function unpackMesh(b,interval=0,fieldOnly=false,block=null) {
+function unpackMesh(b,interval=0,fieldOnly=false,block=null/*@site*/,target=null/*@end*/) {
  releaseWhenIdle();
  const raw=expand(b.asset||'mesh_'+b.key,block,true);
  if(!fieldOnly&&!interval&&!b.asset)surfaceRim(b);
  const result=meshFaces(b,raw,interval,fieldOnly);
  if(b.asset||fieldOnly||interval)return result;
+ if(target)rememberShade(target,result.img,packColours(result.img.rgba)); // @site
  return installSurface(result);
 }
 // Keep the transferable part self-contained. Worker and main thread use
@@ -553,7 +554,7 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
   }
   return pixels;
  }
- function surfaceJob({data:{b,bytes,packed,spare,ahead}}){
+ function surfaceJob({data:{b,bytes,packed,spare,ahead/*@site*/,memo/*@end*/}}){
   if(spare)planes.colour=new Uint8ClampedArray(spare);
   const item=packed&&bytes[3]===129&&!(bytes[6]&2)?
    expandSurface(bytes,b):meshFaces(b,packed?expandSurface(bytes):bytes);
@@ -561,6 +562,8 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
   if(ahead&&(img.packed=packColours(img.rgba))){
    delete img.rgba;
    postMessage(item,[img.packed.buffer]);
+  }else if(memo&&(item.memo=packColours(img.rgba))){ // @site
+   postMessage(item,[img.rgba.buffer,item.memo.buffer]); // @site
   }else postMessage(item,[img.rgba.buffer]);
  }
  return {meshFaces,expandSurface,featherWidth,surfaceJob,surfaceRows,scratchBytes,releasePlanes,unpackColours,packColours};
@@ -583,8 +586,15 @@ function surfaceRim(b){
 // A recently used level stays ready during a round trip. Once the reader
 // stops, put only its off-screen tiles back into compact storage. Keep the
 // joined gutters as drawn, including translucent shoreline samples.
-function parkSurface(item){
+function parkSurface(item/*@site*/,key/*@end*/){
  const canvas=item.img,{width,height,rims,cols}=canvas;
+ // Prefer the worker's lossless colours over a GPU readback. The original // @site
+ // border samples are unjoined, so link them against the next visible set. // @site
+ if(webEdition){ // @site
+  const raw=groupBlock(key); // @site
+  const tile=raw&&paintPacket(blocks.get(key.slice(5)),raw)?.tile; // @site
+  if(tile){item.img=tile;item.joined=0;canvas.width=canvas.height=1;return} // @site
+ } // @site
  const ctx=canvas.getContext('2d');
  if(!ctx||ctx.isContextLost?.())return;
  let pixels;
@@ -629,7 +639,9 @@ function assignSurface(slot){
  const job=surfaceQueue.shift();
  if(!job){
   slot.job=null;
-  slot.timer=setTimeout(()=>stopSurface(slot),1600);
+  // Keep a trained worker for the first follow-up pan. Recreating a
+  // worker per small batch costs more than decoding a few adjacent cells.
+  slot.timer=setTimeout(()=>stopSurface(slot),3900);
   return;
  }
  clearTimeout(slot.timer);
@@ -663,6 +675,8 @@ function surfaceWorker(){
  worker.onmessage=e=>{
   // putImageData copies the pixels. Transfer that same backing store back
   // to this worker only after the copy, never while a canvas is using it.
+  if(webEdition)rememberShade(slot.job.target,e.data.img,e.data.img.packed||e.data.memo); // @site
+  delete e.data.memo; // @site
   if(e.data.img.packed)slot.job.done(e.data);
   else{
    slot.spare=e.data.img.rgba.buffer;
@@ -673,16 +687,25 @@ function surfaceWorker(){
  return slot;
 }
 async function makeSurface(b,block,ahead=false){
- if(!workersOK||b.div<128)return unpackMesh(b,0,false,block);
+ if(!workersOK||b.div<128){surfaceBuilds++;return unpackMesh(b,0,false,block)}
  const data=block||bytes('mesh_'+b.key),packed=data[3]===128||data[3]===129;
  // Small, inline overview blocks are cheaper locally on phones.
  // Hand the 256-cell sheets and the adaptive codec to a background worker.
- if(!ahead&&!packed&&compact()&&b.div<=128)return unpackMesh(b,0,false,data);
  surfaceRim(b);
+ const target=webEdition&&paintPacket(b,block); // @site
+ if(target?.tile){ // @site
+  const item={img:target.tile}; // @site
+  if(ahead&&b.size<1||restoreSurface(item))return item; // @site
+ } // @site
+ surfaceBuilds++;
+ if(!ahead&&!packed&&compact()&&b.div<=128&&(!resting||!surfacePool.length))
+  return unpackMesh(b,0,false,data/*@site*/,target/*@end*/);
  // Never transfer a subarray of a shared pack. Keep it for later contours.
  const raw=packed?data.slice():expand('mesh_'+b.key,data);
  const item=await new Promise(done=>{
-  surfaceQueue.push({msg:{b,bytes:raw,packed,ahead},done});
+  // Keep the nearby parent level drawable during a drag. Packing it here
+  // would force the first exposed strip to use the world overview.
+  surfaceQueue.push({/*@site*/target,/*@end*/msg:{b,bytes:raw,packed,ahead:ahead&&b.size<1/*@site*/,memo:!!target/*@end*/},done});
   try{
    const slot=surfacePool.find(s=>!s.job)||(surfacePool.length<(compact()?1:2)&&surfaceWorker());
    if(slot)assignSurface(slot);
@@ -795,7 +818,7 @@ function hasDetail(v,b,w,full){
  return false;
 }
 function meshList(v,lines,forecast,passing=false){
- const result=[],z=v.z;
+ const result=[],z=passing==='local'?Math.max(v.z,cam.z):v.z;
  const passes=levels.map(s=>[s,meshOpacity(s,z,Math.max(0,Math.log2(v.r)))]).filter(([,a])=>a>0);
  const full=failures.size||L.contours||L.base==='plain'?[]:
   passes.filter(([s,a])=>s<=1&&a===1).map(([s])=>s);
@@ -813,7 +836,11 @@ function meshList(v,lines,forecast,passing=false){
     const weight=-s*1.5+Math.hypot(dx,dy)*9,offset=w-b.w;
     if(forecast){forecast(b,weight);continue}
     const tile=asset('mesh_'+b.key,weight);
-    if(passing&&(!tile||tile.img.packed)){incomplete=true;break}
+    if(passing&&(!tile||tile.img.packed)){
+     // A missing margin tile must not blank the entire visible level.
+     if(passing==='local')continue;
+     incomplete=true;break;
+    }
     if(tile&&restoreSurface(tile)){
      if(v.k*v.r>b.d||tile.img.cols)linkEdges(b,tile);
      result.push([b,offset,tile.img,opacity]);

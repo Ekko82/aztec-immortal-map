@@ -271,6 +271,14 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
 .voyageKey span:before{content:"";display:inline-block;width:17px;height:5px;border-radius:4px;background:#2478f3}
 .voyageKey span+span:before{background:#164fae}
 .voyageKey small{font-size:11px}
+.journeyModes{display:flex;gap:9px;align-items:center;color:#455367;font-size:12px;flex-wrap:wrap;margin-top:7px}
+.journeyModes span{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
+.journeyModes span:before{content:"";width:15px;border-top:4px solid #ba712e;border-radius:2px}
+.journeyModes span:nth-child(2):before{border-color:#2478f3}
+.journeyModes span:nth-child(3):before{border-top:3px dashed #66798e;border-radius:0}
+.journeyModes button{margin-left:auto;padding:4px 0 4px 3px;min-height:29px;color:#1158ad;font-size:inherit;white-space:nowrap}
+.journeyModes svg{height:14px;width:14px}
+@media(max-width:380px){.journeyModes{gap:5px;font-size:11px}}
 .visitLabel{margin-left:7px;padding:2px 6px;color:#2063be;background:#eef5ff;border-radius:6px;font-size:11px;font-weight:500;font-style:normal}
 .returnVisit .visitLabel{color:#163d88;background:#e0eafa}
 .journeyList .item{position:relative;gap:15px}
@@ -631,6 +639,9 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
 .figNav button svg{width:16px;height:16px}
 .figDetail p{font-size:14px;line-height:1.68;margin:11px 0}
 .figKey{color:#625948;display:flex;align-items:center;font-size:12.5px;margin:11px 0;gap:6px}
+.figKey:has(.guideTrip){flex-wrap:wrap;margin:5px 0 7px}
+.figKey .guideTrip{margin-left:auto;background:#1766c6;color:#fff;min-height:33px;border-radius:18px;padding:0 11px;gap:5px;font-size:12px;font-weight:600}
+.guideTrip svg{height:15px;width:15px}
 .figKey i{width:12px;height:12px;background:#fbedd0;border:2px solid #b77917;border-radius:10px}
 .figKey i.figLegend{height:0;width:21px;border:none;border-radius:0;border-top:2.6px dashed #bd6a23}
 .figKey:has(.armyKey){flex-wrap:wrap}
@@ -659,10 +670,24 @@ summary{cursor:pointer;font-size:13px;color:#2e526e;padding:3px 0}
 .streetGuide .main{fill:#804920;font-weight:600}
 .guideHeader{position:sticky;top:0;z-index:2;background:#fff}
 #drawer .guideHeader .panelTop{position:static}
+#drawer .guideHeader h1{text-wrap:balance}
+@media(max-width:355px){#drawer .guideHeader .panelTop h1{font-size:16px}}
 .guideHeader .figDetail{padding-bottom:6px;border-bottom:1px solid var(--line)}
 .guideHeader+.figDetail{padding-top:0}
 .figDetail :is(button,.roadNote){scroll-margin-top:126px}
 .figPlaces{padding:0 0 6px}
+.atlasSection [hidden],.atlasSection[hidden]{display:none}
+.atlasChapter{padding:6px 16px 0}
+.atlasChapter .token{color:#805409;background:#fff7e3;border-color:#edd8a7}
+.atlasFilters{gap:5px;padding:10px 13px 4px}
+.atlasFilters .token{min-height:34px;font-size:12px;padding:5px 9px}
+.portTable{width:100%;font-size:13px;margin:6px 0 10px;border-spacing:0;font-variant-numeric:tabular-nums}
+.portTable caption{color:var(--mute);font-size:12px;text-align:left;padding:0 0 7px}
+.portTable :is(th,td){text-align:right;padding:0 6px;height:34px;border-bottom:1px solid var(--line)}
+.portTable thead th{background:#eff5fa;font-size:12px;font-weight:500;color:#435976}
+.portTable th:first-child{text-align:left}
+.portTable button{min-height:36px;color:#135bb0;font-weight:600;padding:0;background:none}
+.portTable button:hover{text-decoration:underline}
 .guideRelated{margin:5px 0 8px;padding:9px 0;border-top:1px solid var(--line)}
 .guideRelated h3{font-size:13px;color:var(--mute);margin:0 0 8px;font-weight:500}
 .guideRelated .figPlaces button{background:#f3f7fb;border-color:transparent}

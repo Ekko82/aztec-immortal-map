@@ -211,7 +211,7 @@ def check_legacy(p, version):
 
 def run():
     routes = STORY['routes']
-    assert len(STORY['P']) >= 656 and len(routes)==29 and sum(len(r['pts']) for r in routes)==306
+    assert len(STORY['P']) >= 656 and len(routes)==29 and sum(len(r['pts']) for r in routes)==309
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv('CHANNEL') or None, headless=True,
                                      args=['--disable-background-networking','--no-first-run'])

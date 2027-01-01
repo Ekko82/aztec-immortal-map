@@ -29,11 +29,11 @@ def check_picker(p,press):
             if(pick.selectedOptions[0].text!==name||step.length!==stops.length)return false;
             if(root.querySelector('article p').textContent!==stops[0][2])return false;
             for(const [j,[place,ch,summary]] of stops.entries()){
-                if(!ch||!summary||!step.options[j].text.includes(place))return false;
+                if((!ch&&!(i===3&&[1,3,6,7].includes(j)))||!summary||!step.options[j].text.includes(place))return false;
                 count++;
             }
         }
-        return pick.length===29&&count===306;
+        return pick.length===29&&count===309;
     }""")
     press('[data-cancel]')
     assert not p.evaluate('location.hash')

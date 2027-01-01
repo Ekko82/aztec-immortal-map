@@ -123,7 +123,7 @@ function waterTexture(b,n,h,px){
  ctx.putImageData(data,0,0);
  return img;
 }
-function oceanList(v,visible=v,passing=false){
+function oceanList(v,visible=v,passing=false,forecast=null){
  const list=[],levels=[[512,5.61],[256,4.44],[128,2.98],[32,0]];
  for(let y=Math.max(0,Math.floor((180-v.n)/oSpan));y<=Math.min(31,Math.floor((180-v.s)/oSpan));y++)
   for(let x=Math.floor((v.l+180)/oSpan);x<=Math.floor((v.e+180)/oSpan);x++){
@@ -137,9 +137,20 @@ function oceanList(v,visible=v,passing=false){
     const b=oceanBlocks.get(oKey(x,y,div));
     if(!b||failures.has(b.asset))continue;
     const f=div===32?1:clamp((v.z-minZoom)/.84,0,1),off=(x-b.tx)*oSpan;
+    if(forecast){
+     forecast(b.asset);
+     if(f===1&&opaqueOcean(b,v,off)){
+      if(div>32&&oceanBlocks.has(oKey(x,y,32)))forecast(oKey(x,y,32));
+      break;
+     }
+     continue;
+    }
     const item=asset(b.asset,-13+Math.log2(div)+Math.hypot((b.w+b.e)*.5+off-v.x,(b.n+b.s)*.5-v.y)*.05);
     // Keep one continuous sea colour between incomplete depth grids.
-    if(passing&&!item?.img)return null;
+    if(passing&&!item?.img){
+     if(passing==='local')continue;
+     return null;
+    }
     if(item?.img){
      if(v.k*v.r>b.d)linkEdges(b,item);
      list.push([b,off,item.img,f*f*(3-2*f)]);
@@ -155,13 +166,14 @@ function oceanList(v,visible=v,passing=false){
   }
  return list.reverse();
 }
-function basinList(v){
+function basinList(v,forecast=null){
  const list={},modes=waterModes();
  if(L.waters)for(const b of basinBlocks.values()){
   if(!modes.includes(b.mode)||b.s>=v.n||b.n<=v.s)continue;
   const extent=Math.max(b.n-b.s,b.e-b.w)*v.k;
   if(extent<4)continue;
   for(const off of copies(v,b.w,b.e)){
+   if(forecast){forecast(b.asset);continue}
    const item=asset(b.asset,extent>32?-9:8);
    if(item?.img)(list[b.mode]??=[]).push([b,off,item.img,clamp((extent-4)/8,0,1)]);
   }
@@ -169,6 +181,7 @@ function basinList(v){
  if(L.waters)for(const b of surveyLakes.values()){
   if(b.s>=v.n||b.n<=v.s||Math.max(b.n-b.s,b.e-b.w)*v.k<4)continue;
   for(const off of copies(v,b.w,b.e)){
+   if(forecast){forecast(b.asset);continue}
    const item=asset(b.asset,-9);
    if(item?.img)(list[0]??=[]).push([b,off,item.img,1]);
   }

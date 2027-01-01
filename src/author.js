@@ -9,39 +9,75 @@ const figureNames=(f,i)=>f.names?.[i]||P[i].t;
 const figurePart=(f,id)=>f.points.includes(id)||f.related?.includes(id)?'base':f.compareViews?.find(t=>t[3]?.includes(id))?.[0];
 function figureRow(f,part='base'){
  const section=part!=='base'&&f.compareViews?.find(t=>t[0]===part);
- const info=section?section[1]+' · '+section[3].length+' 处':f.sections?'本岛 26 部与周边诸岛':P[f.points[0]].t+'等 '+f.points.length+' 处';
+ const info=section?section[1]+' · '+(section[3]||f.points).length+' 处':f.sections?'本岛 26 部与周边诸岛':P[f.points[0]].t+'等 '+f.points.length+' 处';
  return row(figureLink(f,part),'map',f.title,f.when+' · '+info,'gold');
 }
-const atlasShelf=()=>row('data-open="figures"','book','对照作者地图','从王都修路到古巴诸部 · '+figures.size+' 幅导览','gold');
-const atlasQueries=new Set(['作者','作者图','作者地图','地图整理','挥剑斩云梦','对照作者地图','图集']);
+const atlasShelf=()=>row('data-open="figures"','book','剧情图集','从王都到辽东 · '+figures.size+' 篇导览','gold');
+const atlasQueries=new Set(['作者','作者图','作者地图','地图整理','挥剑斩云梦','对照作者地图','图集','地图集','剧情图集','地图导览','地图对照','作者图集']);
 const islandQueries=new Set(['古巴','古巴三十部','古巴地图','古巴部落','古巴诸部','古巴全岛','蛇岛地图','古巴三十部与蛇岛','部落分布','环岛']);
+const atlasTerms=termWords.filter(({t})=>t.mapGuide);
+function chapterFigures(n){
+ const dated=D.figures.filter(f=>f.source&&(f.chapter===n||f.chapters?.includes(n)));
+ return dated.length?'<div class="wrap atlasChapter">'+dated.map(f=>chip(f.title,figureLink(f))).join('')+'</div>':'';
+}
 function figureMatches(q){
  if(!q)return '';
  if(atlasQueries.has(q))return rowGroup('图集',atlasShelf());
  // One caption can identify distinct places, including the two 铜矿山.
  const sites=pSearch.flatMap((p,i)=>p.name===q||p.direct.includes(q)||p.keys.has(q)?[i]:[]);
+ const linked=new Map();
+ for(const {t,name,aliases} of atlasTerms){
+  if(name===q||(!linked.has(t.mapGuide)&&aliases.includes(q)))linked.set(t.mapGuide,t.mapPart||'base');
+ }
  const matches=[];
  for(const f of figures.values()){
   const caption=Object.entries(f.names||{}).find(([,name])=>normalize(name)===q);
-  const part=(caption&&figurePart(f,+caption[0]))||sites.map(i=>figurePart(f,i)).find(Boolean)||
+  const edition=f.viewNames&&Object.keys(f.viewNames).find(k=>Object.values(f.viewNames[k]).some(name=>normalize(name)===q));
+  const part=linked.get(f.id)||edition||(caption&&figurePart(f,+caption[0]))||sites.map(i=>figurePart(f,i)).find(Boolean)||
     (f.regional&&f.compareViews.find(t=>t[3]&&normalize(t[2]).includes(q)&&q.length>=3)?.[0])||undefined;
-  if(part||normalize(f.title+' '+f.keys).includes(q))matches.push([f,islandQueries.has(q)&&f.id==='cuba'?'base':part]);
+  if(part||f.findAs?.includes(q)||normalize([f.title,f.keys,f.source].join(' ')).includes(q))matches.push([f,islandQueries.has(q)&&f.id==='cuba'?'base':part]);
  }
- const first=f=>normalize(f.title)===q||islandQueries.has(q)&&f.id==='cuba';
+ const first=f=>linked.has(f.id)||f.findAs?.includes(q)||normalize(f.title)===q||islandQueries.has(q)&&f.id==='cuba';
  matches.sort(([a],[b])=>Number(first(b))-Number(first(a)));
- return rowGroup('作者地图对照',matches.map(([f,part])=>figureRow(f,part)).join(''));
+ return rowGroup('地图与章节对照',matches.map(([f,part])=>figureRow(f,part)).join(''));
+}
+function figureZone(f){
+ return f.zone||(['cuba','landfall'].includes(f.id)?'加勒比海':'中美洲');
 }
 function figureDirectory(){
- const list=[...figures.values()];
- return head('对照作者地图','挥剑斩云梦 · 2022 年 12 月 18 日图集')+
-  '<p class="fieldIntro">按地点与情节对读原帖中的 17 幅图。地图独立绘制，金色圆圈标示本页地点，图中约位已在地点卡说明。'+
-  ext(referenceURL,'查看作者原帖')+'</p>'+
-  [...new Set(list.map(f=>f.group))].map(g=>rowGroup(g,list.filter(f=>f.group===g).map(f=>figureRow(f)).join(''))).join('');
+ const list=[...figures.values()],areas=['全部','中美洲','加勒比海','北太平洋','东北亚'];
+ return head('剧情图集',list.length+' 篇导览 · 可按地区筛选')+
+  '<p class="fieldIntro">金圈标出本页参照地。各页注明图期和依据，未收录原图。'+ext(referenceURL,'早期图集原帖')+'</p>'+
+  '<div class="filters atlasFilters" role="group" aria-label="按地区筛选导览">'+areas.map((z,i)=>chip(z,'data-atlaszone="'+z+'"',!i)).join('')+'</div>'+
+  [...new Set(list.map(f=>f.group))].map(g=>'<section class="atlasSection">'+rowGroup(g,list.filter(f=>f.group===g).map(f=>figureRow(f)).join(''))+'</section>').join('');
+}
+function filterFigures(zone){
+ for(const b of drawer.querySelectorAll('[data-atlaszone]'))b.setAttribute('aria-pressed',String(b.dataset.atlaszone===zone));
+ for(const section of drawer.querySelectorAll('.atlasSection')){
+  let count=0;
+  for(const b of section.querySelectorAll('[data-figure]')){
+   b.hidden=zone!=='全部'&&figureZone(figures.get(b.dataset.figure))!==zone;
+   if(!b.hidden)count++;
+  }
+  section.hidden=!count;
+ }
+}
+function figureTerms(f){
+ const terms=D.gazetteer.filter(t=>t.mapGuide===f.id&&(!t.mapPart||t.mapPart===f.compare||!f.compare||f.compare==='base'));
+ if(!terms.length)return '';
+ return '<section class="guideRelated"><h3>图上地名 · 查方位</h3><div class="wrap figPlaces">'+terms.map(t=>termChip(t)).join('')+'</div></section>';
+}
+function portTable(f){
+ const {years,rows}=f.portCounts;
+ const head=years.map(y=>'<th scope="col">'+esc(y)+'</th>').join('');
+ const body=rows.map(([id,...values])=>'<tr><th scope="row"><button data-spot="'+id+'">'+esc(figureNames(f,id))+'</button></th>'+
+  values.map(v=>'<td>'+(v==null?'—':v)+'</td>').join('')+'</tr>').join('');
+ return '<table class="portTable"><caption>单位为人 · 点港名查看地点</caption><thead><tr><th scope="col">港口</th>'+head+'</tr></thead><tbody>'+body+'</tbody></table>';
 }
 function pointFigures(id){
  const refs=[...figures.values()].filter(f=>figurePart(f,id));
  if(!refs.length)return '';
- return '<section class="localGeo"><h3>对照作者地图</h3><div class="wrap">'+
+ return '<section class="localGeo"><h3>相关图集</h3><div class="wrap">'+
   refs.map(f=>chip(f.title,figureLink(f,figurePart(f,id)))).join('')+'</div></section>';
 }
 function figureAffiliation(f,id){
@@ -50,7 +86,7 @@ function figureAffiliation(f,id){
 function figureSubtitle(f){
  if(f.id==='roads'&&f.compare!=='base')return f.compare==='apa'?'第 1225 章 · 出城十里内外':'章节对读 · 第 691–1285 章';
  const current=f.compare&&f.compare!=='base'?(f.regional?f.when+' · ':'')+f.compareViews.find(t=>t[0]===f.compare)[1]:f.when;
- return current+' · 作者地图对照';
+ return current+' · '+(f.kind||(f.source?'分区图对照':'作者地图对照'));
 }
 function figureTabs(f){
  return f.compareViews?'<div class="figureCompare" role="group" aria-label="'+(f.regional?'分区查看':'同一视野对照')+'">'+
@@ -68,23 +104,27 @@ function figureArticle(){
  const tabs=figureTabs(f);
  const compare=f.compareViews?'<div class="compareNote" aria-live="polite">'+esc(f.compareViews.find(t=>t[0]===f.compare)[2])+'</div>':'';
  const list=ids=>'<div class="'+(f.affiliations?'figurePairs':'wrap figPlaces')+'">'+ids.map(item).join('')+'</div>';
- const groups=f.sections&&f.compare==='base'?f.sections.map(([name,ids])=>'<section class="figureBand"><h3>'+esc(name)+'</h3>'+list(ids)+'</section>').join(''):list(f.points);
+ const groups=f.portCounts?portTable(f):f.sections&&f.compare==='base'?f.sections.map(([name,ids])=>'<section class="figureBand"><h3>'+esc(name)+'</h3>'+list(ids)+'</section>').join(''):list(f.points);
  const route=f.route&&routes[f.route-1];
+ const mapRoute=f.mapRoute?'<button class="guideTrip" data-route="'+(f.route-1)+'">'+icon('route')+'查看路线</button>':'';
  const road=f.id==='roads',later=road&&gradedView(),colors=road?'<i class="figLegend road"></i>规划县道':f.id==='gold-bay'?'<span class="armyKey">黑狼</span><span class="aidKey">托托纳克联军</span>':f.id==='portage'?'<i class="figLegend road"></i>越岭转运':'';
  return '<div class="guideHeader">'+head(f.title,figureSubtitle(f))+
   '<div class="figDetail"><div class="figNav"><button data-open="figures">'+icon('grid')+'图集　'+pad2(f.i+1)+' / '+count+'</button>'+
   '<button data-fitfig="1">'+icon('target')+'全览</button>'+step(-1,'left','上一幅')+step(1,'right','下一幅')+'</div>'+(f.regional?tabs:'')+'</div></div>'+
   '<article class="fieldDetail figDetail">'+(f.regional?compare:'<p>'+esc(f.note)+'</p>'+tabs+compare)+
-  (later?'':'<div class="figKey"><i></i>'+(f.regional&&!road?'金圈标出大致方位 · '+f.points.length+' 处':f.affiliations?'地名与对应势力或地区':'本图地点　')+colors+'</div>')+
+  (later?'':'<div class="figKey"><i></i>'+(f.portCounts?'图上标注人数':f.callouts?.length?'金圈为参照地 · 虚线框仅示方位':f.regional&&!road?'金圈标出大致方位 · '+f.points.length+' 处':f.affiliations?'地名与对应势力或地区':'本图地点　')+colors+mapRoute+'</div>')+
   (road?roadList():'')+
-  groups+
-  (f.related?'<div class="guideRelated"><h3>周边参照</h3>'+list(f.related)+'</div>':'')+
+  groups+figureTerms(f)+
+  (f.channels?.[f.compare]?localGeography({landmarks:['沿江辨向',...f.channels[f.compare]]}):'')+
+  (f.related?'<div class="guideRelated"><h3>周边参照</h3>'+list(f.related.filter(id=>!f.points.includes(id)))+'</div>':'')+
   '<div class="wrap fieldActions">'+
-  (route?'<button class="smallAction action" data-route="'+(f.route-1)+'"'+(f.stop?' data-start="'+(f.stop-1)+'"':'')+'>'+icon('route')+(f.stop?esc(route.title.split(' · ').at(-1))+' · 第 '+f.stop+' 站':esc(f.routeLabel||'查看'+route.title))+'</button>':'')+
+  (route&&!mapRoute?'<button class="smallAction action" data-route="'+(f.route-1)+'"'+(f.stop?' data-start="'+(f.stop-1)+'"':'')+'>'+icon('route')+(f.stop?esc(route.title.split(' · ').at(-1))+' · 第 '+f.stop+' 站':esc(f.routeLabel||'查看'+route.title))+'</button>':'')+
+  (f.crossLink?chip(f.crossLink[2],figureLink(figures.get(f.crossLink[0]),f.crossLink[1])):'')+
   (f.chapter?'<button class="smallAction soft" data-chapter="'+f.chapter+'">'+icon('book')+'第 '+f.chapter+' 章</button>':'')+
   (rid>=0?action('resume','route','继续行程','soft'):'')+'</div>'+
   '<aside class="basisNote">'+(later?
    ext('https://www.webnovel.com/book/17872379708599604/catalog','核对章节')+' · '+ext('https://github.com/Ekko82/aztec-immortal-map/blob/main/docs/roads.md','绘制说明')+'　按各章行文推绘，路面分界和驿站均无精确定位。':
+   f.source?'依据　'+esc(f.source)+'。金圈标示参照地，范围与行程方向按图文比对。':
    ext(referenceURL,'对照作者原帖')+' · '+ext('https://github.com/Ekko82/aztec-immortal-map/blob/main/docs/author.md','定位说明')+
    (road?'　关闭导览后，可在图层中单独打开规划县道。':'　金圈表示关联地点，未推定精确边界。'))+'</aside></article>';
 }
@@ -98,6 +138,7 @@ function locateFigure(instant=false){
   const ids=f.compare==='base'?[550,768,...f.term.legs.flatMap(t=>t.points)]:f.points;
   return fitLine(ids.map(i=>P[i].co),instant,compact()?24:47);
  }
+ if(f.callouts?.length)return fitLine(f.frame,instant,compact()?32:61);
  if(f.readingChapter||f.term||f.horse)return fitChapter(f,instant);
  const bounds=f.frame||f.points.map(i=>P[i].co);
  delete f.road;
@@ -122,7 +163,26 @@ function showFigure(id,instant=false,stay=false,compare='base',road=-1){
   // A geographical subsection has its own sites and fits those coordinates.
   // Other comparisons (Yucatán) intentionally keep the same camera.
   if(view[3]){figure.points=view[3];delete figure.frame}
+  if(f.viewNames?.[figure.compare])figure.names={...f.names,...f.viewNames[figure.compare]};
  }
+ // A caption's box sets the extent for typesetting. It is neither a
+ // settlement pin nor a surveyed extent and is never used for measuring.
+ const captions=f.term?.guideBox?[[f.id,f.term.name.split('（')[0]]]:f.areaNames?.[figure.compare];
+ if(captions?.length){
+  const corners=figure.points.map(i=>P[i].co);
+  figure.callouts=captions.map(([key,name])=>{
+   const [w,s,e,n]=gazetteer.get(key).guideBox;
+   corners.push([w,s],[e,n]);
+   return {term:key,name,center:[(w+e)/2,(n+s)/2]};
+  });
+  if(f.pair?.includes(figure.compare))for(const part of f.pair){
+   for(const [key] of f.areaNames[part]){
+    const [w,s,e,n]=gazetteer.get(key).guideBox;corners.push([w,s],[e,n]);
+   }
+  }
+  figure.frame=corners;
+ }
+ if(f.historicValley&&(!ancient()||!L.dikes))setValleyWater(false);
  if(isCanalGuide(figure)){setWaterEra('1495');L.canal=L.streams=L.region=true}
  if(f.term?.views){
   if(modern())setWaterEra('1495');
@@ -177,7 +237,8 @@ function figureTheme(key){
  const view=figure?.compareViews?.find(t=>t[0]===key);
  if(!view)return;
  if(figure.regional){
-  showFigure(figure.id,false,false,key);
+  const locked=figure.pair?.includes(figure.compare)&&figure.pair.includes(key);
+  showFigure(figure.id,false,!!locked,key);
   drawer.querySelector('[data-viewtheme][aria-pressed=true]')?.focus({preventScroll:true});
   return;
  }
@@ -384,16 +445,27 @@ function drawReferenceInk(c,v,layout){
   for(const a of figure.headings.army)heading('#b94a3e',a);
   for(const a of figure.headings.aid)heading('#7e56a4',a);
  }
+ const advance=figure.advance?.[figure.compare];
+ if(advance)direction(advance[0],advance[1],'#b13c29',-.07);
  if(figure.id==='portage')direction(figure.portageFrom,398,'#b96b28',.14);
  for(const t of layout.labels)if(t.leader){
   const [x,y,u,w]=t.leader;
+  if(t.term)c.setLineDash([3,3]);
   c.beginPath();c.moveTo(x,y);c.lineTo(u,w);
-  c.strokeStyle='#fff';c.lineWidth=3.4;c.stroke();c.strokeStyle='#9c6a26';c.lineWidth=1.22;c.stroke();
+  c.strokeStyle='#fff';c.lineWidth=3.4;c.stroke();c.strokeStyle=t.water?'#2775a2':'#9c6a26';c.lineWidth=1.22;c.stroke();
+  if(t.term)c.setLineDash([]);
  }
  const marked=[],axis=figure.term?.views&&figure.compare==='axis',radius=axis?clamp(v.k*.0007,3.8,8):compactGuide(v)?(figure.sections&&v.k<50?4.45:6.65):9.1;
  for(const i of figure.points){
   const [x,y]=xy(v,P[i].co);
-  if(marked.some(([u,w])=>Math.hypot(x-u,y-w)<radius*(axis?2:1.4)))continue;
+  const close=marked.find(([u,w])=>Math.hypot(x-u,y-w)<radius*(axis?2:1.4));
+  if(close){
+   // A second guide position can have its own label and touch target
+   // even when two full circles would be illegible on a small screen.
+   if(figure.regional&&!axis&&Math.hypot(x-close[0],y-close[1])>=6.5)
+    circ(c,x,y,2.85,'#b77917','#fff',1.7);
+   continue;
+  }
   marked.push([x,y]);if(!inView(v,x,y,13))continue;
   circ(c,x,y,radius,'#f3b34b3d','#fff',3.5);circ(c,x,y,radius,null,'#b77917',2);
  }

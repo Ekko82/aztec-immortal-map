@@ -27,9 +27,11 @@ function spotRow(p,extra=''){
 }
 const eastVoyage=routes.findIndex(r=>r.series==='东海探索');
 const wolfVoyage=routes.findIndex(r=>r.series==='黑狼东征玛雅');
+const visitName=(r,i)=>r.stopNames?.[r.pts[i]]||P[r.pts[i]].t;
+const visitSource=(r,i)=>r.mapStops?.includes(r.pts[i])?'作者图示':'行程参照';
 const visitTitle=(r,i)=>r.turn==null?r.episodes?.[i]?.[2]||'':i<r.turn?'去程':i===r.turn?'折返':'返航';
 function visitCaption(r,i){
- const name=P[r.pts[i]].t,t=visitTitle(r,i);
+ const name=visitName(r,i),t=visitTitle(r,i);
  return !t||name.includes(t)?name:t.includes(name)?t:t+' · '+name;
 }
 function visitIndex(r,id,prefer=leg,calls){
@@ -41,7 +43,7 @@ function visitIndex(r,id,prefer=leg,calls){
 function visitLink(r,id,j){
  const ch=r.episodes[j][0],v=visitTitle(r,j);
  return row('data-route="'+id+'" data-start="'+j+'"','route',r.title,
-  v+' · 第 '+(j+1)+' 站 '+P[r.pts[j]].t+(ch?' · 第 '+ch+' 章':' · 行程参照'),'ocean');
+  v+' · 第 '+(j+1)+' 站 '+visitName(r,j)+(ch?' · 第 '+ch+' 章':' · '+visitSource(r,j)),'ocean');
 }
 // Presentation order is independent of saved route indexes and station IDs.
 const routeGroups=[
@@ -96,8 +98,8 @@ function chapterLinks(text){
 }
 function routeRow(id){
  const r=routes[id];
- const a=P[r.pts[0]].t, b=P[r.pts.at(-1)].t;
- return row('data-route="'+id+'"','route',r.title,(r.plan?'拟议 · ':'')+r.pts.length+' 站 · '+a+' → '+b,'ocean',rid===id?'activeRow':'');
+ const a=visitName(r,0), b=visitName(r,r.pts.length-1);
+ return row('data-route="'+id+'"','route',r.title,(r.mapGuide?'作者图 · ':r.plan?'拟议 · ':'')+r.pts.length+' 站 · '+a+' → '+b,'ocean',rid===id?'activeRow':'');
 }
 const areaRow=k=>row('data-area="'+k+'"',k==='earth'?'globe':'map',areas[k][0],areas[k][4],'teal');
 const rowGroup=(text,body)=>body?'<div class="group">'+esc(text)+'</div><div class="list">'+body+'</div>':'';
@@ -116,7 +118,7 @@ function matchedRoute(id,n,q){
  let exact=[];
  if(n<0&&(normalize(r.title)===q||normalize(r.series)===q))return routeRow(id);
  if(n<0&&r.episodes){
-  exact=r.pts.flatMap((p,j)=>pSearch[p].name===q?[j]:[]);
+  exact=r.pts.flatMap((p,j)=>pSearch[p].name===q||r.stopNames&&normalize(visitName(r,j))===q?[j]:[]);
   if(!exact.length)exact=r.pts.flatMap((p,j)=>pSearch[p].keys.has(q)?[j]:[]);
  }
  const at=exact.length?exact:r.episodes?.flatMap(([ch,txt],j)=>
@@ -127,7 +129,7 @@ function matchedRoute(id,n,q){
  const start=n<0?at[0]:at.reduce((best,i)=>visitRank(r,i,n)<visitRank(r,best,n)?i:best);
  if((n>=0||exact.length)&&at.includes(start))return '<div class="chapterTrip">'+(n>=0?visitLink(r,id,start):routeRow(id))+
   '<div class="chapterStops" role="group" aria-label="相关的 '+at.length+' 个站次">'+at.map(j=>{
-   const label=visitTitle(r,j),name=P[r.pts[j]].t,ch=r.episodes[j][0];
+   const label=visitTitle(r,j),name=visitName(r,j),ch=r.episodes[j][0];
    const range=n>=0&&!spans(ch).some(([a,b=a])=>a===n&&b===n);
    const detail=(ch?'第 '+ch+' 章 · ':'')+label;
    return '<button data-visit="'+id+','+j+'" title="'+esc(detail)+'" aria-label="第 '+(j+1)+' 站 '+esc(name+' '+detail)+'">'+
@@ -148,7 +150,7 @@ const clueWords=D.clues.map(c=>normalize(c[2]+c[3]));
 const resultSections=[
  ['地点','.item[data-spot]'],['方位','.termRow'],['路线','.item[data-route]'],
  ['政区与族群','.fieldRow'],['地貌','.item[data-landmark]'],['地区','.item[data-area]'],
- ['线索','.chapterRef'],['作者图','.item[data-figure]:not(.termRow):not(.horseRow),.item[data-open="figures"]']
+ ['线索','.chapterRef'],['图集','.item[data-figure]:not(.termRow):not(.horseRow),.item[data-open="figures"]']
 ];
 function resultLinks(lengths){
  const entries=lengths.flatMap((n,i)=>n?['<button data-result-jump="'+i+'">'+resultSections[i][0]+(i<7?' <small>'+n+'</small>':'')+'</button>']:[]);
@@ -254,7 +256,7 @@ function results(){
  if(horse)counts.push('六段对读');
  if(paving)counts.push('王国道路');
  if(basin)counts.push('黄淮水系');
- if(maps)counts.push('作者地图对照');
+ if(maps)counts.push('图集对照');
  const noStory=!counts.length,ms=n<0?mingHits(str):[];
  if(ms.length)counts.push(ms.length+' 条明史地名');
  const shortcuts=n<0&&items.length+terms.length+rs.length+fields.length+names.length+cs.length>=12?
@@ -282,6 +284,7 @@ function results(){
     items=items.filter(rest);terms=terms.filter(rest);mentions=mentions.filter(rest);
    }
   }
+  out+=chapterFigures(n);
   const points=mappedSites(n);
   if(points.length)out+='<button class="chapterMap smallAction soft" data-chapter-map="'+n+'">'+icon('map')+(D.reading.scenes[n]?'分场看本章 · '+D.reading.scenes[n].length+' 个场景':(chapterFrames.get(n)?.context?'在地图上辨方位 · ':'在地图上看本章 · ')+points.length+' 处')+'</button>';
  }else if(n>=0){
@@ -313,7 +316,7 @@ function results(){
  if(paving)out+=paving;
  const basinBelow=firstTerms||firstPlace?.name===q||firstPlace?.direct.includes(q)||firstPlace?.forms.has(q);
  if(basin&&!basinBelow)out+=basin;
- const guideFirst=maps&&(atlasQueries.has(q)||islandQueries.has(q)||D.figures.some(f=>normalize(f.title)===q));
+ const guideFirst=maps&&(atlasQueries.has(q)||islandQueries.has(q)||D.figures.some(f=>normalize(f.title)===q||f.findAs?.includes(q)));
  if(guideFirst)out+=maps;
  if(noStory){
   if(n>=0)return out+'<div class="empty">尚无本章的明确地点记录。<br>可尝试相邻章节或地名。</div>';
@@ -405,7 +408,7 @@ function chronology(year){
    const chapter=k==='c',place=k==='p',r=routes[k];
    const attr=chapter?'data-figure="chapter-'+id+'"':place?'data-spot="'+id+'"':'data-visit="'+k+','+id+'"';
    const sub=chapter?'第 '+id+' 章 · 查看方位':place?P[id].t+' · 查看地点':
-      P[r.pts[id]].t+' · '+(r.episodes[id][0]?'第 '+r.episodes[id][0]+' 章':'第 '+(id+1)+' 站');
+      visitName(r,id)+' · '+(r.episodes[id][0]?'第 '+r.episodes[id][0]+' 章':'第 '+(id+1)+' 站');
    return '<button class="item" '+attr+'><span class="month">'+esc(month)+'月</span><span><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></span>'+icon('right')+'</button>';
   }).join('')+'</div><p class="yearNote">'+source+'。同月各地的事件按阅读线索并列。点站点会打开对应行程。</p>';
 }
@@ -489,7 +492,7 @@ function shareHTML(){
  (webEdition?'<p class="muted">下载时需要联网获取全部图块。手机阅读可直接使用 <a class="mapOpen" href="'+readerURL+'">网页版</a>。也可从 <a class="mapOpen" href="https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html">下载完整离线地图</a>，或选 <a class="mapOpen" href="https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html">轻量离线地图</a>（墨西哥中部保留精细地形，其他地区为概览）。这两个文件都从初始视角打开。</p>':'')+
  action('html','download','下载带进度的 HTML','soft wide')+
  '<h2 style="margin-top:9px">导出当前地图</h2><p class="intro">重新绘制地形和文字，保留路线、测距线和距离，隐藏浮动面板。</p>'+
- '<div class="line">'+action('png','photo',D.mesh&&compact()?'长边 2048 px':'长边 4096 px','soft grow')+action('bigpng','photo',D.mesh&&compact()?'长边 4096 px':'长边 6144 px','soft grow')+'</div><p id="busy" class="muted" aria-live="polite"></p></div>';
+ '<div class="line">'+action('png','photo',D.mesh&&compact()?'长边 2048 px':'长边 4096 px','soft grow')+action('bigpng','photo',D.mesh&&compact()?'长边 4096 px':'长边 6144 px','soft grow')+'</div><p id="busy" class="muted" aria-live="polite"></p></div>'/*@site*/+(webEdition?overviewHTML():'')/*@end*/;
 }
 function htmlFor(which){
  switch(which){
@@ -515,8 +518,8 @@ function htmlFor(which){
     '<div class="inset"><p class="intro">'+esc(r.desc)+'</p>'+guideNote(r)+'</div><div class="list divider journeyList">'+
     r.pts.map((id,i)=>{
      const p=P[id],e=r.episodes?.[i];
-     return '<button class="item '+(i>r.turn?'returnVisit ':'')+(leg===i?'activeRow':'')+'" data-leg="'+i+'"><span class="badgeNo">'+(i+1)+'</span><span><b>'+esc(p.t)+(e?'<em class="visitLabel">'+visitTitle(r,i)+'</em>':'')+
-       '</b><small>'+esc(e?(e[0]?'第 '+e[0]+' 章':'行程参照')+' · '+e[1]:p.n?'第 '+p.n+' 章':p.v)+'</small></span>'+icon('right')+'</button>';
+     return '<button class="item '+(i>r.turn?'returnVisit ':'')+(leg===i?'activeRow':'')+'" data-leg="'+i+'"><span class="badgeNo">'+(i+1)+'</span><span><b>'+esc(visitName(r,i))+(e?'<em class="visitLabel">'+visitTitle(r,i)+'</em>':'')+
+       '</b><small>'+esc(e?(e[0]?'第 '+e[0]+' 章':visitSource(r,i))+' · '+e[1]:p.n?'第 '+p.n+' 章':p.v)+'</small></span>'+icon('right')+'</button>';
     }).join('')+'</div>';
   }
   case 'layers':return layersHTML();
@@ -634,11 +637,11 @@ function spotHTML(id,small=false){
  const chapter=p.historic?'仅供地理对照，未注明人物到访':p.n?'第 '+chapterLinks(p.n)+' 章':examples?
    '书中提及 · 第 '+chapterLinks(examples.slice(0,4).join('、'))+' 章'+(examples.length>4?'等':''):
    p.referenceChapter?'区域对照 · 第 '+chapterLinks(p.referenceChapter)+' 章':
-   p.basis==='作者图示'?'见作者地图，暂未核实章节':'地理参照 · 暂无可核实章号';
+   p.basis?.startsWith('作者图示')?'见图，章次待核':'地理参照 · 暂无可核实章号';
  const additional=p.aliases||p.geoid||p.source||clues.length;
- const caption=trailViews.at(-1)?.figure?.names?.[id];
+ const caption=episode?routes[rid].stopNames?.[id]:trailViews.at(-1)?.figure?.names?.[id];
  return '<article class="spot'+(!p.n&&!rcount?' contextPoint':'')+'" data-place="'+id+'">'+
-  (episode?'<div class="episode"><b>'+icon('book')+' <span>'+esc(visitCaption(routes[rid],leg))+' · '+(episode[0]?'第 '+chapterLinks(episode[0])+' 章':'行程参照')+'</span></b>'+esc(episode[1])+'</div>':'')+
+  (episode?'<div class="episode"><b>'+icon('book')+' <span>'+esc(visitCaption(routes[rid],leg))+' · '+(episode[0]?'第 '+chapterLinks(episode[0])+' 章':visitSource(routes[rid],leg))+'</span></b>'+esc(episode[1])+'</div>':'')+
   placeHeader(p,small)+
   (p.summit?summitNote(p):!modern()&&!p.modern&&!caption?'':'<div class="subtitle">'+(caption&&caption!==p.t&&!subtitle(p).includes(caption)?'图中称「'+esc(caption)+'」 · ':'')+esc(subtitle(p))+'</div>')+
   '<div class="signal"><span class="tag '+(record?'fact':approx?'estimate':'')+'">'+esc(p.basis)+'</span>'+(p.seat?'<span class="tag capital">'+esc(p.seat)+'</span>':'')+'<span class="tag">'+esc(p.group)+'</span>'+
@@ -681,7 +684,7 @@ function routeTools(){
  const spur=D.aux.some(r=>r.g===rid);
  const spreadNumbers=numberMode!=='auto';
  const toggle=overview&&total>=18?'<button class="badgeMode" data-do="badges" hidden title="相邻站号可以合并，点范围放大查看" aria-pressed="'+spreadNumbers+'">'+(spreadNumbers?'合并站号':'展开站号')+'</button>':'';
- return '<div class="routeTop"><div class="line between"><div class="grow"><div class="routeMeta"><button class="suptitle stopsLink" data-open="itinerary" title="查看全部站点与章节">'+icon('route')+' '+meter+(route.plan?' · 拟议':'')+' · 站点表 '+icon('chevron')+'</button>'+toggle+'</div><h1>'+esc(route.title)+'</h1></div><div class="right">'+buttons+'</div></div></div>'+
+ return '<div class="routeTop"><div class="line between"><div class="grow"><div class="routeMeta"><button class="suptitle stopsLink" data-open="itinerary" title="查看全部站点与章节">'+icon('route')+' '+meter+(route.mapGuide?' · 图文对照':route.plan?' · 拟议':'')+' · 站点表 '+icon('chevron')+'</button>'+toggle+'</div><h1>'+esc(route.title)+'</h1></div><div class="right">'+buttons+'</div></div></div>'+
   '<div class="routeBody"><div class="line"><div class="selectWrap"><select id="steps" aria-label="指定站点"><option value="-1" '+(leg<0?'selected':'')+' disabled>选择起点或站次</option>'+options+'</select>'+icon('chevron')+'</div>'+
   ico('left','上一站','data-do="prev" '+(leg<=0?'disabled':''))+ico('right','下一站','data-do="next" '+(leg>=total-1?'disabled':''))+'</div>'+
   '<div class="progress"><div style="width:'+((leg+1)/total*100)+'%"></div></div>'+
@@ -692,6 +695,7 @@ function routeTools(){
   (!other&&(leg<0||overview)&&route.turn!=null?'<div class="voyageKey"><span>去程</span><span>返航</span><small class="visitHint">同一地点按到访顺序编号</small><small class="rangeHint">点站号范围放大查看</small></div>':'')+
   (rid===wolfVoyage?'<div class="routeFields"><button data-wolf="layers" aria-pressed="'+L.clans+'">'+icon('layers')+(L.clans?'隐藏小说势力':'显示小说势力')+'</button><button data-open="territories">对照政区与族群'+icon('right')+'</button></div>':'')+
   (rid===wolfVoyage&&L.clans&&(leg<0||overview)?themeLegend('clans',true):'')+
+  (route.mapGuide&&(leg<0||overview)?'<div class="journeyModes"><span>陆路</span><span>水路</span><span>图外推演</span><button data-figure="'+route.mapGuide+'">对照图集'+icon('right')+'</button></div>':'')+
   (leg<0||overview?'<p class="intro">'+esc(route.desc)+'</p>':'')+'</div>';
 }
 function renderCard(){

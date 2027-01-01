@@ -251,7 +251,7 @@ function fly(goal,instant=false){
  };
  anim=nextPaint(step);
 }
-let zoomGoal=null;
+let zoomGoal=null,lastZoomFrame=-Infinity;
 function zoomTo(delta,x=W/2,y=H/2){
  $('tip').hidden=true;
  const old=cam, v=screenCamera();
@@ -274,7 +274,15 @@ function zoomTo(delta,x=W/2,y=H/2){
  const start=performance.now(), duration=Math.min(190,110+80*Math.abs(delta));
  function step(t){
   const u=clamp((t-start)/duration,0,1);
-  cam=at(lerp(old.z,goal,1-(1-u)**3));
+  const z=lerp(old.z,goal,1-(1-u)**3);
+  // Long easing tails can schedule many label layouts for a fraction
+  // of one pixel. Leave both canvases at the previous camera together.
+  // On very high-refresh screens coalesce adjacent ticks, keeping the
+  // anchor, label hit targets and final full-resolution frame together.
+  if(u<1&&(t-lastZoomFrame<6||Math.abs(z-cam.z)*Math.max(W,H)*ratio<.7)){
+   anim=nextPaint(step);return;
+  }
+  lastZoomFrame=t;cam=at(z);
   // Before the first idle pass in a new region, start the next
   // level during the animation. Don't chase intermediate wheel steps.
   if(u<1&&resting?.fresh&&goal>old.z&&goal-resting.z>.4&&!earth&&regularRelief()){
@@ -346,6 +354,7 @@ function focus(k,instant=false){
  const p=P[k];
  // On a direct visit use the same frame for both shorelines. A shared
  // close-up carries its own view and bypasses focus().
+ if(p.contextSites)return fitLine(p.contextSites.map(i=>P[i].co),instant,compact()?39:52,false,10.4);
  if(p.shoreFrame)return fitLine(p.shoreFrame,instant,compact()?15:38);
  // The same bare #place link has the same frame after another hash.
  // Normal searches can retain a close zoom. An explicit view is handled above.

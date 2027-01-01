@@ -11,13 +11,52 @@ python tools/build.py
 
 发布网页时再压缩 JavaScript。先运行 `npm ci --prefix tools --ignore-scripts --no-audit --no-fund`，再运行上述构建命令。构建器检测本机的 esbuild 0.25.12，也可用环境变量 `ATLAS_ESBUILD` 指向同版可执行文件。缺少编译器时保留可读的 JavaScript。浏览和离线使用不需要 Node。
 
-构建得到两份可直接打开的 HTML。完整版为 `dist/aztec-immortal-map.html`。轻量版 `dist/aztec-immortal-map-lite.html` 保留与西经 103° 至 97°、北纬 18° 至 22° 相交的地形块及各地跨度大于一度的概览。若标记处只有粗于约 2.17 公里的概览或没有高程，另保留能覆盖它的较粗一层局部网格及其相邻块。其他图层与章节不变。两版按需解出分组内的单块数据。网页入口为 `index.html`，请连同 `data/packs/` 和 `data/overlays/` 一起部署。开发时可选用以下命令在本机预览网页，使用结束后按 Ctrl+C 关闭。
+构建得到两份可直接打开的 HTML。完整版为 `dist/aztec-immortal-map.html`。轻量版 `dist/aztec-immortal-map-lite.html` 保留与西经 103° 至 97°、北纬 18° 至 22° 相交的地形块及各地跨度大于一度的概览。若标记处只有粗于约 2.17 公里的概览或没有高程，另保留能覆盖它的较粗一层局部网格及其相邻块。轻量版也保留地峡、玛雅高地和开原返程各站周围的部分半度块及上一级地形。其他图层与章节不变。两版按需解出分组内的单块数据。网页入口为 `index.html`，请连同 `data/packs/` 和 `data/overlays/` 一起部署。开发时可选用以下命令在本机预览网页，使用结束后按 Ctrl+C 关闭。
 
 ```sh
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
 浏览器访问上一步显示的本机地址。网页与离线版都可以用地址中的片段直达某个视野。带进度的离线文件优先打开链接指向的视野，去掉片段可回到文件内保存的进度。网址片段支持 `#area=valley`、`#route=28&stop=3`、`#place=172` 和 `#view=-91.134,14.39,10.1`。网址中的序号从 1 开始，源码索引从 0 开始。公开分享链接由 `src/share.js` 生成。若在别处部署，还需修改该文件和 `tools/build.py` 的站点地址。
+
+### 网页缓存和往返缩放
+
+打开网页，用「保存与导出 → 地图缓存」预存世界概览、暂停或继续。只把本版本的粗地形、海岸、主要河流和基础海色存到浏览器。大范围移动时能先用上这些数据。打开网页、缺少的区域和精细图层仍需网络。清除图块缓存保留书签及阅读进度，浏览器也可能自行回收缓存。需要全离线时下载独立 HTML。
+
+- [底图调度](../src/geo.js)会在默认地形停稳约 650 毫秒后准备附近两档缩放，目标约为当前层级向外 1.4 级、向内 1.2 级。近景或连续缩小时先备广域图。手机与桌面在常规地形模式下最多保留两幅最近完成的局部底图。地名、路线、点选和测量单独更新。变更图层、屏幕尺寸或跨出覆盖范围后重新绘制。
+- 先满足视野和刚看过的画面，再安排预测区域。预测同时考虑山体、海岸、河网、湖盆和海色。手机和桌面的图像缓存目标分别为 720 万、1,400 万像素。图像有余量时，手机每空出 64 像素可多留一个矢量顶点，上限从 29 万增至 31.2 万。为避免刚用过的相邻图块被挤掉，清理缓存时另容许保留 145 万或 310 万像素以及 5.5 万或 9.6 万个顶点。这部分余量不扩大下载范围。可见区域优先，画布、浏览器、后台线程和显存另有开销。
+- [分段请求](../src/ranges.js)和[数据包读取](../src/packs.js)合并同一文件的并发请求。扩大读取范围时保留原片段，按需补左端、右端或两端。服务器整包返回时采用完整文件。区间、长度不符或连接中断时，前台可重新获取完整文件。页面隐藏或视角改变时取消无关预读。浏览器报告省流量、2G、3G 或离线时不发起额外预读。浏览器没有提供这些信号时，采用正常预算。
+- 网页每次停留给两个方向合计预留约 3.5 MB（手机）或 3.8 MB（桌面）的预测流量，单独考虑当前视野所需数据。近景并发最多三个数据包，广域预读手机一个、桌面两个。选用「预存世界概览」后另有一路低优先级任务，一次一个压缩包，逐包保存，不绘制远方地形。暂停后保留进度，重开页面可继续。
+- [浏览器存储](../src/pack-store.js)按带内容摘要的文件名保存压缩字节和区间。内存中的源包预算为手机 8 MiB、桌面 16 MiB。按窗口宽度分档，本机数据库的二进制载荷预算分别为 24 和 48 MiB，其中最多 8 和 17 MiB 可用于无损压缩的地形着色。着色在内存中也单独限量。浏览器自身的存储索引和对象管理另有开销。再次读取时记住最近用过的包，随下一次普通写入批量更新顺序。超预算时先让出较久未用的局部细节，优先保留概览。存储不可用、超时或写满时仍可正常按需加载。
+- 站点的地名、章节和行程先压缩，再与主图共享 [Ascii85 解码](../src/ascii85.js)。构建的两个独立 HTML 从内嵌资料读取，均不打开地图缓存数据库。网站保存的带进度副本也能完全离线。
+
+实现参考 [OpenLayers 的低分辨率预载](https://openlayers.org/en/latest/examples/preload.html)、[Leaflet 的周边保留](https://leafletjs.com/reference.html#gridlayer-keepbuffer)、[MapLibre 的缩放请求调度](https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapOptions/#cancelpendingtilerequestswhilezooming) 和 [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API)。地图继续使用项目自己的绘制器，不需要外部地图框架。
+
+[浏览器缓存测试](../tests/cache_schedule.py)在关闭普通 HTTP 缓存后，用本地文件模拟 206 响应。它检查初次往返是否重取数据、补齐范围有没有重叠、关页重开能否复用、数据库被禁用或已满、禁止存储、切换地区取消旧请求，以及预存暂停、继续、清除与阅读进度保护。双指输入与离线往返另见[缩放测试](../tests/zoom_cache.py)。
+
+### v1.12.0 拖动与重复打开
+
+短距离拖动优先移动带边缘的画布。边缘缺少一块数据时，保留已经可用的山体和海色。普通地形在加载中合并绘制，等候超过约一秒时可先更新一次，所需数据到齐后立即安排完整绘制。长距离飞行、等高线、导出和在线影像各自沿用对应的绘制流程。
+
+网页把地形着色和相应的原始压缩数据一起存入同源 IndexedDB。缓存键使用包名、包内偏移、邻接关系和着色版本。变更地形配色、光照、投影采样或着色编码后应更新 [shadeRevision](../src/pack-store.js)，保留仍可用的原始高程。再次打开时先查本机数据，缓存被回收或拒绝时正常重算。只有地图资源进入图块数据库。
+
+[画面连续性测试](../tests/frame_stability.py)在实际生成的网页上，分别拖动墨西哥中部和玛雅。逐次采样地形画布，检查拖动中途的纹理变化、再走同一段缩放时的底图重绘与请求数，以及返回后地名和画面是否一致。[缓存测试](../tests/cache_schedule.py)还会模拟旧版着色，检查能否在保留原始地形的情况下单独重算阴影。计时要另外进行，避免测试读取画布影响速度。
+
+#### 与 v1.11.2 的对比
+
+两版通过同一台电脑的本地 HTTP 服务加载，使用独立浏览器环境。每组计时取三轮中位数。Edge 的 CPU 时间来自浏览器报告的渲染进程累计用时，含工作线程，不代表耗电量。峰值是地图首次就绪后每 50 毫秒采样的渲染进程工作集，不含独立 GPU 进程。手机使用 390 × 844、像素比 2 的模拟视口，未测实体 iPhone。
+
+| 测量项目 | v1.11.2 | v1.12.0 |
+| --- | ---: | ---: |
+| Edge 桌面，默认视野连续三次缩小再放大的 CPU 时间 | 1,976 毫秒 | 350 毫秒 |
+| Edge 手机视口，同一组往返缩放的 CPU 时间 | 730 毫秒 | 258 毫秒 |
+| Edge 手机视口，默认视野整段操作的 CPU 时间 | 3,080 毫秒 | 2,573 毫秒 |
+| Edge 手机视口，整段操作的工作集峰值 | 451 MiB | 360 MiB |
+| WebKit 手机视口，玛雅地区再次打开到地图就绪 | 1,249 毫秒 | 603 毫秒 |
+
+整段操作包括首次打开、停留 5.4 秒、三轮往返缩放、两次不同距离的来回拖动、停留 3.2 秒和一次往返缩放。每次缩放向同一个位置连续发送 10 次滚轮输入，每帧一次。重复打开另测，在首次就绪后停留约 5 秒，再在同一浏览器中打开相同视野。玛雅地区中心为西经 89.65°、北纬 17.44°，缩放级别 8.5。
+
+预读会占用一部分首次访问的流量和计算时间。Edge 手机视口的默认地图首次就绪从 675 毫秒变为 741 毫秒，打开一秒就操作的短测中 CPU 时间从 2,121 变为 2,230 毫秒。WebKit 首轮反向缩放仍可能出现约 90 毫秒的长帧。首访、反复使用和缓存被回收后的表现应分开看。
 
 ### 离线文件和在线统计
 
@@ -32,7 +71,7 @@ python -m http.server 8000 --bind 127.0.0.1
 - `data/story.json` 保存地点、章号和站序。地点及路线数组下标也用于旧版本的阅读进度，请保留已有下标，在末尾添加新记录。
 - `data/gazetteer.json` 记录方位词条，`anchors` 引用小说地点。保留词条的稳定 ID。地点证据不足时，写清楚可确定的附近参照。不要给它复用参照点的坐标。按章提及、重号篇与选景由 `data/mentions.json`、`data/reading.json` 和 `data/chronology.json` 提供。若有自己的 EPUB，可以先[在本地检查篇序](book-audit.md)。
 - `data/reading.json` 的 `frames` 给出章节地图的默认取景，`scenes` 按章号列出可切换场景。首项沿用默认取景，其余项各带地点数组。读者可以分享 `#figure=chapter-835&compare=scene2`。重号篇的提及各自记在 `parts`，`partFocus` 的 `1423-2` 等键给出本篇的取景与依据。核对新记录时区分正文提及、取景参照和路线站次。
-- 新链接中 `#route=9&stop=10&edition=3` 使用本版站序。第 8、9、18、19 条路线有插入的中途站，旧链接和书签按 `src/chapter-number.js` 迁移。仅在末尾追加站点时原编号不变。若以后在行程中间插站，请保留旧版映射和测试。
+- `#route=9&stop=10&edition=3` 使用第三版站序。第 8、9、18、19 条路线有插入的中途站，旧链接和书签按 `src/chapter-number.js` 迁移。仅在末尾追加站点时原编号不变。若以后在行程中间插站，请保留旧版映射和测试。
 - `episodes` 与各路线的 `pts` 逐项对应。同一地点的去程和回程可以有不同章号与摘要。构建时 `journeys` 先到达浏览器，地图与预读共用这一份文字。网站链接支持 `#chapter=835`。阅读进度从同一来源的旧版本迁入，书签另存于当前浏览器。书签不写入分享链接与导出的地图。
 - `data/landmarks.json` 用稳定的地貌 ID，独立于剧情序号。试用 `#landmark=eyak-lake` 和 `#route=29&stop=7&landmark=rio-madre-vieja&downstream=1`。进入现代专属卡片只临时开启对照。关卡片时保留读者原先的图层偏好。
 - `data/territories.json` 保存三组示意范围、标签锚点、地点索引和来源。网址中的 `#district=feather` 用稳定的区域 ID。用 `#area=yucatan&layers=clans,polities` 显示两组图层，或用 `#route=29&stop=5&layers=clans` 恢复到尾村。图层值为 `clans`、`polities`、`peoples`。路线中的 `readingLinks` 指同时发生的战场间无方向的读图连线。
@@ -43,7 +82,12 @@ python -m http.server 8000 --bind 127.0.0.1
 - `data/mobile/` 是图层索引，`data/pack-index.json` 记录资源名和长度，`data/packs/` 存放压缩图层。每包的文件名带内容摘要，便于浏览器复用未变动部分。用 `python tools/build.py --unpack-to work/tiles` 可取出独立分块。湖岸和海岸的编辑方法见 [GSHHG 说明](gshhg.md)。
 - 同一版本的 `python tools/build.py` 会生成网站需要的八个附加包，分别包含三组水面、现代城市、剧情路段、史料、明代地名和支流。网站更新时同时部署新版入口与这些包。离线构建已经内嵌它们。
 - 地形、海深和湖盆已经过制图处理。发行库提供三角网、解码器、渲染器和图层打包器。常规构建无需下载全球 DEM。完整的上游栅格档案及最初制备它们的环境未随仓库分发。
-- `data/author-views.json` 和 `src/author.js` 定义 17 幅导览。公开网址可以用 `#figure=landfall`、`#figure=clans&compare=clans`。四段规划县道在 `data/county-roads.json` 中独立维护，`#figure=roads&road=4` 聚焦南线。族群对读页中的 `affiliations` 按地点下标索引，三列按 `compareViews` 顺序对应。
+- `data/author-views.json` 和 `src/author.js` 定义 52 篇导览。公开网址可以用 `#figure=landfall`、`#figure=clans&compare=clans`。四段规划县道在 `data/county-roads.json` 中独立维护，`#figure=roads&road=4` 聚焦南线。族群对读页中的 `affiliations` 按地点下标索引，三列按 `compareViews` 顺序对应。
+- 新导览用 `source` 标明核对依据，`zone` 控制地区筛选。可选的 `chapters` 数组把导览接到各章的搜索页和章节地图。`compareViews` 的第四项指定分区内的参照地点。方位词条的 `mapGuide` 与 `mapPart` 分别指向导览 ID 和分区。只有图上名称时不填章号，不登记为正文提及。
+- 复现索克海岸和玛雅高地的 28 幅补图时，运行 `python tools/america_relief.py --areas soconusco maya-slopes --list-inputs` 查看九幅高程资料和一幅 WorldCover 数据。用 `--dem work/dem --west work/nw.tif --cover work/cover --compact --output work/south` 替换 `--list-inputs`，生成 7 幅半度和 21 幅四分之一度地形块。分块的共边由 `python tests/terrain.py` 检查。
+- 三幅对照入口为 `#figure=kaiyuan-return`、`#figure=maya-highlands` 和 `#figure=zoque-coast`。`pair` 中的分区共享视角，`viewNames` 仅改变该页用名。`areaNames` 将方位索引的 ID 与图注相连，`guideBox` 为排字和取景范围，不能转为点坐标或部界。地图上的金圈、名签和返程图的水系入口可分别点开。
+- 第 4 条路线保留一个行程编号。`mapStops` 记录作者六处标注，`transfer` 指示陆转水和图示终点，另有两个水系参照站和一站图外推演。新链接用 `#route=4&stop=4&edition=4`。旧版六个站号顺序对应新站号 1、3、5、6、7、9。其他路线沿用原有链接规则。切勿给只据作者图的站次补造章号。用 `python tests/legacy_stops.py` 检查迁移。
+- 追加的 36 块地形用 `python tools/america_relief.py --areas tehuantepec motagua --list-inputs` 列出源文件，制备步骤同上。重建后用 `python tests/terrain.py` 校验共边。浏览器检查用 `python tests/atlas_sources.py`，覆盖 119 幅分区视图、城名切换、区域图注、三江口祭江和沿江辨向。
 - `data/huanghuai.json` 保存弘治时期的节点和方向。构建时由 `tools/huanghuai.py` 按两端的源坐标识别两级黄河下游和四条淮河水段。更新河网时，需要复查这些接点。历史层保留原河网中可复用的上游段。用 `#area=huanghuai&era=1492`、`#area=huanghuai&era=1495` 与 `#area=huanghuai&era=modern` 对照。
 
 ## 重建王国分级道路
@@ -314,6 +358,8 @@ python tests/early_names.py
 python tests/range_web.py
 python tests/slow_web.py
 python tests/zoom_cache.py
+python tests/cache_schedule.py
+python tests/frame_stability.py
 python tests/terrain_memory.py
 python tests/routes.py
 python tests/places.py
@@ -339,6 +385,7 @@ python tests/ruler.py
 python tests/reader_check.py
 python tests/continuity.py
 python tests/guides.py
+python tests/atlas_sources.py
 python tests/roads.py
 python tests/details.py
 python tests/rotation.py

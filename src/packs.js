@@ -17,6 +17,7 @@ if(webEdition){
   groupSizes.set(name,off);
  }
 }
+if(webEdition)bindPackStore(); // @site
 function originalKey(key){return key.startsWith('cut')?'mesh_'+key.slice(7):key}
 function cachedGroup(name){
  const found=groupCache.get(name);
@@ -26,13 +27,13 @@ function cachedGroup(name){
 // A slow but active transfer should reach its end. Restart the watchdog
 // on each chunk instead of cancelling a whole pack after a fixed duration.
 async function fetchGroup(name,attempt/*@site*/,windowBytes,low=false/*@end*/){
- const ctrl=new AbortController();
+ const ctrl=/*@site*/low||/*@end*/new AbortController();
  const span=!attempt&&windowBytes; // @site
  if(incoming.size)await new Promise(ok=>document.addEventListener('DOMContentLoaded',ok,{once:true})); // @site
  let timer;
  function arm(){
   clearTimeout(timer);
-  timer=setTimeout(()=>ctrl.abort(),30000);
+  timer=setTimeout(()=>ctrl.abort(new DOMException('Map transfer stalled','TimeoutError')),/*@site*/low?6500:/*@end*/30000);
  }
  try{
   arm();
@@ -64,26 +65,50 @@ async function fetchGroup(name,attempt/*@site*/,windowBytes,low=false/*@end*/){
    if(b.length!==size)throw Error('Incomplete map group');
   }
   if(res.status===206)b.span=span; // @site
+  if(/\bno-store\b/i.test(res.headers.get('cache-control')||''))b.noStore=true; // @site
   return b;
  }finally{clearTimeout(timer)}
 }
 async function getGroup(name/*@site*/,offset,length,low=false/*@end*/){
  if(!groupSizes.has(name))throw Error('Unknown map group');
- const found=cachedGroup(name)||pendingGroups.get(name);
- if(found?.low&&!low)try{await found}catch{return getGroup(name,offset,length)} // @site
- if(found&&webEdition)return reuseGroup(name,found,offset,length); // @site
- if(found)return found;
+ const current=cachedGroup(name);
+ if(current&&(!webEdition||hasPiece(current,offset,length)))return current;
+ const pending=pendingGroups.get(name);
+ if(pending){
+  if(!low)pending.idle=null; // @site
+  let result;
+  try{result=await pending}catch(error){
+   if(pending.low&&!low)return getGroup(name,offset,length); // @site
+   throw error;
+  }
+  if(webEdition&&!hasPiece(result,offset,length))return getGroup(name,offset,length); // @site
+  return result;
+ }
+ // Readers of the old span need not wait for the full group to arrive.
  const wanted=viewWindow(name,offset,length); // @site
+ const idle=low?new AbortController():null; // @site
  const request=(async()=>{
   let problem;
+  const known=current||!rejectedGroups.has(name)&&await storedGroup(name); // @site
+  const local=hasPiece(known,offset,length)?known:null; // @site
+  if(idle?.signal.aborted)throw idle.signal.reason; // @site
   for(let attempt=0;attempt<2;attempt++){
    try{
-    const b=await fetchGroup(name,attempt||rejectedGroups.has(name)/*@site*/,wanted,low/*@end*/);
+    const retry=attempt||rejectedGroups.has(name);
+    const upgrade=!retry&&!local&&known?.span; // @site
+    const b=/*@site*/upgrade?await extendGroup(name,known,wanted,idle):local||/*@end*/await fetchGroup(name,retry/*@site*/,wanted,idle/*@end*/);
+    if(upgrade&&!b.noStore&&known.shades){b.shades=known.shades;b.shadeBytes=known.shadeBytes} // @site
     rejectedGroups.delete(name);
+    if(low==='overview'&&pendingGroups.get(name)?.idle)return b; // @site
+    const old=groupCache.get(name);
+    if(webEdition){releaseShades(old);loadedShades+=b.shadeBytes||0} // @site
+    if(old){groupBytes-=old.byteLength;groupCache.delete(name)}
     groupCache.set(name,b);groupBytes+=b.byteLength;
+    if(!local&&!b.noStore&&!saving)savePackLater(name); // @site
     const max=(compact()?8:16)*1048576;
     while(groupBytes>max&&groupCache.size>1){
-     const k=groupCache.keys().next().value;
+     const k=/*@site*/evictableGroup(name)||/*@end*/groupCache.keys().next().value;
+     if(webEdition)releaseShades(groupCache.get(k)); // @site
      groupBytes-=groupCache.get(k).byteLength;groupCache.delete(k);
     }
     return b;
@@ -93,7 +118,7 @@ async function getGroup(name/*@site*/,offset,length,low=false/*@end*/){
   }
   throw problem;
  })();
- if(low)request.low=true; // @site
+ if(low){request.low=true;request.idle=idle} // @site
  pendingGroups.set(name,request);
  try{return await request}finally{pendingGroups.delete(name)}
 }
@@ -180,6 +205,7 @@ function ensureTracks(){
 function rejectGroup(name){
  if(!name)return;
  const bad=groupCache.get(name);
+ if(webEdition)releaseShades(bad); // @site
  if(bad){groupBytes-=bad.byteLength;groupCache.delete(name)}
  rejectedGroups.add(name);
 }

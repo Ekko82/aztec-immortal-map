@@ -73,7 +73,7 @@ function chapterArticle(f){
   (chapterCaution(n)&&f.part<0?'<p class="chapterNotice">'+esc(chapterCaution(n))+'</p>':'')+
   (f.context===2?'<p class="chapterNotice">故事发生在勘察加。港口只作方位参照，山中营地和西岸河流另见下文。</p>':'')+
   '<div class="wrap figPlaces chapterPoints">'+
-  f.points.map(i=>readingSpot(i,n)).join('')+horse+'</div>'+notes+
+  f.points.map(i=>readingSpot(i,n)).join('')+horse+'</div>'+chapterFigures(n)+notes+
   (vocabulary.length?'<h3>按书中叫法查方位</h3><div class="wrap figPlaces">'+vocabulary.map(id=>termChip(gazetteer.get(id),n)).join('')+'</div>':'')+
   (related.length?'<h3>'+(f.part>=0?'本篇还涉及':'本章还涉及')+'</h3><div class="wrap figPlaces chapterAside">'+related.map(i=>readingSpot(i,n)).join('')+'</div>':'')+
   (f.context?'':'<aside class="basisNote">金圈也包括谈话、计划或回忆中提到的地方。具体行程请对照本章的路线站次。</aside>')+

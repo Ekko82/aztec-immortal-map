@@ -46,7 +46,11 @@ def count_table():
         assert r['name']=='松花江' and r['p']==872 and r['related']
     mention=read('mentions')
     assert 'term-b8d4a09321' not in mention and mention['872']=='1330,1465,1470-1471,1473-1474,1651,1676,1693,1696-1697,1699-1701'
-    assert not any(i in r['pts'] for i in (872,873) for r in STORY['routes'])
+    # The author's return map changes transport at the shipyard. The
+    # cliff inscription remains a geographical reference only.
+    assert [(j,r['pts'].index(872)) for j,r in enumerate(STORY['routes']) if 872 in r['pts']]==[(3,1)]
+    assert not any(873 in r['pts'] for r in STORY['routes'])
+    assert STORY['routes'][3]['transfer'][0]==872
     assert ENTRIES['d41-161-a17']['p']==259
     assert PLACES[871]['co'][0] < PLACES[259]['co'][0]
     assert STORY['routes'][2]['pts'][21]==259 and 871 not in STORY['routes'][2]['pts']
@@ -252,7 +256,7 @@ def check_ui(p,mob,site):
     assert tap(p,shortcut)['selection']==pair[872]
     assert tap(p,'#travel [data-do=previousPlace]')['selection']==pair[263]
     step=STORY['routes'][3]['pts'].index(263)
-    s=jump(p,f'#route=4&stop={step+1}')
+    s=jump(p,f'#route=4&stop={step+1}&edition=4')
     assert progress(s)==(3,step,263)
     assert progress(tap(p,shortcut))==(3,step,872)
     assert progress(tap(p,'#travel [data-do=previousPlace]'))==(3,step,263)

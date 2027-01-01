@@ -163,6 +163,25 @@ function layoutLabels(c,v){
   }
   return {gap,side};
  }
+ // Reserve regional text after the selected sites, before unrelated pins.
+ let pendingCaptions=figure?.callouts;
+ const placeCaptions=()=>{
+  for(const {term,name,center} of pendingCaptions){
+   const [x,y]=xy(v,center);
+   if(!inView(v,x,y,6)||v.z>11.4)continue;
+   const water=/河$/.test(name);
+   const title=label(name,v.w<360?11.5:small?12:13,'600',water?'#155989':'#784721',{term,water});
+   // At overview scale the two western settlements share a very
+   // narrow strip of land. Fan the captions inland, past the gold rings.
+   const pacific=figure.id==='zoque-coast'&&figure.compare==='base'&&v.k<195;
+   const inland=pacific&&name==='豹丘城';
+   const slots=inland?staggeredNames(x-26,y-26,56):
+    staggeredNames(x,y-(pacific&&name==='硬树城'?6:0),v.w<360?74:small?58:68);
+   const t=place(title,slots,v.w<360?10:14,v.w<360?7:9);
+   if(t&&Math.hypot(t.a-x,t.b-y)>(inland?19:37))t.leader=[x,y,t.a,t.b];
+  }
+  pendingCaptions=null;
+ };
  let roadLabels=false;
  for(const it of ranked){
   const {x,y,i,k,p,major,city,sea}=it;
@@ -170,6 +189,7 @@ function layoutLabels(c,v){
    countyLabels(v,place,label,around);roadLabels=true;
   }
   const focus=featured?.has(i);
+  if(pendingCaptions&&!focus)placeCaptions();
   let r=tight&&focus&&figure.sections&&v.k<50?2.45:city?11:sea?0:p.summit?5.5:major?majorRadius:k==='f'?4.9:k==='i'?4.25:3.65;
   const sy=y-(city?13:0);
   let drawn=null,marker=null;
@@ -211,7 +231,10 @@ function layoutLabels(c,v){
   }
   if(focus){
    // The two garrisons are almost aligned along the right edge in the overview.
-   const order=axis?(figure.points.indexOf(i)%2?'fbdneasc':'eacnfbds'):figure.id==='horses'&&i===478?'bfneacds':figure.id==='horses'&&i===239?'sdefcnab':
+   // Leave the west side of the isthmus open for the two coastal captions.
+   const orderedCoast=figure.id==='zoque-coast'&&figure.compare==='base';
+   const order=orderedCoast&&i===322?'neafsbcd':orderedCoast&&i===892?'ecansfdb':
+    orderedCoast&&i===889?'abnefcsd':axis?(figure.points.indexOf(i)%2?'fbdneasc':'eacnfbds'):figure.id==='horses'&&i===478?'bfneacds':figure.id==='horses'&&i===239?'sdefcnab':
     figure.sections?(i===421?'fnsebdac':y<v.h/2?'nsabefcd':'sncdefab'):i===421?'fnsebdac':city?'nfesabcd':'efnsabcd';
    const positions=(w,h)=>[13,27,47,68,89,112].flatMap((gap,n)=>
     around(x,sy,gap+(city?5:0),order)(w,h).map(q=>[...q,n]));
@@ -246,8 +269,12 @@ function layoutLabels(c,v){
    if(drawn)drawn.fieldAnchor=[x,y];
   }
   if(marker)badges.push(marker);
-  if(marker||drawn)spots.push({id:i,x,y,rect:drawn?.rect,icon:marker?.rect,water:sea});
+  // A guide ring is still a target over a lake or when two small
+  // symbols share space. Retain each centre for nearest-point picking.
+  if(marker||drawn||focus)spots.push({id:i,x,y,rect:drawn?.rect,
+   icon:marker?.rect||(focus?box(x,y,18,18):undefined),water:sea});
  }
+ if(pendingCaptions)placeCaptions();
  // These labels describe an area around a known feature. No extra point
  // symbol, no snapping a guessed settlement to the middle of a river.
  const priorityArea=figure?.term?.mapLabel?figure.term:null;
@@ -255,7 +282,7 @@ function layoutLabels(c,v){
   const {anchor:i,min}=t.mapLabel;
   const focus=t===priorityArea||featured?.has(i)&&termChapters.get(figure?.readingChapter)?.has(t.id);
   if(!visibleSite(i)||!focus&&(!L.names||v.z+bonus<min))continue;
-  if(figure?.term?.labels?.[i]||words.some(w=>w.str===t.name))continue;
+  if(figure?.term?.labels?.[i]||words.some(w=>w.str===t.name||w.term===t.id))continue;
   const [x,y]=xy(v,P[i].co);
   if(!inView(v,x,y,6))continue;
   const title=label(t.name,small?12.5:13.5,'650','#784721',{term:t.id});
@@ -379,8 +406,8 @@ function lettering(c,t){
  if(t.term){
   const [l,n,r,b]=t.rect;
   c.save();c.beginPath();c.roundRect(l+1.5,n+1.5,r-l-3,b-n-3,5);
-  c.fillStyle='#fffbf2ea';c.fill();
-  c.strokeStyle='#a0764d';c.lineWidth=1;c.setLineDash([3,2]);c.stroke();
+  c.fillStyle=t.water?'#f2faffed':'#fffbf2ed';c.fill();
+  c.strokeStyle=t.water?'#5b87aa':'#a0764d';c.lineWidth=1;c.setLineDash([3,2]);c.stroke();
   c.fillStyle=t.color;c.fillText(t.str,t.a,t.b+.5);c.restore();return;
  }
  if(t.road!=null){
@@ -407,7 +434,7 @@ function projected(v,co){
  for(let j=Math.ceil((-8-hi)/step);j<=(v.w+8-lo)/step;j++)copies.push(pts.map(([x,y])=>[x+j*step,y]));
  return copies;
 }
-function trail(c,v,segs,spur=false,planned=false,back=false){
+function trail(c,v,segs,spur=false,planned=false,back=false,palette){
  const p=new Path2D(),arrows=[];
  for(const seg of segs)for(const path of projected(v,seg)){
   let gap=45;
@@ -435,9 +462,10 @@ function trail(c,v,segs,spur=false,planned=false,back=false){
   }
  }
  c.save();c.lineCap='round';c.lineJoin='round';
- if(spur||planned)c.setLineDash(spur?[6,6]:[15,6]);
+ if(spur||planned)c.setLineDash(spur?[6,6]:palette?[14,12]:[15,6]);
  const width=spur?3.4:v.w<760?5.5:6.4;
- for(const [color,w] of [['#ffffffea',width+4.7],[back?'#12449a':'#164ab9',width+1.8],[spur?'#6da9ff':back?'#164fae':'#2478f3',width]]){
+ const [edge,ink]=palette||[back?'#12449a':'#164ab9',spur?'#6da9ff':back?'#164fae':'#2478f3'];
+ for(const [color,w] of [['#ffffffea',width+4.7],[edge,width+1.8],[ink,width]]){
   c.strokeStyle=color;c.lineWidth=w;c.stroke(p);
  }
  c.setLineDash([]);
@@ -456,7 +484,14 @@ function routeLines(c,v){
  const links=D.guides.routes[rid].accessPaths||D.guides.routes[rid].access;
  if(links?.length)trail(c,v,links,true);
  const paths=legsFor(r,false);
- if(r.turn!=null){
+ const cuts=D.guides.routes[rid].cuts;
+ if(cuts){
+  // Adjacent pieces keep the same river vertex at each change of style.
+  const [a,b]=cuts,line=paths[0];
+  trail(c,v,[line.slice(b)],false,true,false,['#46586e','#78899e']);
+  trail(c,v,[line.slice(0,a+1)],false,false,false,['#884d1c','#bd712f']);
+  trail(c,v,[line.slice(a,b+1)]);
+ }else if(r.turn!=null){
   // Opposite arrows on a retraced waterway can overlap or cancel.
   // Trim only the duplicate copy in this frame. Keep the nonshared
   // approaches, full itinerary and hit targets for both visits.

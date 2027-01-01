@@ -7043,6 +7043,46 @@
     "mesMej": [
       "智利气象局 · 梅希约内斯沿海站 230022 位置表",
       "https://climatologia.meteochile.gob.cl/application/informacion/fichaDeEstacion/230022"
+    ],
+    "qmxMap": [
+      "墨西哥环境与自然资源部收录的昌图托潟湖项目环境报告 · 马帕斯特佩克地方沿革",
+      "https://dsiappsdev.semarnat.gob.mx/inai/F69/2020/127/3T/07CH2020PD006.pdf#page=190"
+    ],
+    "qmxPij": [
+      "墨西哥国立自治大学 · 皮希希亚潘河上游流域水量平衡研究，地名释义",
+      "https://tesiunamdocumentos.dgb.unam.mx/ppt2002/0320181/0320181.pdf#page=14"
+    ],
+    "qmxTon": [
+      "恰帕斯州托纳拉市政府 · 地理与历史",
+      "https://presidenciatonala.gob.mx/municipio/historia"
+    ],
+    "qmxSal": [
+      "瓦哈卡州旅游厅 · 各市社会经济概况，萨利纳克鲁斯",
+      "https://www.oaxaca.gob.mx/sectur/wp-content/uploads/sites/65/2020/12/2019-DiagnosticoElementosSocioeconomicosOaxaca.pdf#page=215"
+    ],
+    "qmxXel": [
+      "危地马拉文化体育部 · 克萨尔特南戈建城五百年",
+      "https://noticias.mcd.gob.gt/2024/05/24/celebran-500-anos-de-fundacion-de-quetzaltenango/"
+    ],
+    "qmxTen": [
+      "危地马拉国会 · 2004 年 2 月 26 日会议记录，谢拉胡名称的释义",
+      "https://www.congreso.gob.gt/assets/uploads/info_legislativo/diario_de_sesiones/bbde8-diario-final-013-2004__26-02-04.pdf#page=71"
+    ],
+    "qmxEsc": [
+      "危地马拉埃斯昆特拉市政府 · 埃斯昆特拉的历史",
+      "https://muniescuintla.gob.gt/historia-de-escuintla/"
+    ],
+    "qmxChu": [
+      "蒂卡尔协会 · 危地马拉玛雅城市的地籍与保护区，旧米斯科一节",
+      "https://www.asociaciontikal.com/test-page/simposio-29-2015/69-catastro-areas-protegidas-y-ciudades-mayas-en-guatemala/"
+    ],
+    "qmxMot": [
+      "史密森学会美洲印第安人国家博物馆 · 基里瓜与河运",
+      "https://maya.nmai.si.edu/es/galeria/quirigua"
+    ],
+    "ula-street": [
+      "吉林省地方志编纂委员会 · 李桂华《乌拉街　松花江民族史的缩影》",
+      "https://dfz.jl.gov.cn/jgdg/202208/t20220827_8553806.html"
     ]
   },
   "cards": {
@@ -12088,7 +12128,8 @@
         "ne39",
         "ng15",
         "ng16",
-        "ng21"
+        "ng21",
+        "ula-street"
       ],
       "note": "《明史》另载永乐十年（1412）所置兀剌卫。清人有系于大兀剌之说，也把兀兰、兀剌都改译作乌拉。近人另考兀剌卫在松花江口北岸，不能据同名把早期卫址和晚明乌拉城定作一处。",
       "region": "东北与草原"
@@ -13448,7 +13489,7 @@
         "mx2083",
         "mx2082"
       ],
-      "note": "这两处遗址提供下游河运背景。射鸦城在书中尚属拟建，选址也与两座古城有别。",
+      "note": "塔姆托克和塔莫伊两处遗址可供了解下游河运。小说中拟建的狐丘城不能据此比定为其中一座古城。",
       "region": "墨西哥与玛雅"
     },
     "325": {
@@ -34164,6 +34205,97 @@
           "mesGuano"
         ]
       ]
+    },
+    "889": {
+      "region": "墨西哥与玛雅",
+      "where": "恰帕斯太平洋岸的马帕斯特佩克曾称 Mapachtépec。当地沿革把地名释作浣熊山，贡物中列有可可和鸟羽。",
+      "events": [],
+      "note": "地名和图中位置相合。地方资料并不能为小说中的领主和纳贡情节作证。",
+      "refs": [
+        "qmxMap"
+      ]
+    },
+    "890": {
+      "region": "墨西哥与玛雅",
+      "where": "皮希希亚潘位于恰帕斯州面向太平洋的一侧。当地河流和聚落同名，地名的纳瓦语释义与一种形似鸭的水鸟有关。",
+      "events": [],
+      "note": "水鸟与河名可以帮助辨认图上的水雁城，不能据此确定聚落始建年代。",
+      "refs": [
+        "qmxPij"
+      ]
+    },
+    "891": {
+      "region": "墨西哥与玛雅",
+      "where": "托纳拉位于萨纳滕科河畔。市志记载当地早期有米赫－索克文化聚落，纳瓦语地名有太阳之地、炎热之地等解释。",
+      "events": [],
+      "note": "热阳城是作者用名。市志提到的各时期遗址分布在周边地区。",
+      "refs": [
+        "qmxTon"
+      ]
+    },
+    "892": {
+      "region": "墨西哥与玛雅",
+      "where": "萨利纳克鲁斯位于特万特佩克地峡南端的太平洋岸。瓦哈卡州的地方资料将地名由来与马尔克斯盐田的传说相联系。",
+      "events": [],
+      "note": "近代港市地名只用于辨认海滨盐场所在地区，不能据此还原十五世纪的城址。",
+      "refs": [
+        "qmxSal"
+      ]
+    },
+    "893": {
+      "region": "墨西哥与玛雅",
+      "where": "基切人称这一带为谢拉胡。危地马拉国会的记录列出几种释义，其中一种是十座山下。克萨尔特南戈之名见于十六世纪西班牙人进入当地之后。",
+      "events": [],
+      "note": "十山之城是作者的用名，谢拉胡的释义并不唯一。",
+      "refs": [
+        "qmxXel",
+        "qmxTen"
+      ]
+    },
+    "894": {
+      "region": "墨西哥与玛雅",
+      "where": "埃斯昆特拉在危地马拉南部，面向太平洋。地方志所载的一种解释把纳瓦语地名与犬群相联系。",
+      "events": [],
+      "note": "地名只用于识别图中区域，未据此推定古城规模。",
+      "refs": [
+        "qmxEsc"
+      ]
+    },
+    "895": {
+      "where": "旧米斯科遗址在莫塔瓜河一带的高台上，四周沟谷深切。考古研究将这里与查霍马人的政治中心联系起来。",
+      "events": [
+        [
+          "",
+          "2004年",
+          "据地名和历史研究，遗址改用当地语言名称 Chuwa Nima’ Ab’äj，意为大石之前。",
+          "qmxChu"
+        ]
+      ],
+      "refs": [
+        "qmxChu"
+      ],
+      "region": "墨西哥与玛雅",
+      "note": "旧米斯科一名曾使这里被认作波科姆人的都城。《高地玛雅地图》另在下游标出波科姆诸部。"
+    },
+    "term-edd92ebad6": {
+      "region": "墨西哥与玛雅",
+      "where": "莫塔瓜河谷的基里瓜靠近通航河段。玉石、黑曜石等货物可经水路运输。",
+      "refs": [
+        "qmxChu",
+        "qmxMot"
+      ],
+      "events": [],
+      "note": "玉石大河是作者图上的称呼。图中几处河名可借大石前城和基里瓜之间的河谷辨认。"
+    },
+    "896": {
+      "where": "《明史》卷三二八把福余、泰宁与朵颜合述。这里借哈尔滨附近的江段寻找小说中的买马地，三卫的活动和小说交易分开看。",
+      "region": "东北与草原",
+      "events": [],
+      "refs": [
+        "ne08",
+        "ne41"
+      ],
+      "note": "哈尔滨是作者用于辨向的现代地名。此处的买马标注来自返程图，未据史书认定同名卫城或固定马市。"
     }
   }
 }

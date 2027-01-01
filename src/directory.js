@@ -1,12 +1,13 @@
 // The start panel and the full web map share one copy of each name.
 // A saved web map still has these records but no start panel.
+function sectionText(tag){
+ const b=travelBytes(tag.textContent);
+ const n=new DataView(b.buffer).getUint32(0,true);
+ return new TextDecoder().decode(atlasInflate(b.subarray(4),new Uint8Array(n)));
+}
 function atlasSection(id){
  const tag=document.getElementById(id);
- if(tag.decoded)return tag.decoded;
- const raw=atob(tag.textContent),b=new Uint8Array(raw.length);
- for(let i=0;i<b.length;i++)b[i]=raw.charCodeAt(i);
- const n=new DataView(b.buffer).getUint32(0,true);
- tag.decoded=JSON.parse(new TextDecoder().decode(atlasInflate(b.subarray(4),new Uint8Array(n))));
+ if(!tag.decoded)tag.decoded=JSON.parse(sectionText(tag));
  return tag.decoded;
 }
 function restoreDirectory(d){

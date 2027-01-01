@@ -19,9 +19,11 @@
 
 ## 吉林船厂究竟在哪里？
 
-打开[海西乌拉部](https://ekko82.github.io/aztec-immortal-map/?v=1.11.0#place=264)，点标题下的“看吉林造船厂”，也可直接搜 `吉林船厂`。图上两个名字都能点开，缩得很小时两处共用一个圆点。
+打开[海西乌拉部](https://ekko82.github.io/aztec-immortal-map/?v=1.11.0#place=264)，点标题下的“看吉林造船厂”，也可直接搜 `吉林船厂`。图上两个名字都能点开。作者返程图标的是后来乌拉部的中心，因此向北移至乌拉街一带，与温德河口的船厂相隔约 31 公里。下图是此前版本的查找示例。
 
-[吉林造船厂](https://ekko82.github.io/aztec-immortal-map/?v=1.11.0#place=873)标在今吉林市温德河入松花江处附近。第 1697 章回顾的是顺松花江、黑龙江运粮的旧水路。第 1699 至 1701 章谈到的船户已经迁到辽东，所以朝贡路线没有在这里加一站。
+[吉林省地方志《乌拉街　松花江民族史的缩影》](https://dfz.jl.gov.cn/jgdg/202208/t20220827_8553806.html)与[《清史稿》卷五十六](https://zh.wikisource.org/wiki/清史稿/卷56)提供乌拉街和吉林城的相对位置。图钉借用[GeoNames · Wulajie 2034106](https://www.geonames.org/2034106/)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）的镇区位置，不能据此确定故事当年的营地、政权中心或渡口。
+
+[吉林造船厂](https://ekko82.github.io/aztec-immortal-map/?v=1.11.0#place=873)标在今吉林市温德河入松花江处附近。第 1697 章回顾的是顺松花江、黑龙江运粮的旧水路。第 1699 至 1701 章谈到的船户已经迁到辽东，南下朝贡行程没有加入这一站。返程按作者图在这里由陆转水，图中旁注「阿什哈达一带」。阿什哈达摩崖另标在上游，可在「吉林段」分图同时查看三处。
 
 <p>
   <a href="https://ekko82.github.io/aztec-immortal-map/?v=1.11.0#place=264"><img src="ming-110/ula.jpg" width="22%" alt="海西乌拉部卡片标题下的看吉林造船厂按钮"></a>

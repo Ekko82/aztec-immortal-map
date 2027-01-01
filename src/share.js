@@ -8,7 +8,7 @@ function cardState(){
   layers.base='terrain';
  }
  const v=screenCamera(),chapter=readingNumber();
- return {version:D.version,routeSchema:3,cam:{...cam},route:rid,leg,selected,minimized,overview,layers,
+ return {version:D.version,routeSchema:4,cam:{...cam},route:rid,leg,selected,minimized,overview,layers,
   ...(chapter?{chapter}:{}),
   ...(placeOnly&&selected>=0?{placeOnly:true}:{}),
   ...(selected>=0&&!inView(v,...xy(v,P[selected].co))?{free:true}:{}),
@@ -200,7 +200,7 @@ function readerLink(){
  if(rid>=0){
   q.set('route',rid+1);
   if(leg>=0)q.set('stop',leg+1);
-  if(leg>=0&&revisedTrip(rid))q.set('edition',3);
+  if(leg>=0&&tripEdition(rid))q.set('edition',tripEdition(rid));
   if(overview)q.set('overview','1');
  }
  if(selected>=0)q.set('place',selected+1);

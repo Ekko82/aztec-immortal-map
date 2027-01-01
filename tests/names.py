@@ -24,6 +24,7 @@ def numbers(text):
 
 def verify():
     entries=read('ming')['entries']
+    guides={f['id']:f for f in read('author-views')}
     assert len(lex)==len(terms)==len(by_name)
     names=Counter([p['t'] for p in P]+list(by_name))
     assert all(n==1 for n in names.values()),[k for k,n in names.items() if n>1]
@@ -38,7 +39,17 @@ def verify():
             assert '地望待考' in t['type'] and not t.get('labels')
         assert all(isinstance(i,int) and 0<=i<len(P) for i in t['anchors'])
         assert len(t['anchors'])==len(set(t['anchors']))
-        assert t['name'] and t['note'] and t['region'] and t['type'] and list(numbers(t['chapters'])), t
+        assert t['name'] and t['note'] and t['region'] and t['type'], t
+        if 'mapGuide' in t:
+            assert t['mapGuide'] in guides,t
+            if 'mapPart' in t:
+                assert t['mapPart'] in {v[0] for v in guides[t['mapGuide']]['compareViews']},t
+        if t['chapters']:
+            assert list(numbers(t['chapters'])),t
+        else:
+            # No inferred chapter or point for a caption documented only on a map.
+            assert t.get('mapGuide') in guides and 'site' not in t and t['id'] not in mentions,t
+            assert t['anchors'] or t.get('unlocated'),t
         if 'encounters' in t:
             visits=t['encounters']
             assert visits[0]['key']=='base' and len({x['key'] for x in visits})==len(visits)

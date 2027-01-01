@@ -39,7 +39,7 @@ function termRow(t,n,q=''){
  const match=n<0?matchedForm(q,t.name,t.aliases,D.reading.aliases[t.id]):'';
  const event=encounterFor(t,q,n);
 
- const hint=t.views?event?.title||'宫城与水系':t.encounters?event?.title||'三次交接':t.unlocated?'仅有文字':t.tabs?'切换标注':q?'':'查方位';
+ const hint=t.mapGuide&&!t.chapters?'见图，章次待核':t.views?event?.title||'宫城与水系':t.encounters?event?.title||'三次交接':t.unlocated?'仅有文字':t.tabs?'切换标注':q?'':'查方位';
  return row(figureLink(t,event?.key||t.prefer),'book',n>0?readingName(t.id,n,t.name):t.name,[match,t.type,t.region,hint].filter(Boolean).join(' · '),'gold','termRow');
 }
 function termGuide(id){
@@ -133,7 +133,9 @@ function termArticle(f){
  return header+
    '<p>'+esc(t.note)+'</p>'+
    (t.chapters?'<div class="chapters">'+icon('book')+' <span>第 '+chapterLinks(t.chapters)+' 章</span></div>':'')+
+   (t.mapGuide?'<div class="wrap figPlaces">'+chip((t.chapters?'对照图集':'见图，章次待核')+' · '+figures.get(t.mapGuide).title,figureLink(figures.get(t.mapGuide),t.mapPart))+'</div>':'')+
    (region?'<div class="wrap figPlaces">'+mingKey(region,'对照史料方位 · '+t.name)+'</div>':'')+
+   (t.routeJump?'<div class="wrap figPlaces">'+chip('看返程第 '+t.routeJump[1]+' 站','data-visit="'+(t.routeJump[0]-1)+','+(t.routeJump[1]-1)+'"')+'</div>':'')+
    (t.compareChapter?'<div class="wrap figPlaces">'+chip('第 '+t.compareChapter+' 章 · 分场看','data-figure="chapter-'+t.compareChapter+'"')+'</div>':'')+
    (t.related?'<section class="guideRelated"><h3>对照阅读</h3><div class="wrap figPlaces">'+t.related.map(id=>termChip(gazetteer.get(id))).join('')+'</div></section>':'')+
    (t.id===tonghuiID?'<div class="waterAccess">'+chip('看京杭全程',figureLink(gazetteer.get(canalID)))+'</div>':'')+

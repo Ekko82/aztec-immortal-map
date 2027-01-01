@@ -28,6 +28,10 @@ AREAS = {
     'copan': '科潘谷地及山脊',
     'gateway': '五山城及羽蛇古城西侧山路',
     'coast': '图图特佩克城及海岸山坡',
+    'soconusco': '索克海岸及南部山口',
+    'tehuantepec': '地峡山口与索克海岸',
+    'motagua': '玉石大河与玛雅诸邦',
+    'maya-slopes': '高地玛雅西南坡与大石前城',
 }
 
 

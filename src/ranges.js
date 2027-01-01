@@ -14,6 +14,24 @@ function viewWindow(name,offset,length){
  if(total-(end-start)<Math.max(16384,total*.18))return null;
  return {start,end,total};
 }
+// A second view may need a prefix, a suffix, or both. Keep the old bytes
+// usable while filling the gaps. Accept a full reply from a non-Range host.
+async function extendGroup(name,old,wanted,idle){
+ const {start,end,total}=old.span;
+ const a=Math.min(start,wanted?.start??0),b=Math.max(end,wanted?.end??total);
+ const pieces=[old];
+ for(const [lo,hi] of [[a,start],[end,b]]){
+  if(hi<=lo)continue;
+  const part=await fetchGroup(name,false,{start:lo,end:hi,total},idle);
+  if(!part.span)return part;
+  pieces.push(part);
+ }
+ const result=new Uint8Array(b-a);
+ for(const piece of pieces)result.set(piece,piece.span.start-a);
+ if(a||b!==total)result.span={start:a,end:b,total};
+ if(pieces.some(p=>p.noStore))result.noStore=true;
+ return result;
+}
 function rangeLength(res,span){
  if(!span||res.headers.get('Content-Range')!=='bytes '+span.start+'-'+(span.end-1)+'/'+span.total)
   throw Error('Wrong map byte range');
@@ -21,16 +39,6 @@ function rangeLength(res,span){
 }
 function hasPiece(bytes,offset,n){
  return !!bytes&&(!bytes.span||(n&&offset>=bytes.span.start&&offset+n<=bytes.span.end));
-}
-async function reuseGroup(name,found,offset,n){
- const b=await found;
- if(hasPiece(b,offset,n))return b;
- // Crossing a slice boundary or saving the entire atlas promotes the group
- // to a full download. Other readers wait on that same request.
- if(groupCache.get(name)===b){
-  groupCache.delete(name);groupBytes-=b.byteLength;
- }
- return getGroup(name);
 }
 function sliceBlock(b,off,n){
  if(!hasPiece(b,off,n))return null;
@@ -46,42 +54,57 @@ function prefetchAllowed(){
  const link=navigator.connection;
  return navigator.onLine&&!link?.saveData&&!/2g|3g/.test(link?.effectiveType);
 }
-// Only warm same-origin relief packets. A foreground read may share a
-// request; crossing an already-loaded slice must not pull the whole pack
-// just in case. Metered or slow connections reuse existing bytes only.
-function idlePacks(goals){
- let budget=compact()?3500000:3800000;
+// The next viewport wins. Only cancel work still owned by a forecast.
+// A foreground user of the same promise takes ownership in getGroup().
+function stopIdlePacks(keepVisible=false){
+ for(const [name,job] of pendingGroups){
+  if(!job.idle)continue;
+  if(keepVisible&&groupIndex[name].some(([key])=>needed.has(key)))continue;
+  job.idle.abort();
+ }
+}
+// A pack can be present without covering the requested records. Keep the
+// usable slice while a single low-priority request fills in the missing area.
+function idlePacks(goals,allowance,busy,parallel=3){
  const spans=new Map();
  if(prefetchAllowed()){
-  for(const key of goals.keys()){
-   const [name,off,n]=locations.get(key);
-   const span=spans.get(name);
+  for(const key of goals){
+   const loc=locations.get(key);
+   if(!loc||firstView.has(key))continue;
+   const [name,off,n]=loc,span=spans.get(name);
    if(span){span.start=Math.min(span.start,off);span.end=Math.max(span.end,off+n)}
    else spans.set(name,{start:off,end:off+n});
   }
  }
- // Keep a short queue so a single slow response doesn't stall every
- // neighbour. The idle loop still decodes one tile at a time and checks
- // the current camera before asking for the next block.
  const remaining=spans.entries(),pending=new Map();
- return async key=>{
-  while(pending.size<3){
+ function fill(){
+  while(pending.size<parallel&&!busy()&&prefetchAllowed()){
    const next=remaining.next();
    if(next.done)break;
-   const [name,{start,end}]=next.value;
-   if(groupCache.has(name)||pendingGroups.has(name))continue;
-   const wanted=viewWindow(name,start,end-start);
-   const size=wanted?wanted.end-wanted.start:groupSizes.get(name);
-   if(size>budget)continue;
-   budget-=size;
-   // Account for servers that return the whole file. Let foreground
-   // reads retry failures, keeping speculative errors out of the UI.
+   const [name,{start,end}]=next.value,old=groupCache.get(name);
+   if(hasPiece(old,start,end-start)||pendingGroups.has(name)||allowance.failed.has(name))continue;
+   // Reserve the entire file in case the origin ignores Range. Credit any
+   // unused bytes on completion. Both zoom directions share one allowance.
+   const size=groupSizes.get(name);
+   if(size>allowance.bytes)continue;
+   allowance.bytes-=size;
    pending.set(name,getGroup(name,start,end-start,true).then(
-    bytes=>{budget+=size-bytes.byteLength},
-    ()=>{}
+    b=>{allowance.bytes+=size-b.byteLength},
+    ()=>allowance.failed.add(name)
    ).finally(()=>pending.delete(name)));
   }
-  const request=pending.get(locations.get(key)[0]);
+ }
+ return async key=>{
+  fill();
+  if(key===null){
+   // The rest are compressed-only neighbours. Do not wake terrain workers.
+   while(pending.size&&!busy()){
+    await Promise.race(pending.values());
+    fill();
+   }
+   return;
+  }
+  const request=pending.get(locations.get(key)?.[0]);
   if(request)await request;
   return groupBlock(key);
  };
