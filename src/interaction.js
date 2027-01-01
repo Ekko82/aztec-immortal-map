@@ -454,7 +454,11 @@ if(typeof window.__atlasProbe==='function'){
    if(img.packed){parked++;bytes+=img.packed.byteLength}
    else bytes+=img.width*img.height*4;
   }
-  return {parked,bytes,cooling:!!parkTimer};
+  const archived=recentViews.filter(a=>a.packed);
+  const canvasBytes=c=>c?c.width*c.height*4:0;
+  return {parked,bytes,cooling:!!parkTimer,views:recentViews.length,archived:archived.length,
+   historyBytes:archived.reduce((n,a)=>n+a.packed.byteLength,0),
+   worldBytes:canvasBytes(worldSheet?.image),earthBytes:canvasBytes(planetBase?.tex)};
  }
  window.__atlasProbe((samples=[],storage=false)=>({
   earth:earth&&{mode:earth.mode,lon:earth.lon,mag:earth.mag,point:earth.point,detail:earth.crop?.z,sites:earth.sites,offset:earth.offset,km:earth.circles?earth.km:null,ready:earth.ready,xy:samples.map(pt=>globeXY(earthScene(),pt))},

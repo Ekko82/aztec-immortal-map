@@ -3,7 +3,7 @@
 const globe=$('earth'),planet=$('planet'),earthCtx=planet.getContext('2d',{alpha:false});
 const earthModels={equal:earthProjection(true),mercator:earthProjection(false)};
 const earthCentres={america:-90,pacific:-175,asia:75};
-let earth=null;
+let earth=null,planetBase=null;
 function earthScene(w=W,h=H,r=ratio){
  const proj=earthModels[earth.mode];
  const portrait=w<760&&h>440,tiny=h<=440;
@@ -303,9 +303,16 @@ function showEarth(q=new URLSearchParams()){
  stopMotion();cancelTap();
  if(playing){pause();renderCard()}
  if(['regions','layers','search'].includes(pane)){clearSearch();closePanel()}
- dropBackdrop();
- const tex=document.createElement('canvas');
- tex.width=tex.height=compact()?1536:2048;
+ const resume=readyMap()&&buffer?.complete&&!buffer.active&&regularRelief()?{buffer,needed}:null;
+ if(resume){clearTimeout(warmTimer);clearTimeout(parkTimer);parkTimer=0;clearTimeout(previewTimer)}
+ else dropBackdrop();
+ const size=compact()?1536:2048;
+ const key=[size,L.base==='plain',L.streams,L.waters,L.modern,L.bathymetry,modern(),overlayComparison()].join('/');
+ const saved=planetBase&&planetBase.key===key&&usableCanvas(planetBase.tex);
+ if(planetBase&&!saved)planetBase.tex.width=1;
+ const tex=saved?planetBase.tex:document.createElement('canvas');
+ planetBase=null;
+ if(!saved)tex.width=tex.height=size;
  const pt=q.get('point')?.split(',').map(Number);
  const km=+q.get('radius');
  const mark=Number.isFinite(+q.get('meridian'))&&q.has('meridian')?wrap(+q.get('meridian')):8;
@@ -313,7 +320,7 @@ function showEarth(q=new URLSearchParams()){
   lon:mark,mag:clamp(+q.get('magnify')||1,1,8),offset:clamp(+q.get('north')||0,-Math.PI,Math.PI),
   point:pt?.length===2&&Math.abs(pt[0])<=180&&Math.abs(pt[1])<=latOf(180)?pt:null,
   circles:[100,200,500,1000].includes(km),km:[100,200,500,1000].includes(km)?km:500,
-  texture:tex,ready:false,returnTo:document.activeElement};
+  texture:tex,key,resume,baseReady:!!saved,coast:!!saved,image:!!saved,ready:false,returnTo:document.activeElement};
  if(earth.circles)earthCircles();
  globe.showModal();planet.focus({preventScroll:true});
  sizeCanvas(planet,W,H,ratio);
@@ -324,8 +331,18 @@ function leaveEarth(){
  const previous=earth.returnTo;
  touchesEarth.clear();earthMove=null;
  clearTimeout(earth.wait);freeEarthCrop();
- globe.close();earth.texture.width=earth.texture.height=1;planet.width=planet.height=1;
- earth=null;invalidate();
+ globe.close();planet.width=planet.height=1;
+ if(earth.baseReady&&!failures.size)planetBase={tex:earth.texture,key:earth.key};
+ else earth.texture.width=1;
+ const resume=earth.resume;
+ earth=null;
+ if(resume&&buffer===resume.buffer&&buffer.width===W&&buffer.height===H&&buffer.r===ratio&&
+    buffer.key===backdropKey()&&sameView(buffer,cam)){
+  needed=resume.needed;
+  queue=[];atlas.classList.remove('loading');
+  buffer.version=version;trimViews();
+ }
+ invalidate();
  if(previous?.isConnected&&previous.offsetWidth)previous.focus({preventScroll:true});
  else ink.focus({preventScroll:true});
 }

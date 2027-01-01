@@ -218,14 +218,19 @@ function aimed(x,y,z,f=safeFrame()){
 }
 function stopMotion(){
  if(anim<0)clearTimeout(-anim);else if(anim)cancelAnimationFrame(anim);
- anim=0;quick=false;zoomGoal=null;
+ anim=0;quick=false;zoomGoal=null;zoomSaved=false;
 }
 // A camera flight and a fling both have a known endpoint. Request the
 // same small margin as the settled view, not the whole swept rectangle.
+function cachedDestination(v){
+ const key=backdropKey();
+ return atWorld(v)?hasWorld(v,key):!!stopView(v,key);
+}
 function prepareArrival(goal){
  if(!earth&&!exportLock&&regularRelief()){
   const v=screenCamera(goal);
-  wantMap(screenCamera(goal,W+24,H+24),false,v);
+  if(cachedDestination(v))return;
+  wantMap(atWorld(v)?worldRequest(v):screenCamera(goal,W+24,H+24),false,v);
  }
 }
 function fly(goal,instant=false){
@@ -251,21 +256,23 @@ function fly(goal,instant=false){
  };
  anim=nextPaint(step);
 }
-let zoomGoal=null,lastZoomFrame=-Infinity;
+let zoomGoal=null,zoomSaved=false,lastZoomFrame=-Infinity;
 function zoomTo(delta,x=W/2,y=H/2){
  $('tip').hidden=true;
  const old=cam, v=screenCamera();
  const goal=limit({...cam,z:(zoomGoal??cam.z)+delta}).z;
+ if(goal===old.z&&!anim)return;
  if(!inProjection(v,y))y=H/2;
  const ax=v.l+x/v.k, ay=v.n-y/v.k;
  const at=z=>limit({x:ax-(x-W/2)/unit(z),y:ay+(y-H/2)/unit(z),z});
  stopMotion();
+ zoomSaved=regularRelief()&&cachedDestination(screenCamera(at(goal)));
  if(reduce.matches){
   // Update the camera instantly but batch the final full-resolution paint
   // of a wheel burst. stopMotion cancels the same timer as for a flight.
   cam=at(goal);zoomGoal=goal;quick=true;invalidate();
   // Start counting after the first padded frame, even on a slow GPU.
-  anim=nextPaint(()=>{anim=-setTimeout(()=>{quick=false;zoomGoal=null;anim=0;invalidate()},105)});
+  anim=nextPaint(()=>{anim=-setTimeout(()=>{quick=zoomSaved=false;zoomGoal=null;anim=0;invalidate()},105)});
   return;
  }
  zoomGoal=goal;quick=true;
@@ -285,12 +292,12 @@ function zoomTo(delta,x=W/2,y=H/2){
   lastZoomFrame=t;cam=at(z);
   // Before the first idle pass in a new region, start the next
   // level during the animation. Don't chase intermediate wheel steps.
-  if(u<1&&resting?.fresh&&goal>old.z&&goal-resting.z>.4&&!earth&&regularRelief()){
+  if(u<1&&!zoomSaved&&resting?.fresh&&goal>old.z&&goal-resting.z>.4&&!earth&&regularRelief()){
    resting.fresh=false;
    const end=at(Math.max(goal,resting.z+1.2));
    wantMap(screenCamera(end,W+24,H+24),false,screenCamera(end));
   }
-  if(u===1){anim=0;zoomGoal=null;quick=false}
+  if(u===1){anim=0;zoomGoal=null;quick=zoomSaved=false}
   else anim=nextPaint(step);
   // We are already in an animation frame. Keep any other queued work,
   // but don't add a second display interval just to show this zoom.

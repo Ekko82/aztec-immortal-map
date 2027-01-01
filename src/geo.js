@@ -764,6 +764,9 @@ function renderMap(c,v,job){
  }
  if(!queue.length&&!running.size&&!incoming.size)outlines=null;
  resetTransform(c,v);drawDikes(c,v);
+ polarMargins(c,v);
+}
+function polarMargins(c,v){
  // Beyond the Mercator square there is no geographic coverage. In portrait
  // make this a page margin instead of implying an unbroken shallow sea.
  if(v.n>180||v.s< -180){
@@ -1023,27 +1026,98 @@ async function warmRelief(v,owner,back){
 // copying all of its pixels through a second canvas on each pointer move.
 // Restore a one-to-one viewport and its full quality when the gesture ends.
 let buffer=null,lastData=null,exportLock=false;
-// Hold at most two complete local views. The live labels and route are
-// drawn separately, so an old selection never travels with the relief.
+// Keep the last two canvases hot. Pack older stops losslessly, including
+// their drag border when available. Text, pins and routes stay live.
 const recentViews=[];
+// Allow for common QHD screens without retaining a stack of 4K surfaces.
+const frameBudget=()=>compact()?12*1048576:clamp(W*H*ratio*ratio*9,20*1048576,36*1048576);
+let squeezeTimer=0;
+function usableCanvas(image){
+ const ctx=image?.width>1&&image.getContext('2d');
+ return !!ctx&&!ctx.isContextLost?.();
+}
 function releasePan(pan){
  if(pan&&!recentViews.some(view=>view.pan===pan))pan.canvas.width=1;
 }
+function discardView(view){
+ recentViews.splice(recentViews.indexOf(view),1);
+ if(view.pan!==buffer?.pan)releasePan(view.pan);
+}
 function forgetViews(){
- for(const view of recentViews)if(view.pan!==buffer?.pan)view.pan.canvas.width=1;
+ clearTimeout(squeezeTimer);squeezeTimer=0;
+ for(const view of recentViews)if(view.pan&&view.pan!==buffer?.pan)view.pan.canvas.width=1;
  recentViews.length=0;
 }
 function sameView(a,b){
  return Math.abs(a.z-b.z)<1e-9&&Math.abs(near(a.x,b.x)-b.x)+Math.abs(a.y-b.y)<1e-9;
 }
+function stopView(v,key){
+ const a=recentViews.find(a=>a.key===key&&a.w===v.w&&a.h===v.h&&a.r===v.r&&sameView(a,v));
+ if(a?.pan&&!usableCanvas(a.pan.canvas)){discardView(a);return}
+ // Touch the destination at departure, before the outgoing view takes
+ // a slot. A long flight may start before the packing callback can run.
+ if(a&&a!==recentViews.at(-1))recentViews.push(recentViews.splice(recentViews.indexOf(a),1)[0]);
+ return a;
+}
+function viewData(job){
+ // A stopped view never needs the individual drawing surfaces. Keep
+ // the paths and scale information for water, location and district hits.
+ const {land,rivers,shelves,coastPending}=job;
+ const terrain=job.terrain.map(([b,off,,a])=>[b,off,null,a]);
+ return {land,rivers,shelves,coastPending,terrain,lines:[]};
+}
+function trimViews(){
+ // A nearly uniform sea compresses very well. Also bound the number
+ // of geographic hit-test records and tile lists kept alongside it.
+ while(recentViews.length>(compact()?10:14))discardView(recentViews[0]);
+ const hot=recentViews.filter(a=>a.pan);
+ while(hot.length>2){
+  const old=hot[0];
+  // Only merge short pans. Distant cities can have the same zoom.
+  const overlaps=hot.slice(1).some(a=>Math.abs(old.z-a.z)<.12&&
+   Math.abs(near(a.x,old.x)-old.x)*old.k<old.w*.25&&Math.abs(a.y-old.y)*old.k<old.h*.25);
+  if(hot.length<=4&&!overlaps){
+   // Run after the settled paint, before the next click can displace
+   // another frame. An in-progress gesture re-arms this on its last paint.
+   if(!squeezeTimer&&!document.hidden&&!quick&&!panActive)squeezeTimer=setTimeout(squeezeView,0);
+   break;
+  }
+  discardView(hot.shift());
+ }
+ let room=frameBudget();
+ for(let i=recentViews.length-1;i>=0;i--){
+  const a=recentViews[i];
+  if(a.packed&&(room-=a.packed.length)<0)discardView(a);
+ }
+}
+function squeezeView(){
+ squeezeTimer=0;
+ if(document.hidden||earth||exportLock)return;
+ if(quick||panActive)return;
+ const hot=recentViews.filter(a=>a.pan);
+ if(hot.length<=2)return;
+ const a=hot[0],{canvas,pad}=a.pan;
+ if(buffer?.pan===a.pan)return;
+ let packed;
+ try{
+  const c=canvas.getContext('2d');
+  if(c&&!c.isContextLost?.()){
+   const pixels=c.getImageData(0,0,canvas.width,canvas.height);
+   releaseWhenIdle();packed=packColours(pixels.data);
+  }
+ }catch{}
+ if(packed){
+  a.pan=null;a.pad=pad;a.packed=packed;canvas.width=1;
+ }else discardView(a);
+ trimViews();
+}
 function keepView(view){
- if(!view.complete||view.active||view.w*view.h*view.r*view.r>3000000)return;
+ if(!view.complete||view.active||view.w*view.h*view.r*view.r>(compact()?3000000:4500000))return;
  const index=recentViews.findIndex(a=>sameView(a,view));
  if(index>=0){
   recentViews.push(recentViews.splice(index,1)[0]);
   return;
  }
- if(recentViews.length>=2)releasePan(recentViews.shift().pan);
  let pan=view.pan;
  if(!pan){
   const canvas=document.createElement('canvas');
@@ -1052,12 +1126,70 @@ function keepView(view){
   if(!ctx||ctx.isContextLost?.()){canvas.width=1;return}
   ctx.drawImage(map,0,0);pan={canvas,pad:0};
  }
- recentViews.push({...view,pan});
+ recentViews.push({...view,pan,info:viewData(lastData)});
+ trimViews();
 }
-function dropBackdrop(){
+function putSaved(ctx,a,offset=0){
+ const width=Math.round((a.w+2*a.pad)*a.r),height=Math.round((a.h+2*a.pad)*a.r);
+ releaseWhenIdle();
+ const rgba=unpackColours({width,height,packed:a.packed});
+ ctx.putImageData(new ImageData(rgba,width,height),-offset,-offset);
+}
+// On a restored view the individual terrain tiles may already be gone.
+// During a pan keep the previous pixels where they still overlap the map.
+// A wider saved view can also cover the newly revealed edges.
+function coverDrag(v,source,r){
+ const k=v.k/source.k,pad=source.pan?.pad??source.pad;
+ const width=(source.w+2*pad)*k,height=(source.h+2*pad)*k;
+ const x=(v.w-width)/2+(near(source.x,v.x)-v.x)*v.k;
+ const y=(v.h-height)/2+(v.y-source.y)*v.k;
+ if(x>=v.w||y>=v.h||x+width<=0||y+height<=0)return;
+ if(!source.pan&&source.packed){
+  const canvas=document.createElement('canvas');
+  sizeCanvas(canvas,source.w+2*pad,source.h+2*pad,source.r);
+  const c=canvas.getContext('2d',{alpha:false});
+  if(!c||c.isContextLost?.())return;
+  try{putSaved(c,source)}catch{canvas.width=1;return}
+  source.pan={canvas,pad};source.packed=null;
+ }
+ if(usableCanvas(source.pan?.canvas)){
+  bg.resetTransform();bg.globalAlpha=1;
+  bg.drawImage(source.pan.canvas,Math.round(x*r),Math.round(y*r),Math.round(width*r),Math.round(height*r));
+ }
+}
+function drawView(v,a){
+ const {pan,packed}=a;
+ try{
+  sizeCanvas(map,v.w,v.h,v.r);
+  map.style.width=map.style.height=map.style.transform='';
+  bg.resetTransform();bg.globalAlpha=1;
+  if(buffer?.preview===a)return true;
+  if(pan){
+   if(!usableCanvas(pan.canvas)){discardView(a);return false}
+   bg.drawImage(pan.canvas,-pan.pad*v.r,-pan.pad*v.r);
+  }else putSaved(bg,a,a.pad*v.r);
+ }catch{discardView(a);return false}
+ return true;
+}
+function resumeView(v,a){
+ if(!drawView(v,a))return false;
+ const {key,pan,tiles}=a;
+ if(buffer?.pan!==pan)releasePan(buffer?.pan);
+ buffer={...v,width:v.w,height:v.h,key,active:false,version,drawR:v.r,pan,complete:true,tiles,kept:true};
+ lastData=a.info;
+ needed=tiles;queue=[];
+ atlas.classList.remove('loading');
+ clearTimeout(parkTimer);parkTimer=0;clearTimeout(warmTimer);
+ if(!running.size&&[...tiles.keys()].every(k=>cache.has(k)))prepareNeighbours(v);
+ else {resting={...v,tiles};buffer.retained=a}
+ trimViews();drawPreviews(true);
+ return true;
+}
+function dropBackdrop(keep=false){
  clearTimeout(previewTimer);
  clearTimeout(warmTimer);clearTimeout(parkTimer);parkTimer=0;
- forgetViews();releasePan(buffer?.pan);
+ if(!keep)forgetViews();
+ releasePan(buffer?.pan);
  buffer=outlines=null;
 }
 // Keep the displayed map and current data if the reader switches apps.
@@ -1066,13 +1198,14 @@ function hideBackdrop(){
  // The visible canvas already contains the complete frame. It needs
  // neither the pan copy nor a repaint when the same tab returns.
  const still=buffer;
- dropBackdrop();
+ dropBackdrop(true);
  if(still&&!still.active){still.pan=null;still.kept=false;buffer=still}
  cacheTrim(null,true);
  clearTimeout(planeTimer);releasePlanes();
 }
 function resumeBackdrop(){
  if(earth||exportLock)return;
+ trimViews();
  if(!buffer)invalidate();
  else if(readyMap())prepareNeighbours(screenCamera());
 }
@@ -1095,10 +1228,69 @@ function panSurface(v){
  renderMap(context,outer,job);
  return {canvas,pad};
 }
+// Keep the completed base of the world view independent of local tile
+// eviction. A rotation through 180 degrees only changes its horizontal cut.
+// Text, pins and the current route are always drawn live on the ink canvas.
+let worldSheet=null;
+function backdropKey(){
+ return JSON.stringify(L)+overlayComparison()+modern()+(L.roads&&gradedView());
+}
+function atWorld(v){
+ return v.z<=minimumZoom()+1e-9&&regularRelief();
+}
+function worldRequest(v){
+ // A phone shows the whole Mercator square. There is no reason to retain
+ // the blank space above and below it. On a large desktop keep the visible
+ // strip if the rest of the square would take over 36 MiB.
+ const side=360*v.k;
+ return side*v.r<=3072||v.h>=side?
+  screenCamera({...v,y:0},side,side,v.r):v;
+}
+function keepWorld(v,job,key){
+ if(worldSheet)worldSheet.image.width=1;
+ worldSheet=null;
+ const image=document.createElement('canvas');
+ sizeCanvas(image,v.w,v.h,v.r);
+ const ctx=image.getContext('2d',{alpha:false});
+ if(!ctx||ctx.isContextLost?.()){image.width=1;return false}
+ renderMap(ctx,v,job);
+ worldSheet={...v,key,image,info:viewData(job)};
+ return true;
+}
+function hasWorld(v,key){
+ const a=worldSheet;
+ return a&&a.key===key&&a.r===v.r&&Math.abs(a.z-minimumZoom())<1e-9&&
+  Math.min(v.n,180)<=a.n+1e-7&&Math.max(v.s,-180)>=a.s-1e-7&&
+  usableCanvas(a.image);
+}
+function useWorld(v,key,active){
+ const a=worldSheet;
+ // While moving this is a short-lived preview. Only the native zoom
+ // can become a settled view. Round shared edges once at device scale.
+ sizeCanvas(map,v.w,v.h,v.r);
+ map.style.width=map.style.height=map.style.transform='';
+ const span=Math.round(360*v.k*v.r);
+ const x=-mod(Math.round((v.l-a.l)*v.k*v.r),span);
+ const y=Math.round((v.n-a.n)*v.k*v.r),h=Math.round(a.h*v.r*v.k/a.k);
+ bg.resetTransform();bg.globalAlpha=1;bg.imageSmoothingEnabled=true;
+ bg.drawImage(a.image,x,y,span,h);
+ if(x+span<map.width)bg.drawImage(a.image,x+span,y,span,h);
+ resetTransform(bg,v);polarMargins(bg,v);
+ releasePan(buffer?.pan);
+ buffer={...v,width:v.w,height:v.h,key,active,version,drawR:v.r,pan:null,complete:!active,world:true};
+ lastData=a.info;
+ if(!active){
+  clearTimeout(warmTimer);clearTimeout(parkTimer);parkTimer=0;
+  needed=new Map();
+  if(queue.length||running.size)submit();
+  resting={...v,tiles:needed};
+  trimViews();drawPreviews(true);
+ }
+}
 function paintBackground(v,flags=0){
  if(exportLock)return;
  const active=quick||panActive;
- const key=JSON.stringify(L)+overlayComparison()+modern()+(L.roads&&gradedView());
+ const key=backdropKey();
  const scale=buffer?2**(v.z-buffer.z):0;
  const dx=buffer?(v.w-buffer.w*scale)/2+(near(buffer.x,v.x)-v.x)*v.k:0;
  const dy=buffer?(v.h-buffer.h*scale)/2+(v.y-buffer.y)*v.k:0;
@@ -1111,10 +1303,9 @@ function paintBackground(v,flags=0){
  // Avoid rebuilding the entire surface just before the finger lifts.
  const reuseLimit=browsing?2.8:2.12;
  const local=same&&regularRelief()&&!failures.size;
- if(recentViews.length&&(!local||recentViews.some(a=>a.key!==key||Math.abs(v.z-a.z)>2.35||
-   Math.abs(a.y-v.y)>a.h/a.k||Math.abs(near(a.x,v.x)-v.x)>a.w/a.k)))forgetViews();
- if(browsing)wakeSurfaces(v);
- if(local&&!buffer.active&&(browsing||panActive)&&!sameView(buffer,v)){
+ if(recentViews.length&&(!local||recentViews.some(a=>a.key!==key)))forgetViews();
+ if(browsing&&!zoomSaved)wakeSurfaces(v);
+ if(local&&!buffer.active&&!buffer.world&&(active||Math.abs(buffer.z-v.z)>.15||atWorld(v))&&!sameView(buffer,v)){
   if(!buffer.kept){
    buffer.kept=true;
    keepView(buffer);
@@ -1131,22 +1322,27 @@ function paintBackground(v,flags=0){
     Math.abs(scale-1)<1e-9&&Math.abs(dx)+Math.abs(dy)<1e-5){
   map.style.transform='';return;
  }
- // Change to a saved wider view only when it covers the entire frame.
- const shelf=recentViews.find(a=>a.z<v.z+slack&&v.z-a.z<1.5&&
+ const saved=!active&&local&&!incoming.size&&stopView(v,key);
+ if(saved&&resumeView(v,saved))return;
+ // A cached stop along the zoom ladder is sharper than a magnified
+ // world image. Reveal it once and just change its transform until release.
+ const shelf=browsing&&scale<1&&recentViews.findLast(a=>a.z<v.z+slack&&v.z-a.z<1.5&&
   Math.abs(near(a.x,v.x)-v.x)*v.k<=a.w*(2**(v.z-a.z)-1)/2+slack&&
   Math.abs(a.y-v.y)*v.k<=a.h*(2**(v.z-a.z)-1)/2+slack);
- if(shelf&&browsing&&scale<1){
+ if(shelf){
   const ratio=2**(v.z-shelf.z);
   const left=(v.w-shelf.w*ratio)/2+(near(shelf.x,v.x)-v.x)*v.k;
   const top=(v.h-shelf.h*ratio)/2+(v.y-shelf.y)*v.k;
-  if(ratio>=1&&ratio<reuseLimit&&left<=slack&&top<=slack&&left+v.w*ratio>=v.w-slack&&top+v.h*ratio>=v.h-slack){
-   sizeCanvas(map,v.w,v.h,v.r);map.style.width=map.style.height='';
-   bg.resetTransform();bg.drawImage(shelf.pan.canvas,-shelf.pan.pad*v.r,-shelf.pan.pad*v.r);
+  if(ratio>=1&&ratio<reuseLimit&&left<=slack&&top<=slack&&left+v.w*ratio>=v.w-slack&&top+v.h*ratio>=v.h-slack&&drawView(v,shelf)){
    map.style.transform='translate3d('+left+'px,'+top+'px,0) scale('+ratio+')';
    releasePan(buffer?.pan);
-   buffer={...shelf,drawR:v.r,width:v.w,height:v.h,active:true,version,pan:null};
+   buffer={...shelf,drawR:v.r,width:v.w,height:v.h,active:true,version,pan:null,preview:shelf};
    return;
   }
+ }
+ const whole=!active&&atWorld(v);
+ if((whole||active&&regularRelief()&&v.z<=Math.max(3.45,minimumZoom()+1.8))&&hasWorld(v,key)){
+  useWorld(v,key,active);return;
  }
  const held=same&&active&&scale===1&&buffer.version===version&&buffer.pan;
  const reuse=held&&Math.max(Math.abs(dx),Math.abs(dy))<=held.pad;
@@ -1158,7 +1354,7 @@ function paintBackground(v,flags=0){
  // A slightly wider frame on the way out survives the next few inputs.
  const travelling=quick&&zoomGoal===null&&regularRelief();
  const wider=(browsing||travelling)&&scale<1?Math.min(browsing?.65:.35,v.z-minimumZoom()):0;
- const request=screenCamera(wider?{...v,z:v.z-wider}:v,v.w+2*margin,v.h+2*margin,v.r);
+ const request=whole?worldRequest(v):screenCamera(wider?{...v,z:v.z-wider}:v,v.w+2*margin,v.h+2*margin,v.r);
  // Use the current surface on a short drag. A fling or flight has already
  // queued its destination. Don't replace it with tiles for each passing view.
  const sliding=panActive&&same&&scale===1&&lastData?.terrain?.length&&regularRelief();
@@ -1180,6 +1376,10 @@ function paintBackground(v,flags=0){
    return;
   }
  }
+ const complete=!active&&!queue.length&&!running.size&&!incoming.size&&!failures.size;
+ if(whole&&complete&&!job.coastPending&&keepWorld(request,job,key)){
+  useWorld(v,key,false);return;
+ }
  const pad=reuse?held.pad:active?margin:0;
  const bv=reuse?screenCamera(buffer,v.w+pad*2,v.h+pad*2,v.r):active?request:v;
  // All requested tiles and terrain levels still use the true device ratio.
@@ -1194,19 +1394,25 @@ function paintBackground(v,flags=0){
  const tx=wider?(v.w-bv.w*factor)/2:(reuse?dx:0)-pad;
  const ty=wider?(v.h-bv.h*factor)/2:(reuse?dy:0)-pad;
  map.style.transform=pad?'translate3d('+tx+'px,'+ty+'px,0) scale('+factor+')':'';
- const complete=!active&&!queue.length&&!running.size&&!incoming.size&&!failures.size;
- const rewind=complete&&local&&recentViews.find(a=>sameView(a,v));
- const pan=!active&&(rewind?rewind.pan:panSurface(v));
+ const pan=!whole&&!active&&panSurface(v);
  if(reuse||pan){
   bg.resetTransform();
   if(reuse)bg.drawImage(held.canvas,0,0);
   else bg.drawImage(pan.canvas,-pan.pad*v.r,-pan.pad*v.r);
  }else renderMap(bg,drawR===bv.r?bv:{...bv,drawR},job);
+ const retained=local&&!complete&&scale===1&&buffer.retained;
+ if(retained&&!reuse){
+  const wide=recentViews.findLast(a=>a.z<retained.z-.1&&a.z>=retained.z-2.5&&
+   Math.abs(near(a.x,bv.x)-bv.x)*2+v.w/v.k<=a.w/a.k&&
+   Math.abs(a.y-bv.y)*2+v.h/v.k<=a.h/a.k);
+  if(wide)coverDrag(bv,wide,drawR);
+  coverDrag(bv,retained,drawR);
+ }
  if(buffer?.pan!==pan)releasePan(buffer?.pan);
- buffer={...bv,drawR,width:v.w,height:v.h,key,active,version,pan,complete};lastData=job;
+ buffer={...bv,drawR,width:v.w,height:v.h,key,active,version,pan,complete,tiles:needed,retained};lastData=job;
  if(L.contours&&!((flags|dirty)&2))invalidate(2);
  if(!active&&!queue.length&&!running.size&&!incoming.size){
-  drawPreviews(true);prepareNeighbours(v);
+  trimViews();drawPreviews(true);prepareNeighbours(v);
  }
 }
 function reliefMarks(v){

@@ -1,6 +1,6 @@
 # 《阿兹特克的永生者》互动地图
 
-**[打开地图](https://ekko82.github.io/aztec-immortal-map/?v=1.12.0)** · [下载轻量版](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) · [下载完整版](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
+**[打开地图](https://ekko82.github.io/aztec-immortal-map/?v=1.12.1)** · [下载轻量版](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map-lite.html) · [下载完整版](https://github.com/Ekko82/aztec-immortal-map/releases/latest/download/aztec-immortal-map.html) · [正版目录](https://www.webnovel.com/book/17872379708599604/catalog)
 
 从王都**钦聪灿**向东到**湖中都城**，要经过哪些山河？点图查看墨西哥中部全景。
 
@@ -74,11 +74,11 @@
 
 读到第 1687 章，可以搜 `1687 抚顺` 跟小队到[抚顺关](https://ekko82.github.io/aztec-immortal-map/#route=3&stop=22)，也可以向西找[抚顺城](https://ekko82.github.io/aztec-immortal-map/#place=872)。过铁岭再往北，就是小说里的[开原卫](https://ekko82.github.io/aztec-immortal-map/#place=263)，图上标作“三万卫（开原卫）”。
 
-第 1697 章写到的[吉林造船厂](https://ekko82.github.io/aztec-immortal-map/?v=1.12.0#place=873)在图上靠近温德河口。搜 `吉林船厂` 也能找到。如果已经打开[海西乌拉部](https://ekko82.github.io/aztec-immortal-map/?v=1.12.0#place=264)，点标题下的“看吉林造船厂”即可。[《明史》里怎么写？](docs/ming.md#吉林船厂究竟在哪里)
+第 1697 章写到的[吉林造船厂](https://ekko82.github.io/aztec-immortal-map/?v=1.12.1#place=873)在图上靠近温德河口。搜 `吉林船厂` 也能找到。如果已经打开[海西乌拉部](https://ekko82.github.io/aztec-immortal-map/?v=1.12.1#place=264)，点标题下的“看吉林造船厂”即可。[《明史》里怎么写？](docs/ming.md#吉林船厂究竟在哪里)
 
 **三幅作者图怎么读**　输入 `开原返程`，先看开原到亦儿古里卫的六处标注。点「查看路线」可逐站跟读，棕色表示陆路，蓝色表示水路，灰色虚线通往图外的奴儿干。搜 `高地玛雅地图` 可原地切换旧苇城和乌塔特兰城等两套城名。搜 `索克玛雅地图` 选「远征军」，看盐滨城到鹿山城的进军方向。[各幅图的依据和读法](docs/author.md)
 
-追到[第 1801 章](https://ekko82.github.io/aztec-immortal-map/?v=1.12.0#figure=chapter-1801)，可以把镇南关外和开原卫放在一起看。搜 `朝贡归途` 可以回查前几章。遇到同名的建筑，试试搜 `医学所`，分别看钦聪灿和湖中都城的两处。
+追到[第 1801 章](https://ekko82.github.io/aztec-immortal-map/?v=1.12.1#figure=chapter-1801)，可以把镇南关外和开原卫放在一起看。搜 `朝贡归途` 可以回查前几章。遇到同名的建筑，试试搜 `医学所`，分别看钦聪灿和湖中都城的两处。
 
 搜索 **明史** 可查府、州、县和卫所。试试 `明史 三万卫 洪武20年`，就能按纪年找到记载。有些卫所只留下了名字和隶属关系，打开时地图会保留原视野。[收录范围和定位依据](docs/ming.md)
 
@@ -205,13 +205,15 @@
   <a href="https://ekko82.github.io/aztec-immortal-map/#chapter=835"><img src="docs/bookmarks-phone.png" alt="书签区分两次到访尾村，另示第 835 章" width="235"></a>
 </p>
 
-iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-immortal-map/)，无需另存文件、登录或安装。入口网页约 2.02 MB，先读取眼前所需的地形和河网。390 × 844 的 WebKit 模拟窗口首次显示默认地图约需 2.99 MB。这里按解压后的文件大小计，实际流量受网络压缩和缓存影响。直达远方时，网页会尽量只读当前画面需要的[部分图块](docs/development.md#按视野读取文件片段)。网络慢时，可以先搜「满泾卫」或「福余卫」，地名和说明一到就会显示。输入「835」或「第八百三十五章」可先读返航，输入「尾村」可区分三次到访。选站后地图会自动定位。中途查别处，地图载入后仍可继续原行程。聊天应用或系统文件预览有时无法运行交互地图。
+iPhone 建议在 Safari 直接打开[网页版](https://ekko82.github.io/aztec-immortal-map/)，无需另存文件、登录或安装。入口网页约 2.03 MB，先读取眼前所需的地形和河网。390 × 844 的 WebKit 模拟窗口首次显示默认地图约需 3.00 MB。这里按解压后的文件大小计，实际流量受网络压缩和缓存影响。直达远方时，网页会尽量只读当前画面需要的[部分图块](docs/development.md#按视野读取文件片段)。网络慢时，可以先搜「满泾卫」或「福余卫」，地名和说明一到就会显示。输入「835」或「第八百三十五章」可先读返航，输入「尾村」可区分三次到访。选站后地图会自动定位。中途查别处，地图载入后仍可继续原行程。聊天应用或系统文件预览有时无法运行交互地图。
 
 放大或拖动时，地图会优先准备眼前的地形。手指停住后，不用松手也能等到细节补齐。跨地区跳转时会提前读取目的地。途中缺少完整地形时会短暂显示简洁底图。见[拖动与重复打开实测](docs/development.md#v1120-拖动与重复打开)。
 
-停下读书时，地图会准备相邻比例尺。来回缩放可以复用最近两幅底图，地名和路线跟随视角更新。网页还会把附近图块和一部分算好的山体阴影保存在本机。需要腾出空间时，打开「保存与导出」，在「地图缓存」里点「清除」，书签和行程会保留。浏览器报告省流量模式或较慢的移动网络时，后台预读只用已下载的数据。
+从墨西哥缩到[世界全图](https://ekko82.github.io/aztec-immortal-map/?v=1.12.1#area=world)，再回来看同一片山地，地图会优先用刚才绘好的底图。世界全图单独保留，较早的视野会无损压缩，地名和路线随视角更新。切去看书再回来也能复用，前提是浏览器还保留着这个页面。见[全球往返实测](docs/development.md#v1121-全球往返)。
 
-电脑上下载任一 HTML 文件，双击后用近期版本的浏览器打开。轻量版约 33.21 MB，完整版约 83.42 MB。两份文件都包含地名和完整剧情路线。
+停下读书时，地图会准备相邻比例尺。网页还会把附近图块和一部分算好的山体阴影保存在本机。需要腾出空间时，打开「保存与导出」，在「地图缓存」里点「清除」，书签和行程会保留。浏览器报告省流量模式或较慢的移动网络时，后台预读只用已下载的数据。
+
+电脑上下载任一 HTML 文件，双击后用近期版本的浏览器打开。轻量版约 33.23 MB，完整版约 83.44 MB。两份文件都包含地名和完整剧情路线。
 
 | 离线地图 | 适合怎么读 |
 | --- | --- |
