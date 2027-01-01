@@ -2,7 +2,7 @@
 // A packed result belongs to an exact source packet and rendering revision.
 // The original bytes remain available for contours, soundings and export.
 const shadeRevision='atlas-colour-1';
-const shadeBudget=()=> (compact()?8:17)*1048576;
+const shadeBudget=()=> (smallScreen?8:17)*MiB;
 let loadedShades=0,shadeGeneration=0;
 // A region jump can reuse several older packs. Keep those still queued
 // for the destination when another group arrives at the memory limit.
@@ -173,7 +173,7 @@ function writePacks(){
      written+=b.length+cost;
      if(written>=768*1024)break;
     }
-    const limit=(compact()?24:48)*1048576;
+    const limit=capacity.disk*MiB;
     used+=shading;
     if(used>limit){
      // Preserve the small shared overview before retaining local detail.

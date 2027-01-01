@@ -46,6 +46,30 @@ const nextPaint=fn=>incoming.size?-setTimeout(()=>fn(performance.now()),16):requ
 const fix=(n,d=2)=>Number(n.toFixed(d)), tick=()=>new Promise(ok=>nextPaint(ok));
 const compact=()=>W<760, sheet=()=>compact()&&H>440;
 let W=0,H=0,ratio=1,frameID=0,dirty=0,anim=0,panActive=false,quick=false,toastTimer=0;
+// Layout can change at a different width than the tile cache. In particular,
+// turning a phone sideways must not suddenly give it desktop-sized queues.
+const MiB=1048576;
+const limitedMemory=navigator.deviceMemory>0&&navigator.deviceMemory<=2;
+let smallScreen=true,capacity,slowMotion=false,frameLoad=0;
+function sizeCache(){
+ const touch=matchMedia('(pointer:coarse)').matches;
+ const short=Math.min(W,H),memory=navigator.deviceMemory;
+ smallScreen=limitedMemory||(touch?short<600:compact());
+ capacity=limitedMemory?
+  {tiles:34,hot:16,frames:12,count:2,stops:10,disk:48}:
+  smallScreen?
+  {tiles:48,hot:28,frames:24,count:3,stops:16,disk:96}:
+  touch&&short<=1024||memory<=4?
+  {tiles:72,hot:48,frames:36,count:4,stops:20,disk:96}:
+  {tiles:112,hot:80,frames:64,count:5,stops:32,disk:128};
+}
+// Observe only work we actually do during gestures. Keep retained views
+// intact on a busy device, but defer speculative work until it recovers.
+function motionCost(ms){
+ frameLoad=clamp(frameLoad+(ms>24?3:ms<14?-1:0),0,18);
+ if(frameLoad>=15)slowMotion=true;
+ else if(frameLoad<=3)slowMotion=false;
+}
 let cam={x:-100.41,y:merc(19.75),z:8};
 const linkZoom=cam.z;
 let placeOnly=false;
@@ -169,7 +193,7 @@ function resize(){
  // On rotation the reading card moves between the side and bottom. Keep
  // a visible pin clear of the card, without undoing a deliberate pan away.
  const pinned=W&&H&&selected>=0&&!quiet&&!travel.hidden&&inView(screenCamera(),...xy(screenCamera(),P[selected].co));
- W=atlas.clientWidth;H=atlas.clientHeight;
+ W=atlas.clientWidth;H=atlas.clientHeight;sizeCache();
  ratio=clamp(Math.min(window.devicePixelRatio||1,Math.sqrt(8500000/(W*H))),1,D.mesh&&compact()?2:2.5);
  for(const canvas of [map,ink])sizeCanvas(canvas,W,H,ratio);
  if(earth)sizeCanvas(planet,W,H,ratio);
@@ -407,6 +431,7 @@ let footTime=0;
 function frame(){
  const flags=dirty,v=screenCamera();frameID=dirty=0;
  if(earth){paintEarth(flags);return}
+ const started=(panActive||quick)&&performance.now();
  if(flags&1)paintBackground(v,flags);
  // Updating the footer forces layout before route badges are placed.
  // Keep labels at the camera rate. Finish the last frame with exact text.
@@ -421,4 +446,5 @@ function frame(){
   $('start-page')?.remove();
  }
  if(soundings)updateSounding(v);
+ if(started)motionCost(performance.now()-started);
 }

@@ -555,6 +555,13 @@ function terrainKernel({clamp,lerp,rad,merc,latOf}){
   return pixels;
  }
  function surfaceJob({data:{b,bytes,packed,spare,ahead/*@site*/,memo/*@end*/}}){
+  // Finished views share the existing renderer. Only their disposable
+  // readback is transferred. The original canvas remains usable on a return.
+  if(!b){
+   const frame=packColours(bytes);
+   postMessage(frame,frame?[frame.buffer]:[]);
+   return;
+  }
   if(spare)planes.colour=new Uint8ClampedArray(spare);
   const item=packed&&bytes[3]===129&&!(bytes[6]&2)?
    expandSurface(bytes,b):meshFaces(b,packed?expandSurface(bytes):bytes);
@@ -648,7 +655,7 @@ function assignSurface(slot){
  slot.job=job;
  try{
   const transfer=[job.msg.bytes.buffer];
-  if(slot.spare){transfer.push(job.msg.spare=slot.spare);slot.spare=null}
+  if(job.msg.b&&slot.spare){transfer.push(job.msg.spare=slot.spare);slot.spare=null}
   slot.worker.postMessage(job.msg,transfer);
   // Request another block while this worker is busy.
   if(queue.length)queueMicrotask(pump);
@@ -673,6 +680,7 @@ function surfaceWorker(){
  surfacePool.push(slot);
  worker.onerror=e=>{e.preventDefault();noSurfaceWorker()};
  worker.onmessage=e=>{
+  if(!slot.job.msg.b){slot.job.done(e.data);assignSurface(slot);return}
   // putImageData copies the pixels. Transfer that same backing store back
   // to this worker only after the copy, never while a canvas is using it.
   if(webEdition)rememberShade(slot.job.target,e.data.img,e.data.img.packed||e.data.memo); // @site
@@ -685,6 +693,18 @@ function surfaceWorker(){
   assignSurface(slot);
  };
  return slot;
+}
+// Never queue a screenshot behind a batch of visible terrain. At most
+// one readback is outstanding, regardless of how fast the camera moves.
+function packFrame(pixels){
+ if(!workersOK)return packColours(pixels);
+ return new Promise(done=>{
+  try{
+   const slot=surfacePool.find(s=>!s.job)||surfaceWorker();
+   surfaceQueue.push({msg:{bytes:pixels},done});
+   assignSurface(slot);
+  }catch{done(null)}
+ });
 }
 async function makeSurface(b,block,ahead=false){
  if(!workersOK||b.div<128){surfaceBuilds++;return unpackMesh(b,0,false,block)}
@@ -707,7 +727,7 @@ async function makeSurface(b,block,ahead=false){
   // would force the first exposed strip to use the world overview.
   surfaceQueue.push({/*@site*/target,/*@end*/msg:{b,bytes:raw,packed,ahead:ahead&&b.size<1/*@site*/,memo:!!target/*@end*/},done});
   try{
-   const slot=surfacePool.find(s=>!s.job)||(surfacePool.length<(compact()?1:2)&&surfaceWorker());
+    const slot=surfacePool.find(s=>!s.job)||(surfacePool.length<(smallScreen?1:2)&&surfaceWorker());
    if(slot)assignSurface(slot);
   }catch{noSurfaceWorker()}
  });

@@ -456,7 +456,10 @@ if(typeof window.__atlasProbe==='function'){
   }
   const archived=recentViews.filter(a=>a.packed);
   const canvasBytes=c=>c?c.width*c.height*4:0;
+  const hot=recentViews.filter(a=>a.pan);
   return {parked,bytes,cooling:!!parkTimer,views:recentViews.length,archived:archived.length,
+   hot:hot.length,hotBytes:hot.reduce((n,a)=>n+canvasBytes(a.pan.canvas),0),
+   packing:!!(packing||squeezeTimer),limits:{...capacity},slowMotion,
    historyBytes:archived.reduce((n,a)=>n+a.packed.byteLength,0),
    worldBytes:canvasBytes(worldSheet?.image),earthBytes:canvasBytes(planetBase?.tex)};
  }

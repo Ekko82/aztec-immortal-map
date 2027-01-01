@@ -105,7 +105,7 @@ async function getGroup(name/*@site*/,offset,length,low=false/*@end*/){
     if(old){groupBytes-=old.byteLength;groupCache.delete(name)}
     groupCache.set(name,b);groupBytes+=b.byteLength;
     if(!local&&!b.noStore&&!saving)savePackLater(name); // @site
-    const max=(compact()?8:16)*1048576;
+    const max=(smallScreen?8:16)*MiB;
     while(groupBytes>max&&groupCache.size>1){
      const k=/*@site*/evictableGroup(name)||/*@end*/groupCache.keys().next().value;
      if(webEdition)releaseShades(groupCache.get(k)); // @site
